@@ -86,9 +86,10 @@ def _build_er_prep_checklist(
     vitals: ParamedicVitals,
     selected_hospital: HospitalCandidate,
     extrication_dispatched: bool,
+    scene_eta_min: float,
 ) -> list[ERPrepChecklistItem]:
     """Generate a tailored 4-item hospital ER pre-arrival activation checklist."""
-    eta_int = max(2, int(round(selected_hospital.eta_minutes)))
+    eta_int = max(2, int(round(scene_eta_min + selected_hospital.eta_minutes)))
     injury_blob = " ".join(vitals.suspected_injuries).lower()
 
     # Item 1: Trauma Bay & 24/7 CT Scan Pre-Lock
@@ -197,9 +198,10 @@ def _build_stabilise_checklist(
     vitals: ParamedicVitals,
     first_stop: HospitalCandidate,
     transfer_target: Optional[HospitalCandidate],
+    scene_eta_min: float,
 ) -> list[ERPrepChecklistItem]:
     """Checklist for a nearest facility that may have no CT, ICU or surgeons."""
-    eta_int = max(2, int(round(first_stop.eta_minutes)))
+    eta_int = max(2, int(round(scene_eta_min + first_stop.eta_minutes)))
     lead = max(1, eta_int - 2)
     destination = transfer_target.name if transfer_target else "a trauma centre confirmed by 108"
     rows = [
@@ -331,6 +333,7 @@ def route_to_tpl_hospital(
     request: CrashTriggerRequest,
     vitals: ParamedicVitals,
     override_candidates: Optional[list[HospitalCandidate]] = None,
+    scene_eta_min: float = 0.0,
 ) -> TPLRoutingDecision:
     """
     Choose where the ambulance goes first.
@@ -341,6 +344,9 @@ def route_to_tpl_hospital(
     4. With no capable hospital, nothing is selected and the answer is "call 108".
     5. Otherwise the best score wins. If none is close enough, stabilise at the nearest facility
        and transfer to the best capable hospital.
+
+    scene_eta_min (ambulance to crash) is the same for every hospital, so it shifts arrival times
+    but never affects the choice.
     """
     candidates = override_candidates if override_candidates is not None else load_corridor_hospitals(request.corridor_id)
     neuro_required = _needs_neurosurgery(vitals)
@@ -451,11 +457,12 @@ def route_to_tpl_hospital(
             vitals=vitals,
             selected_hospital=first_stop,
             extrication_dispatched=extrication_dispatched,
+            scene_eta_min=scene_eta_min,
         )
         # Assumed 6 min from door to scanner with a pre-alerted CT, 8 after extrication.
-        door_to_ct = round(first_stop.eta_minutes + (8.0 if extrication_dispatched else 6.0), 1)
+        door_to_ct = round(scene_eta_min + first_stop.eta_minutes + (8.0 if extrication_dispatched else 6.0), 1)
     else:
-        checklist = _build_stabilise_checklist(vitals, first_stop, transfer_target)
+        checklist = _build_stabilise_checklist(vitals, first_stop, transfer_target, scene_eta_min)
         door_to_ct = None
 
     return TPLRoutingDecision(

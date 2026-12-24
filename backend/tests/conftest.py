@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app import db, main
+from app.engines import geo_live
 from app.models.schemas import CrashTriggerRequest, HospitalCandidate, ParamedicVitals
 
 
@@ -65,3 +68,20 @@ def make_vitals():
         return ParamedicVitals(**data)
 
     return _make
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    async def none(*a, **k):
+        return None
+
+    async def empty(*a, **k):
+        return []
+
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(geo_live, "_discover_overpass_hospitals", empty)
+    monkeypatch.setattr(geo_live, "_fetch_nominatim_road", none)
+    monkeypatch.setattr(geo_live, "_fetch_osrm_route", none)
+    monkeypatch.setattr(main, "current_state", main.CodeZeroState())
+    with TestClient(main.app) as c:
+        yield c

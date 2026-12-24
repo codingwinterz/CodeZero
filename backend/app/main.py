@@ -22,6 +22,7 @@ from app.db import (
 from app.engines.edar_compiler import compile_edar_police_report
 from app.engines.geo_live import resolve_live_geo_and_routes, search_location_india
 from app.engines.legal_shield import generate_good_samaritan_pass, get_ist_timestamp
+from app.engines.scene_eta import estimate_scene_leg
 from app.engines.tpl_router import TPLRoutingDecision, load_corridor_hospitals, route_to_tpl_hospital
 from app.engines.voice_triage import extract_paramedic_vitals
 from app.models.schemas import (
@@ -59,21 +60,28 @@ class ConnectionManager:
             self.disconnect(dead_conn)
 
     async def broadcast_state(self, state: CodeZeroState) -> None:
-        await self.broadcast_json(state.model_dump(mode="json"))
+        await self.broadcast_json(_with_live_etas(state).model_dump(mode="json"))
 
 
 manager = ConnectionManager()
 current_state: CodeZeroState = CodeZeroState()
 
 
-def _compute_live_eta_seconds(state: CodeZeroState) -> int | None:
-    if not state.incident_active or not state.selected_hospital:
+def _live_eta_seconds(state: CodeZeroState, total_minutes: float | None) -> int | None:
+    """Seconds left of a leg that started counting when the incident was triggered."""
+    if total_minutes is None:
         return None
-    base_secs = int(round(state.selected_hospital.eta_minutes * 60))
-    if not state.created_at_epoch:
-        return base_secs
-    elapsed = max(0, int(time.time() - state.created_at_epoch))
-    return max(0, base_secs - elapsed)
+    elapsed = max(0.0, time.time() - state.created_at_epoch) if state.created_at_epoch else 0.0
+    return max(0, round(total_minutes * 60 - elapsed))
+
+
+def _with_live_etas(state: CodeZeroState) -> CodeZeroState:
+    return state.model_copy(
+        update={
+            "live_scene_eta_seconds": _live_eta_seconds(state, state.scene_eta_minutes),
+            "live_eta_seconds": _live_eta_seconds(state, state.hospital_arrival_minutes),
+        }
+    )
 
 
 async def _heartbeat_loop() -> None:
@@ -83,7 +91,7 @@ async def _heartbeat_loop() -> None:
         if not manager.active_connections:
             continue
         ts_ist = get_ist_timestamp()
-        live_eta_secs = _compute_live_eta_seconds(current_state)
+        live = _with_live_etas(current_state)
         hospital_heartbeats: dict[str, dict[str, Any]] = {}
         for h in current_state.hospital_candidates:
             hospital_heartbeats[h.hospital_id] = {
@@ -99,7 +107,8 @@ async def _heartbeat_loop() -> None:
                 "type": "heartbeat",
                 "timestamp_ist": ts_ist,
                 "active_incident_id": current_state.incident_id,
-                "live_eta_seconds": live_eta_secs,
+                "live_scene_eta_seconds": live.live_scene_eta_seconds,
+                "live_eta_seconds": live.live_eta_seconds,
                 "hospital_heartbeats": hospital_heartbeats,
                 "incidents": queue,
             }
@@ -282,11 +291,14 @@ async def _execute_crash_pipeline(
     # 2. Voice & Kinematic Triage Engine
     vitals = extract_paramedic_vitals(request=effective_request)
 
+    scene_leg = estimate_scene_leg(effective_request)
+
     # 3. CoERS TPL Trauma Router + Extrication + 4-Item ER Pre-Arrival Checklist
     routing = route_to_tpl_hospital(
         request=effective_request,
         vitals=vitals,
         override_candidates=geo_enrichment.updated_candidates,
+        scene_eta_min=scene_leg.minutes,
     )
 
     # 4. 18-Field iRAD/eDAR Police Report Compiler
@@ -338,14 +350,17 @@ async def _execute_crash_pipeline(
         geo_source=geo_enrichment.geo_source,
         route_polyline=route_polyline,
         heartbeat_timestamp_ist=triggered_at_ist,
-        live_eta_seconds=int(round(selected.eta_minutes * 60)) if selected else None,
+        scene_eta_minutes=scene_leg.minutes,
+        scene_eta_source=scene_leg.source,
+        scene_eta_base_name=scene_leg.base_name,
+        hospital_arrival_minutes=round(scene_leg.minutes + selected.eta_minutes, 1) if selected else None,
         system_alerts=alerts,
     )
 
     save_incident(new_state)
     current_state = new_state
     await manager.broadcast_state(current_state)
-    return current_state
+    return _with_live_etas(current_state)
 
 
 @app.get("/api/health")
@@ -368,7 +383,7 @@ async def health_check() -> dict[str, Any]:
 @app.get("/api/state", response_model=CodeZeroState)
 async def get_state() -> CodeZeroState:
     """Return the latest orchestrated CodeZero incident state."""
-    return current_state
+    return _with_live_etas(current_state)
 
 
 @app.get("/api/incidents", response_model=list[IncidentSummary])
@@ -389,7 +404,7 @@ async def get_incident_by_id(incident_id: str, activate: bool = False) -> CodeZe
     if activate:
         current_state = state
         await manager.broadcast_state(current_state)
-    return state
+    return _with_live_etas(state)
 
 
 @app.patch("/api/incidents/{incident_id}/stage", response_model=CodeZeroState)
@@ -454,7 +469,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     """Real-time state + 2s heartbeat broadcast socket for command center & hospital dashboards."""
     await manager.connect(websocket)
     try:
-        await websocket.send_json(current_state.model_dump(mode="json"))
+        await websocket.send_json(_with_live_etas(current_state).model_dump(mode="json"))
         while True:
             incoming = await websocket.receive_text()
             if incoming.strip().lower() == "ping":

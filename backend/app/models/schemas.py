@@ -360,9 +360,17 @@ class CodeZeroState(BaseModel):
         default=None,
         description="Latest live hospital/telemetry heartbeat timestamp (IST).",
     )
+    scene_eta_minutes: Optional[float] = Field(default=None, description="Ambulance to crash scene.")
+    scene_eta_source: Optional[Literal["PRESET_BASE", "ASSUMED"]] = None
+    scene_eta_base_name: Optional[str] = None
+    hospital_arrival_minutes: Optional[float] = Field(
+        default=None,
+        description="Scene leg plus scene-to-hospital drive. Excludes time spent treating at the scene.",
+    )
+    live_scene_eta_seconds: Optional[int] = None
     live_eta_seconds: Optional[int] = Field(
         default=None,
-        description="Live ticking ETA in seconds updated by the WebSocket heartbeat loop.",
+        description="Seconds until hospital arrival, both legs included.",
     )
     system_alerts: list[str] = Field(default_factory=list)
 

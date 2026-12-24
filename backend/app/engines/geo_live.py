@@ -127,7 +127,7 @@ def is_plausible_emergency_facility(name: str) -> bool:
     return bool(_FACILITY_WORDS.search(clean)) and not _NOT_EMERGENCY_WORDS.search(clean)
 
 
-def _estimate_road(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[float, float]:
+def estimate_road(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[float, float]:
     """Return (km, minutes) from straight-line distance when no routing service answered."""
     km = max(0.4, _haversine_km(lat1, lon1, lat2, lon2) * ROAD_DETOUR_FACTOR)
     return round(km, 1), round(max(3.0, km / ESTIMATE_SPEED_KMPH * 60.0), 1)
@@ -144,7 +144,7 @@ def unverified_hospital(
     hotline: Optional[str] = None,
 ) -> HospitalCandidate:
     """A map result: location is known, capabilities are not. Never guess them from the name."""
-    km, minutes = _estimate_road(crash_lat, crash_lon, lat, lon)
+    km, minutes = estimate_road(crash_lat, crash_lon, lat, lon)
     return HospitalCandidate(
         hospital_id=hospital_id,
         name=name,
@@ -172,7 +172,7 @@ def _nearest_unique(candidates: list[HospitalCandidate], max_total: int = 5) -> 
 
 
 def _with_estimated_eta(request: CrashTriggerRequest, h: HospitalCandidate) -> HospitalCandidate:
-    km, minutes = _estimate_road(request.latitude, request.longitude, h.latitude, h.longitude)
+    km, minutes = estimate_road(request.latitude, request.longitude, h.latitude, h.longitude)
     return h.model_copy(update={"distance_km": km, "eta_minutes": minutes, "eta_source": "ESTIMATE"})
 
 

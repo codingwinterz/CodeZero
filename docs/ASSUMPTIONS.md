@@ -15,3 +15,6 @@ Each one needs review by a clinician or the 108 service before real use.
 | Hospitals found on the live map have unknown capabilities | always | - | They are listed but never chosen as a trauma centre. Only the airway exception can send a patient to one. |
 | Drive time without a routing service: straight line x 1.25 at 42 km/h | fixed | `geo_live.py` | Rough estimate, labelled `ESTIMATE` in the data. |
 | Heavy rescue (VEERA-type) is requested for heavy trucks or a reported entrapment, never for G-force alone | rule | - | Our rule, not an official VEERA dispatch criterion. |
+| Ambulance-to-scene time | 10 min | `CODEZERO_SCENE_ETA_MIN` | Assumed, and labelled "assumed" on every screen. If real bases are added to `ambulance_bases.json`, the nearest one is used instead. The file ships empty because we have no verified base locations. |
+| Hospital arrival = scene leg + drive to hospital | - | - | Leaves out time spent treating and loading the patient at the scene, so real arrival will be later. |
+| CT starts 6 min after arrival, or 8 after an extrication | fixed | `tpl_router.py` | Assumed handover time with a pre-alerted scanner. |
