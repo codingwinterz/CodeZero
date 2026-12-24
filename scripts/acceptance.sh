@@ -6,9 +6,12 @@ set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 PIDS=()
+FINISHED=0
 
 cleanup() {
   local status=$?
+  # Only reaching the last line counts as a pass. A killed or timed-out run must fail.
+  [[ $FINISHED -eq 1 || $status -ne 0 ]] || status=1
   for pid in "${PIDS[@]:-}"; do [[ -n "$pid" ]] && kill "$pid" 2>/dev/null; done
   wait 2>/dev/null || true
   if [[ $status -eq 0 ]]; then
@@ -20,6 +23,8 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 step() { echo; echo "== $1"; }
 # Run two commands at once and fail if either fails, showing its log.
@@ -48,6 +53,11 @@ fi
 [[ -n "$PYTHON" ]] || { echo "Python 3.11+ not found." >&2; exit 1; }
 
 install_backend() {
+  if command -v uv >/dev/null; then
+    uv venv -q --python "$PYTHON" backend/.venv || return 1
+    uv pip install -q --python backend/.venv -r backend/requirements-dev.txt
+    return
+  fi
   "$PYTHON" -m venv backend/.venv || return 1
   local py=backend/.venv/bin/python
   [[ -x "$py" ]] || py=backend/.venv/Scripts/python.exe
@@ -90,7 +100,7 @@ PIDS+=($!)
 (cd frontend && CODEZERO_BACKEND="http://127.0.0.1:$API" exec node node_modules/vite/bin/vite.js preview --port "$WEB") > "$WORK/preview.log" 2>&1 &
 PIDS+=($!)
 
-"$PY" - "$API" "$WEB" <<'PY' || { tail -20 "$WORK/backend.log" "$WORK/preview.log" >&2; exit 1; }
+"$PY" - "$API" "$WEB" <<'PY' || { for log in backend preview; do echo "-- $log"; tail -20 "$WORK/$log.log"; done >&2; exit 1; }
 import asyncio, json, sys, time, urllib.error, urllib.request
 import websockets
 
@@ -149,3 +159,5 @@ async def through_the_proxy():
 asyncio.run(through_the_proxy())
 print("preview proxies /api and /ws, and a bay lock reaches connected screens")
 PY
+
+FINISHED=1
