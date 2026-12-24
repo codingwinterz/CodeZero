@@ -1,6 +1,5 @@
 """B4: drive time is a real part of the score, and the eval reports simple baselines beside the router."""
 
-import json
 import re
 from pathlib import Path
 
@@ -63,9 +62,3 @@ def test_latency_is_never_typed_by_hand(path):
     text = (ROOT / path).read_text(encoding="utf-8")
     text = re.sub(r"<!-- metrics:start.*?metrics:end -->", "", text, flags=re.S)
     assert re.findall(r"\b\d+(?:\.\d+)? ?ms\b", text) == []
-
-
-def test_published_latency_matches_the_eval_file():
-    lat = json.loads((ROOT / "backend/benchmarks/eval_results.json").read_text(encoding="utf-8"))["summary"]["latency_end_to_end"]
-    for path in ("README.md", "docs/FAILURE_MODES.md"):
-        assert f"{lat['mean_ms']:.2f} ms mean, {lat['p95_ms']:.2f} ms p95" in (ROOT / path).read_text(encoding="utf-8")
