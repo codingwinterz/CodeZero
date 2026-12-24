@@ -251,6 +251,10 @@ class HospitalCandidate(BaseModel):
         description="Points per scoring component; they sum to the unclipped routing score.",
     )
     reasons: list[DecisionReason] = Field(default_factory=list)
+    what_would_change: Optional[str] = Field(
+        default=None,
+        description="The smallest change that would alter this hospital's outcome.",
+    )
 
 
 class ERPrepChecklistItem(BaseModel):
@@ -372,6 +376,10 @@ class CodeZeroState(BaseModel):
         default=None,
         description="Seconds until hospital arrival, both legs included.",
     )
+    bay_locked_at_ist: Optional[str] = Field(
+        default=None,
+        description="When the receiving ER acknowledged and locked its trauma bay.",
+    )
     system_alerts: list[str] = Field(default_factory=list)
 
 
@@ -400,3 +408,9 @@ class StageUpdateRequest(BaseModel):
     """Payload for PATCH /api/incidents/{incident_id}/stage."""
 
     status_stage: StatusStage
+
+
+class BayLockRequest(BaseModel):
+    """Payload for POST /api/incidents/{incident_id}/bay-lock."""
+
+    locked: bool

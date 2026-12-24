@@ -1,10 +1,21 @@
 // Mirrors backend/app/models/schemas.py (Pydantic v2) — keep in sync.
 
 export type CorridorId = "NH-48_CHENNAI" | "NH-16_ODISHA";
-export type TPLLevel = "TPL-1 (Apex Trauma)" | "TPL-2 (District Trauma)" | "PHC / Basic Clinic";
+export type TPLLevel = "TPL-1 (Apex Trauma)" | "TPL-2 (District Trauma)" | "PHC / Basic Clinic" | "Unverified";
 export type BleedingSeverity = "NONE" | "MODERATE" | "SEVERE" | "CRITICAL_SUSPECTED";
 export type ISSRiskTier = "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
-export type HospitalStatus = "SELECTED" | "STANDBY" | "REJECTED";
+export type HospitalStatus =
+  | "SELECTED"
+  | "STABILISE_FIRST"
+  | "TRANSFER_TARGET"
+  | "STANDBY"
+  | "REJECTED"
+  | "UNVERIFIED";
+export type Recommendation =
+  | "DIRECT_TO_TRAUMA_CENTRE"
+  | "STABILISE_THEN_TRANSFER"
+  | "STABILISE_FIRST"
+  | "NO_CAPABLE_FACILITY";
 export type ChecklistPriority = "STAT" | "HIGH" | "STANDARD";
 export type StatusStage = "TRIAGED" | "AMBULANCE_EN_ROUTE" | "ER_WARM_READY" | "EDAR_SUBMITTED";
 export type GeoSource =
@@ -68,9 +79,19 @@ export interface ParamedicVitals {
   extraction_confidence: number;
   fallback_triggered: boolean;
   fallback_reason: string | null;
+  airway_cardiac_emergency: boolean;
+  airway_evidence: string[];
+  entrapment_reported: boolean;
   triage_source: string;
   caller_language: string;
   translated_summary: string;
+}
+
+export interface DecisionReason {
+  code: string;
+  effect: "SELECT" | "REJECT" | "PENALTY" | "INFO";
+  message: string;
+  points: number | null;
 }
 
 export interface HospitalCandidate {
@@ -80,10 +101,13 @@ export interface HospitalCandidate {
   distance_km: number;
   eta_minutes: number;
   tpl_level: TPLLevel;
-  has_ct_scan: boolean;
-  has_blood_bank: boolean;
-  has_neurosurgery: boolean;
-  icu_beds_available: number;
+  /** null means unknown, not "no". */
+  has_ct_scan: boolean | null;
+  has_blood_bank: boolean | null;
+  has_neurosurgery: boolean | null;
+  icu_beds_available: number | null;
+  capability_source: "PRESET_DATA" | "UNVERIFIED";
+  eta_source: "PRESET_DATA" | "OSRM" | "GOOGLE" | "ESTIMATE";
   contact_hotline: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -92,6 +116,9 @@ export interface HospitalCandidate {
   status: HospitalStatus;
   rejection_reason: string | null;
   selection_rationale: string | null;
+  score_components: Record<string, number>;
+  reasons: DecisionReason[];
+  what_would_change: string | null;
 }
 
 export interface ERPrepChecklistItem {
@@ -140,6 +167,10 @@ export interface CodeZeroState {
   paramedic_vitals: ParamedicVitals | null;
   selected_hospital: HospitalCandidate | null;
   hospital_candidates: HospitalCandidate[];
+  recommendation: Recommendation | null;
+  transfer_target: HospitalCandidate | null;
+  decision_reasons: DecisionReason[];
+  max_bypass_minutes: number | null;
   extrication_unit_dispatched: boolean;
   extrication_reason: string | null;
   er_prep_checklist: ERPrepChecklistItem[];
@@ -153,7 +184,13 @@ export interface CodeZeroState {
   geo_source?: GeoSource;
   route_polyline?: [number, number][];
   heartbeat_timestamp_ist?: string | null;
-  live_eta_seconds?: number | null;
+  scene_eta_minutes: number | null;
+  scene_eta_source: "PRESET_BASE" | "ASSUMED" | null;
+  scene_eta_base_name: string | null;
+  hospital_arrival_minutes: number | null;
+  live_scene_eta_seconds: number | null;
+  live_eta_seconds: number | null;
+  bay_locked_at_ist: string | null;
   system_alerts: string[];
 }
 
@@ -164,7 +201,7 @@ export interface IncidentSummary {
   road_name: string;
   iss_risk_tier: ISSRiskTier;
   selected_hospital_name: string;
-  eta_minutes: number;
+  eta_minutes: number | null;
   peak_g_force: number;
   speech_clarity_ratio: number;
   fallback_triggered: boolean;
@@ -176,20 +213,12 @@ export interface IncidentSummary {
   geo_source: string;
 }
 
-export interface HospitalHeartbeat {
-  hospital_id: string;
-  icu_beds_available: number;
-  has_ct_scan: boolean;
-  last_ping_ist: string;
-  online: boolean;
-}
-
 export interface HeartbeatFrame {
   type: "heartbeat";
   timestamp_ist: string;
   active_incident_id: string | null;
+  live_scene_eta_seconds: number | null;
   live_eta_seconds: number | null;
-  hospital_heartbeats: Record<string, HospitalHeartbeat>;
   incidents: IncidentSummary[];
 }
 
@@ -223,6 +252,10 @@ export const EMPTY_STATE: CodeZeroState = {
   paramedic_vitals: null,
   selected_hospital: null,
   hospital_candidates: [],
+  recommendation: null,
+  transfer_target: null,
+  decision_reasons: [],
+  max_bypass_minutes: null,
   extrication_unit_dispatched: false,
   extrication_reason: null,
   er_prep_checklist: [],
@@ -236,7 +269,13 @@ export const EMPTY_STATE: CodeZeroState = {
   geo_source: "STATIC_CORRIDOR_FALLBACK",
   route_polyline: [],
   heartbeat_timestamp_ist: null,
+  scene_eta_minutes: null,
+  scene_eta_source: null,
+  scene_eta_base_name: null,
+  hospital_arrival_minutes: null,
+  live_scene_eta_seconds: null,
   live_eta_seconds: null,
+  bay_locked_at_ist: null,
   system_alerts: [],
 };
 

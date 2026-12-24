@@ -47,10 +47,10 @@ export function languageCode(language: string | null | undefined): string {
   return "en";
 }
 
-export function tplShort(level: TPLLevel): "TPL-1" | "TPL-2" | "PHC" {
+export function tplShort(level: TPLLevel): "TPL-1" | "TPL-2" | "PHC" | "Unverified" {
   if (level.startsWith("TPL-1")) return "TPL-1";
   if (level.startsWith("TPL-2")) return "TPL-2";
-  return "PHC";
+  return level === "Unverified" ? "Unverified" : "PHC";
 }
 
 export const TIER_TONE: Record<ISSRiskTier, Tone> = {

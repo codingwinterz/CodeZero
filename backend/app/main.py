@@ -13,7 +13,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import (
     get_incident,
-    get_latest_incident,
     init_db,
     list_incidents,
     save_incident,
@@ -26,6 +25,7 @@ from app.engines.scene_eta import estimate_scene_leg
 from app.engines.tpl_router import TPLRoutingDecision, load_corridor_hospitals, route_to_tpl_hospital
 from app.engines.voice_triage import extract_paramedic_vitals
 from app.models.schemas import (
+    BayLockRequest,
     CodeZeroState,
     CrashTriggerRequest,
     IncidentSummary,
@@ -65,6 +65,14 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 current_state: CodeZeroState = CodeZeroState()
+# Incidents from before this moment stay in SQLite but are not shown. Moves forward on start and on reset.
+session_started_epoch: float = 0.0
+
+
+def _start_clean_session() -> None:
+    global current_state, session_started_epoch
+    current_state = CodeZeroState()
+    session_started_epoch = time.time()
 
 
 def _live_eta_seconds(state: CodeZeroState, total_minutes: float | None) -> int | None:
@@ -85,23 +93,14 @@ def _with_live_etas(state: CodeZeroState) -> CodeZeroState:
 
 
 async def _heartbeat_loop() -> None:
-    """Broadcast live hospital ICU heartbeats, ETA ticks, and incident queue every 2 seconds."""
+    """Broadcast ETA ticks and the incident queue every 2 seconds."""
     while True:
         await asyncio.sleep(2.0)
         if not manager.active_connections:
             continue
         ts_ist = get_ist_timestamp()
         live = _with_live_etas(current_state)
-        hospital_heartbeats: dict[str, dict[str, Any]] = {}
-        for h in current_state.hospital_candidates:
-            hospital_heartbeats[h.hospital_id] = {
-                "hospital_id": h.hospital_id,
-                "icu_beds_available": h.icu_beds_available,
-                "has_ct_scan": h.has_ct_scan,
-                "last_ping_ist": ts_ist,
-                "online": True,
-            }
-        queue = [item.model_dump(mode="json") for item in list_incidents(limit=30)]
+        queue = [item.model_dump(mode="json") for item in list_incidents(limit=30, since_epoch=session_started_epoch)]
         await manager.broadcast_json(
             {
                 "type": "heartbeat",
@@ -109,7 +108,6 @@ async def _heartbeat_loop() -> None:
                 "active_incident_id": current_state.incident_id,
                 "live_scene_eta_seconds": live.live_scene_eta_seconds,
                 "live_eta_seconds": live.live_eta_seconds,
-                "hospital_heartbeats": hospital_heartbeats,
                 "incidents": queue,
             }
         )
@@ -117,11 +115,8 @@ async def _heartbeat_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    global current_state
     init_db()
-    latest = get_latest_incident()
-    if latest is not None:
-        current_state = latest
+    _start_clean_session()
     heartbeat_task = asyncio.create_task(_heartbeat_loop())
     try:
         yield
@@ -373,7 +368,7 @@ async def health_check() -> dict[str, Any]:
         "version": app.version,
         "timestamp_ist": get_ist_timestamp(),
         "incident_active": current_state.incident_active,
-        "persisted_incidents": len(list_incidents(limit=100)),
+        "persisted_incidents": len(list_incidents(limit=100, since_epoch=session_started_epoch)),
         "active_ws_connections": len(manager.active_connections),
         "supported_corridors": ["NH-48_CHENNAI", "NH-16_ODISHA"],
         "available_scenarios": list(SCENARIO_PRESETS.keys()),
@@ -390,7 +385,7 @@ async def get_state() -> CodeZeroState:
 async def get_incidents_queue(limit: int = 50) -> list[IncidentSummary]:
     """Return persisted incidents ordered newest-first from SQLite."""
     init_db()
-    return list_incidents(limit=min(max(limit, 1), 200))
+    return list_incidents(limit=min(max(limit, 1), 200), since_epoch=session_started_epoch)
 
 
 @app.get("/api/incidents/{incident_id}", response_model=CodeZeroState)
@@ -419,6 +414,31 @@ async def patch_incident_stage(incident_id: str, body: StageUpdateRequest) -> Co
         current_state = updated
         await manager.broadcast_state(current_state)
     return updated
+
+
+@app.post("/api/incidents/{incident_id}/bay-lock", response_model=CodeZeroState)
+async def set_bay_lock(incident_id: str, body: BayLockRequest) -> CodeZeroState:
+    """Record that the receiving ER locked (or released) its trauma bay and tell every connected screen."""
+    global current_state
+    state = get_incident(incident_id)
+    if state is None:
+        raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found.")
+    if state.selected_hospital is None:
+        raise HTTPException(status_code=409, detail="No hospital is assigned to this incident.")
+    updated = state.model_copy(update={"bay_locked_at_ist": get_ist_timestamp() if body.locked else None})
+    save_incident(updated)
+    if current_state.incident_id == incident_id:
+        current_state = updated
+        await manager.broadcast_state(current_state)
+    return _with_live_etas(updated)
+
+
+@app.post("/api/demo/reset", response_model=CodeZeroState)
+async def reset_demo() -> CodeZeroState:
+    """Clear every screen and the queue. Stored incidents are hidden, not deleted."""
+    _start_clean_session()
+    await manager.broadcast_state(current_state)
+    return current_state
 
 
 @app.get("/api/geo/search")

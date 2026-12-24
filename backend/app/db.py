@@ -114,8 +114,8 @@ def save_incident(state: CodeZeroState) -> None:
         conn.commit()
 
 
-def list_incidents(limit: int = 50) -> list[IncidentSummary]:
-    """Return recent incidents ordered newest-first for the live operations queue."""
+def list_incidents(limit: int = 50, since_epoch: float = 0.0) -> list[IncidentSummary]:
+    """Return incidents created after since_epoch, newest first."""
     with _connect() as conn:
         rows = conn.execute(
             """
@@ -125,10 +125,11 @@ def list_incidents(limit: int = 50) -> list[IncidentSummary]:
                 fallback_triggered, extrication_unit_dispatched, status_stage,
                 created_at_epoch, triggered_at_ist, edar_case_id, geo_source
             FROM incidents
+            WHERE created_at_epoch >= ?
             ORDER BY created_at_epoch DESC
             LIMIT ?
             """,
-            (limit,),
+            (since_epoch, limit),
         ).fetchall()
 
     return [
@@ -160,17 +161,6 @@ def get_incident(incident_id: str) -> Optional[CodeZeroState]:
         row = conn.execute(
             "SELECT state_json FROM incidents WHERE incident_id = ?",
             (incident_id,),
-        ).fetchone()
-    if row is None:
-        return None
-    return CodeZeroState.model_validate(json.loads(row["state_json"]))
-
-
-def get_latest_incident() -> Optional[CodeZeroState]:
-    """Load the most recent persisted incident, if any."""
-    with _connect() as conn:
-        row = conn.execute(
-            "SELECT state_json FROM incidents ORDER BY created_at_epoch DESC LIMIT 1"
         ).fetchone()
     if row is None:
         return None

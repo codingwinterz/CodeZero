@@ -1,32 +1,23 @@
 import { useEffect, useState } from "react";
-import { formatCountdown, formatIST, shortHash, TIER_TONE, tplShort } from "../lib/format";
+import { formatIST, shortHash, TIER_TONE, tplShort } from "../lib/format";
 import type { CodeZeroState, StatusStage } from "../types";
+import { EtaLegs } from "./EtaLegs";
 import { useToast } from "./Toast";
 import { Pill } from "./ui";
-
-const CHECKLIST_SHORT: Record<string, string> = {
-  "ER-CHK-01": "Trauma Bay & CT Queue",
-  "ER-CHK-02": "O-Neg Blood Bank",
-  "ER-CHK-03": "Neuro / Surgical Page",
-  "ER-CHK-04": "Airway & ATLS Handoff",
-};
 
 export function RightInspector({
   state,
   open,
-  liveEtaSeconds,
   onClose,
   onStageChange,
 }: {
   state: CodeZeroState;
   open: boolean;
-  liveEtaSeconds: number | null;
   onClose: () => void;
   onStageChange: (stage: StatusStage) => void;
 }) {
   const toast = useToast();
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
-  const [tickEta, setTickEta] = useState<number>(0);
   const [openSections, setOpenSections] = useState({ er: true, pass: true });
 
   const hospital = state.selected_hospital;
@@ -36,24 +27,6 @@ export function RightInspector({
   useEffect(() => {
     setCheckedItems({});
   }, [state.incident_id]);
-
-  useEffect(() => {
-    if (typeof liveEtaSeconds === "number") {
-      setTickEta(liveEtaSeconds);
-    } else if (hospital) {
-      const base = Math.round(hospital.eta_minutes * 60);
-      const startEpoch = state.created_at_epoch ?? Date.now() / 1000;
-      setTickEta(Math.max(0, base - Math.max(0, Math.floor(Date.now() / 1000 - startEpoch))));
-    } else {
-      setTickEta(0);
-    }
-  }, [liveEtaSeconds, hospital, state.incident_id, state.created_at_epoch]);
-
-  useEffect(() => {
-    if (!hospital) return;
-    const id = window.setInterval(() => setTickEta((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearInterval(id);
-  }, [hospital, state.incident_id]);
 
   const copyText = async (text: string, label: string) => {
     try {
@@ -104,7 +77,7 @@ export function RightInspector({
           </button>
         </div>
 
-        {!state.incident_active || !hospital || !vitals ? (
+        {!state.incident_active || !vitals ? (
           <div className="flex min-h-40 flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/70 bg-[#10192D]/50 p-5 text-center text-xs text-slate-400">
             Open <strong className="text-slate-200">Demo Scenarios ▾</strong> or click anywhere on the map to view ER Warm-Arrival tasks and the Good Samaritan Intake Receipt.
           </div>
@@ -128,23 +101,18 @@ export function RightInspector({
 
               {openSections.er && (
                 <div className="mt-2.5 space-y-2">
-                  <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="line-clamp-2 text-xs font-bold leading-snug text-emerald-100">
-                        {hospital.name}
-                      </div>
-                      <div className="tabular mt-0.5 text-[11px] font-medium text-emerald-300/90">
-                        {tplShort(hospital.tpl_level)} · {hospital.icu_beds_available} ICU · CT ~
-                        {state.projected_door_to_ct_mins?.toFixed(0) ?? "—"}m
-                      </div>
+                  <div className="rounded-lg border border-slate-700 bg-[#090F1D] px-2.5 py-2">
+                    <div className="text-xs font-bold leading-snug text-slate-100">
+                      {hospital?.name ?? "No hospital assigned. Call 108."}
                     </div>
-                    <div className="shrink-0 rounded-md border border-emerald-400/40 bg-[#090F1D] px-2 py-1 text-center">
-                      <div className="text-[8px] font-bold uppercase tracking-widest text-emerald-400">ETA</div>
-                      <div className="tabular font-mono text-sm font-black leading-none text-emerald-200">
-                        {formatCountdown(tickEta)}
+                    {hospital && (
+                      <div className="tabular mt-0.5 text-[11px] text-slate-300">
+                        {tplShort(hospital.tpl_level)} · {hospital.icu_beds_available ?? "unknown"} ICU
+                        {state.projected_door_to_ct_mins != null && ` · CT at ~${state.projected_door_to_ct_mins.toFixed(0)} min`}
                       </div>
-                    </div>
+                    )}
                   </div>
+                  <EtaLegs state={state} />
 
                   {/* Vitals compact strip */}
                   <div className="grid grid-cols-3 gap-1.5">
@@ -184,7 +152,7 @@ export function RightInspector({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-1">
                               <span className={`text-[11px] font-semibold ${ack ? "text-emerald-200 line-through" : "text-slate-100"}`}>
-                                {CHECKLIST_SHORT[item.item_id] ?? item.category}
+                                {item.category}
                               </span>
                               <span className="tabular font-mono text-[9px] font-bold text-rose-300">
                                 {item.priority}

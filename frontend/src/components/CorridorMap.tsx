@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import L from "leaflet";
-import type { CodeZeroState, GeoSource } from "../types";
+import type { CodeZeroState, GeoSource, HospitalStatus } from "../types";
 
 const ESRI_DARK_BASE =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
@@ -27,9 +27,26 @@ function geoBadgeMeta(source?: GeoSource): { label: string; cls: string } {
   };
 }
 
-function createHospitalIcon(status: string): L.DivIcon {
-  const color = status === "SELECTED" ? "#10B981" : status === "REJECTED" ? "#F43F5E" : "#64748B";
-  const label = status === "SELECTED" ? "T1" : status === "REJECTED" ? "✕" : "T2";
+const STATUS_ICON: Record<HospitalStatus, { color: string; label: string }> = {
+  SELECTED: { color: "#10B981", label: "GO" },
+  STABILISE_FIRST: { color: "#F59E0B", label: "1st" },
+  TRANSFER_TARGET: { color: "#38BDF8", label: "2nd" },
+  STANDBY: { color: "#94A3B8", label: "H" },
+  REJECTED: { color: "#F43F5E", label: "✕" },
+  UNVERIFIED: { color: "#94A3B8", label: "?" },
+};
+
+/** Names come from OpenStreetMap or the request, so escape them before building popup HTML. */
+function esc(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function capability(value: boolean | null): string {
+  return value == null ? "?" : value ? "yes" : "no";
+}
+
+function createHospitalIcon(status: HospitalStatus): L.DivIcon {
+  const { color, label } = STATUS_ICON[status];
   return L.divIcon({
     className: "",
     iconSize: [28, 28],
@@ -138,7 +155,7 @@ export function CorridorMap({
       .bindPopup(
         `<div style="font-size:12px;line-height:1.45">
           <div style="font-weight:800;color:#F43F5E;margin-bottom:2px">CRASH PIN · ${state.incident_id ?? ""}</div>
-          <div>${state.resolved_road_name ?? state.crash_input.highway_km_marker ?? state.corridor_id}</div>
+          <div>${esc(state.resolved_road_name ?? state.crash_input.highway_km_marker ?? state.corridor_id ?? "")}</div>
           <div style="font-family:monospace;color:#94A3B8;margin-top:3px">${crashPos[0].toFixed(5)}°N, ${crashPos[1].toFixed(5)}°E · ${state.crash_input.peak_g_force.toFixed(1)}G</div>
         </div>`,
       )
@@ -184,11 +201,10 @@ export function CorridorMap({
       L.marker(pos, { icon: createHospitalIcon(h.status) })
         .bindPopup(
           `<div style="font-size:12px;line-height:1.45;min-width:210px">
-            <div style="font-weight:800;color:${h.status === "SELECTED" ? "#34D399" : h.status === "REJECTED" ? "#FB7185" : "#CBD5E1"}">${h.name}</div>
-            <div style="color:#94A3B8;font-size:11px">${h.tpl_level} · ETA ${h.eta_minutes.toFixed(0)}m · ${h.distance_km.toFixed(1)} km</div>
-            <div style="font-family:monospace;font-size:11px;margin-top:4px">CT: ${h.has_ct_scan ? "YES" : "NO"} | Blood: ${h.has_blood_bank ? "YES" : "NO"} | Neuro: ${h.has_neurosurgery ? "YES" : "NO"} | ICU: ${h.icu_beds_available}</div>
-            <div style="font-family:monospace;font-size:11px;color:#38BDF8;margin-top:2px">Survival Score: ${h.routing_score.toFixed(1)} / 100</div>
-            ${h.rejection_reason ? `<div style="color:#FDA4AF;font-size:11px;margin-top:4px;border-top:1px solid #334155;padding-top:4px">${h.rejection_reason}</div>` : ""}
+            <div style="font-weight:800;color:${STATUS_ICON[h.status].color}">${esc(h.name)}</div>
+            <div style="color:#94A3B8;font-size:11px">${h.tpl_level} · ${h.eta_minutes.toFixed(0)} min drive · ${h.distance_km.toFixed(1)} km</div>
+            <div style="font-size:11px;margin-top:4px">CT: ${capability(h.has_ct_scan)} | Blood: ${capability(h.has_blood_bank)} | Neuro: ${capability(h.has_neurosurgery)} | ICU beds: ${h.icu_beds_available ?? "?"}</div>
+            <div style="font-size:11px;margin-top:4px">${esc(h.reasons[0]?.message ?? "")}</div>
           </div>`,
         )
         .addTo(group);
@@ -222,15 +238,15 @@ export function CorridorMap({
       }`}
     >
       {/* Top-Left HUD: Road Name + Live Geo Source Badge */}
-      <div className="pointer-events-none absolute left-12 top-3 z-[400] flex max-w-[48%] flex-wrap items-center gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-[#1F2937] bg-[#090D16]/90 px-3 py-1.5 backdrop-blur">
+      <div className="pointer-events-none absolute left-12 top-3 z-[1000] flex max-w-[48%] flex-wrap items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-[#1F2937] bg-[#090D16]/90 px-3 py-1.5">
           <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" />
           <span className="truncate text-xs font-bold tracking-wide text-slate-100">
             {state.resolved_road_name ?? state.corridor_id ?? "Nationwide Corridor Map"}
           </span>
         </div>
         <span
-          className={`pointer-events-auto rounded-md border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider backdrop-blur ${geoMeta.cls}`}
+          className={`pointer-events-auto rounded-md border px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider ${geoMeta.cls}`}
         >
           {busy ? "DISCOVERING HOSPITALS..." : geoMeta.label}
         </span>
@@ -240,7 +256,7 @@ export function CorridorMap({
       <form
         onSubmit={handleSearch}
         onClick={(e) => e.stopPropagation()}
-        className="absolute right-3 top-3 z-[400] flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#090D16]/95 p-1.5 shadow-xl backdrop-blur"
+        className="absolute right-3 top-3 z-[1000] flex items-center gap-1.5 rounded-lg border border-[#1F2937] bg-[#090D16]/95 p-1.5 shadow-xl"
       >
         <input
           type="text"
@@ -259,12 +275,12 @@ export function CorridorMap({
       </form>
 
       {/* Bottom-Left Floating Legend Pill */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[400] flex items-center gap-3.5 rounded-full border border-[#1F2937] bg-[#090D16]/92 px-3.5 py-1.5 font-mono text-[11px] text-slate-300 shadow-lg backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] flex items-center gap-3.5 rounded-full border border-[#1F2937] bg-[#090D16]/92 px-3.5 py-1.5 font-mono text-[11px] text-slate-300 shadow-lg">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Crash Pin
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> TPL-1 Route
+          <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Route
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 border-t-2 border-dashed border-rose-400" /> Bypassed Clinic

@@ -19,7 +19,6 @@ const CLARITY_MAX = 0.98;
 const CLARITY_GATE = 0.35;
 const G_MIN = 2;
 const G_MAX = 11;
-const G_EXTRICATION = 8;
 
 interface FormState {
   corridor_id: CorridorId;
@@ -81,9 +80,8 @@ export function CustomSimulator({
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
   const gateTripped = form.speech_clarity_ratio < CLARITY_GATE;
-  const extricationLikely = form.vehicle_type === "Heavy-Truck-Collision" || form.peak_g_force >= G_EXTRICATION;
+  const extricationLikely = form.vehicle_type === "Heavy-Truck-Collision";
   const gatePct = pct(CLARITY_GATE, CLARITY_MIN, CLARITY_MAX);
-  const extPct = pct(G_EXTRICATION, G_MIN, G_MAX);
 
   const loadCurrent = () => {
     if (!current) return;
@@ -203,7 +201,7 @@ export function CustomSimulator({
             <div className="mb-1 flex items-center justify-between">
               <label className={labelCls + " mb-0"} htmlFor="sim-g">Peak G-Force</label>
               <div className="flex items-center gap-2">
-                {extricationLikely && <Pill tone="amber">VEERA extrication will dispatch</Pill>}
+                {extricationLikely && <Pill tone="amber">Heavy truck: rescue unit will be requested</Pill>}
                 <span className="font-mono text-lg font-bold text-slate-100">{form.peak_g_force.toFixed(1)}G</span>
               </div>
             </div>
@@ -216,13 +214,10 @@ export function CustomSimulator({
               step={0.1}
               value={form.peak_g_force}
               onChange={(e) => set("peak_g_force", Number(e.target.value))}
-              style={{
-                background: `linear-gradient(to right, rgb(34 211 238) 0%, rgb(34 211 238) ${extPct}%, rgb(245 158 11) ${extPct}%, rgb(245 158 11) 100%)`,
-              }}
+              style={{ background: "rgb(34 211 238)" }}
             />
             <div className="relative mt-1 h-4 font-mono text-[10px] text-slate-500">
               <span className="absolute left-0">{G_MIN.toFixed(1)}G</span>
-              <span className="absolute -translate-x-1/2 text-amber-400" style={{ left: `${extPct}%` }}>▲ 8.0G</span>
               <span className="absolute right-0">{G_MAX.toFixed(1)}G</span>
             </div>
           </div>

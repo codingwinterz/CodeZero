@@ -1,6 +1,10 @@
 @echo off
 setlocal
 
+rem run.bat lan  (or set CODEZERO_HOST=0.0.0.0) lets phones on the same network connect.
+if /i "%~1"=="lan" set "CODEZERO_HOST=0.0.0.0"
+if not defined CODEZERO_HOST set "CODEZERO_HOST=127.0.0.1"
+
 set "ROOT_DIR=%~dp0"
 if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"
 
@@ -19,23 +23,27 @@ if not exist "%ROOT_DIR%\frontend\node_modules" (
   exit /b 1
 )
 
-echo ============================================================================
-echo   CodeZero - Live Emergency Command Console
-echo   IIT Madras RSIC 2027 - Theme 03: Emergency Care That Saves Crash Victims
-echo ============================================================================
-echo [1/2] Starting FastAPI backend on http://localhost:8000 ...
-start "CodeZero Backend (FastAPI)" cmd /k "cd /d "%ROOT_DIR%\backend" && .venv\Scripts\uvicorn.exe app.main:app --reload --port 8000"
+echo [1/2] Starting backend on port 8000 ...
+start "CodeZero Backend (FastAPI)" /d "%ROOT_DIR%\backend" cmd /k .venv\Scripts\uvicorn.exe app.main:app --host %CODEZERO_HOST% --port 8000
 
-timeout /t 2 /nobreak >nul
+set /a TRIES=0
+:wait
+curl -fs http://127.0.0.1:8000/api/health >nul 2>nul && goto ready
+set /a TRIES+=1
+if %TRIES% geq 20 (
+  echo [CodeZero] ERROR: backend not healthy after 20 s. Check its window; port 8000 may be in use.
+  exit /b 1
+)
+ping -n 2 127.0.0.1 >nul
+goto wait
 
-echo [2/2] Starting Vite + React frontend on http://localhost:5173 ...
-echo       Open http://localhost:5173 in Chrome or Edge for full SpeechRecognition.
-start "CodeZero Frontend (Vite)" cmd /k "cd /d "%ROOT_DIR%\frontend" && npm run dev"
+:ready
+echo [2/2] Starting frontend on http://localhost:5173 ...
+start "CodeZero Frontend (Vite)" /d "%ROOT_DIR%\frontend" cmd /k npm run dev
 
 echo.
-echo Both services launched in separate windows.
-echo   - Backend API / Docs : http://localhost:8000/docs
-echo   - Live WebSocket     : ws://localhost:8000/ws
-echo   - Command Console    : http://localhost:5173
-echo.
+echo   Console    : http://localhost:5173
+echo   Phone view : http://localhost:5173/bystander
+echo   ER board   : http://localhost:5173/er
+if "%CODEZERO_HOST%"=="0.0.0.0" echo   On a phone, replace localhost with this PC's Wi-Fi address (see ipconfig).
 endlocal

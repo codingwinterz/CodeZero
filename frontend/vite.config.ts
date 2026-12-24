@@ -2,22 +2,21 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-// The browser talks to Vite on the same origin for /api (proxied to FastAPI),
-// while WebSockets connect directly to FastAPI in dev to avoid Windows proxy ECONNABORTED noise.
+// The browser only ever talks to Vite. /api and /ws are proxied to FastAPI, so a phone on the same
+// network needs one address. Set CODEZERO_HOST=0.0.0.0 to accept other devices.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
-  const backend = env.CODEZERO_BACKEND || "http://127.0.0.1:8000";
-  const wsTarget = `${backend.replace(/^http/, "ws").replace(/\/$/, "")}/ws`;
+  const target = env.CODEZERO_BACKEND || "http://127.0.0.1:8000";
+  const host = env.CODEZERO_HOST || "127.0.0.1";
+  // changeOrigin stays off so the backend can check that Origin and Host match.
   const proxy = {
-    "/api": { target: backend, changeOrigin: true },
+    "/api": { target },
+    "/ws": { target, ws: true },
   };
 
   return {
-    define: {
-      __CODEZERO_DEV_WS_URL__: JSON.stringify(wsTarget),
-    },
     plugins: [react(), tailwindcss()],
-    server: { port: 5173, proxy },
-    preview: { port: 4173, proxy },
+    server: { host, port: 5173, strictPort: true, proxy },
+    preview: { host, port: 4173, strictPort: true, proxy },
   };
 });

@@ -4,7 +4,8 @@ import { BystanderERMirrorModal } from "./components/BystanderERMirrorModal";
 import { CommandHeader } from "./components/CommandHeader";
 import { CorridorMap } from "./components/CorridorMap";
 import { CustomSimulator } from "./components/CustomSimulator";
-import { HospitalScoringTable } from "./components/HospitalScoringTable";
+import { DecisionBanner } from "./components/DecisionBanner";
+import { ExplainDecisionPanel } from "./components/ExplainDecisionPanel";
 import { LeftNavAndQueue, type NavTab } from "./components/LeftNavAndQueue";
 import { RightInspector } from "./components/RightInspector";
 import { BenchmarkMetricsView, EdarLedgerView } from "./components/SecondaryViews";
@@ -13,13 +14,13 @@ import { Pill } from "./components/ui";
 import { VoiceAudioConsole, type CallerLangOption } from "./components/VoiceAudioConsole";
 import { SPEECH_CLARITY_THRESHOLD, useSpeechClarityMonitor } from "./hooks/useSpeechClarityMonitor";
 import { useCodeZeroSocket } from "./hooks/useCodeZeroSocket";
-import { formatGps, formatIST, TIER_TONE, tplShort } from "./lib/format";
+import { applyHeartbeat } from "./hooks/useLiveState";
+import { formatGps, formatIST, TIER_TONE } from "./lib/format";
 import {
   EMPTY_STATE,
   type CodeZeroState,
   type CrashTriggerRequest,
   type HeartbeatFrame,
-  type HospitalHeartbeat,
   type IncidentSummary,
   type StatusStage,
 } from "./types";
@@ -105,9 +106,6 @@ function CenterEdarPacketView({
 function OperationsWorkbench() {
   const [state, setState] = useState<CodeZeroState>(EMPTY_STATE);
   const [incidents, setIncidents] = useState<IncidentSummary[]>([]);
-  const [heartbeats, setHeartbeats] = useState<Record<string, HospitalHeartbeat>>({});
-  const [lastHeartbeatIst, setLastHeartbeatIst] = useState<string | null>(null);
-  const [liveEtaSeconds, setLiveEtaSeconds] = useState<number | null>(null);
   const [latency, setLatency] = useState<{ value: number; source: "server" | "rtt" } | null>(null);
 
   const [activeTab, setActiveTab] = useState<NavTab>("workbench");
@@ -167,9 +165,6 @@ function OperationsWorkbench() {
 
   const applyState = useCallback((next: CodeZeroState, roundTripMs?: number) => {
     setState(next);
-    if (typeof next.live_eta_seconds === "number") {
-      setLiveEtaSeconds(next.live_eta_seconds);
-    }
     if (typeof next.pipeline_latency_ms === "number") {
       setLatency({ value: next.pipeline_latency_ms, source: "server" });
     } else if (typeof roundTripMs === "number") {
@@ -178,14 +173,10 @@ function OperationsWorkbench() {
   }, []);
 
   const handleHeartbeat = useCallback((frame: HeartbeatFrame) => {
-    setLastHeartbeatIst(frame.timestamp_ist);
-    setHeartbeats(frame.hospital_heartbeats ?? {});
     if (Array.isArray(frame.incidents)) {
       setIncidents(frame.incidents);
     }
-    if (typeof frame.live_eta_seconds === "number") {
-      setLiveEtaSeconds(frame.live_eta_seconds);
-    }
+    setState((prev) => applyHeartbeat(prev, frame));
   }, []);
 
   const { status: wsStatus } = useCodeZeroSocket(
@@ -473,12 +464,38 @@ function OperationsWorkbench() {
     }
   };
 
+  const handleSetBayLock = async (locked: boolean) => {
+    if (!state.incident_id) return;
+    setBusyKey("BAY");
+    try {
+      applyState((await api.setBayLock(state.incident_id, locked)).data);
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Failed to update the trauma bay.", "error");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReset = async () => {
+    setBusyKey("RESET");
+    try {
+      applyState((await api.resetDemo()).data);
+      setIncidents([]);
+      setLatency(null);
+      setActiveTab("workbench");
+      setCenterTab("routing");
+      toast("Demo reset on all screens.", "success");
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Failed to reset the demo.", "error");
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const effectiveClarity = monitor.active && monitor.liveClarity !== null ? monitor.liveClarity : manualClarity;
   const clarityPct = Math.round(Math.min(100, Math.max(0, effectiveClarity * 100)));
   const lowClarity = effectiveClarity < SPEECH_CLARITY_THRESHOLD || !!state.paramedic_vitals?.fallback_triggered;
   const layoutKey = `${activeTab}-${isQueueOpen}-${inspectorOpen}`;
-  const bypassedHospital = state.hospital_candidates.find((h) => h.status === "REJECTED") ?? null;
-  const selectedHospital = state.selected_hospital;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#090F1D] text-slate-100 lg:h-screen lg:overflow-hidden">
@@ -493,6 +510,7 @@ function OperationsWorkbench() {
         onToggleInspector={() => setInspectorOpen((prev) => !prev)}
         onScenario={handleScenario}
         onOpenMirror={() => setMirrorOpen(true)}
+        onReset={() => void handleReset()}
         onOpenSimulator={() => setSimulatorOpen(true)}
       />
 
@@ -514,27 +532,9 @@ function OperationsWorkbench() {
             <>
               {/* Golden-Hour Decision Hero Strip */}
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-700/60 bg-[#10192D]/95 px-3.5 py-2.5 shadow-lg shadow-black/25">
-                {state.incident_active && selectedHospital ? (
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    {bypassedHospital && (
-                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-2.5 py-1 text-xs font-semibold text-rose-200">
-                        <span>⚠️</span>
-                        <span>
-                          Bypassed <strong className="text-rose-100">{bypassedHospital.name}</strong> (
-                          {Math.round(bypassedHospital.eta_minutes)} min) — Lacks 24/7 CT / Trauma ICU
-                        </span>
-                      </div>
-                    )}
-                    <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-100 shadow-sm shadow-emerald-950/40">
-                      <span>✅</span>
-                      <span>
-                        Direct to <strong className="text-white">{selectedHospital.name}</strong> (
-                        <span className="tabular">{Math.round(selectedHospital.eta_minutes)} min</span> ·{" "}
-                        {tplShort(selectedHospital.tpl_level)} ·{" "}
-                        <span className="tabular">{selectedHospital.icu_beds_available} ICU</span>) — Secondary Transfer
-                        Avoided
-                      </span>
-                    </div>
+                {state.incident_active ? (
+                  <div className="min-w-0 flex-1">
+                    <DecisionBanner state={state} />
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-slate-300">
@@ -546,13 +546,11 @@ function OperationsWorkbench() {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setMirrorOpen(true)}
-                  className="shrink-0 rounded-lg border border-emerald-400/45 bg-gradient-to-r from-emerald-500/20 to-sky-500/20 px-3 py-1 text-xs font-bold text-emerald-100 transition hover:from-emerald-500/30 hover:to-sky-500/30"
-                >
-                  📱 Bystander &amp; ER View
-                </button>
+                {state.bay_locked_at_ist && (
+                  <Pill tone="emerald" dot>
+                    Bay locked {formatIST(state.bay_locked_at_ist).replace(/.*,\s*/, "")}
+                  </Pill>
+                )}
               </div>
 
               {/* 7 / 5 Side-by-Side Workspace */}
@@ -620,7 +618,7 @@ function OperationsWorkbench() {
                     <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-[#090F1D] p-0.5">
                       {(
                         [
-                          ["routing", `1. Hospital Routing (${state.hospital_candidates.length})`],
+                          ["routing", "1. Explain Decision"],
                           ["voice", "2. Dual-Mode Triage"],
                           ["edar", "3. eDAR Packet"],
                         ] as const
@@ -643,11 +641,7 @@ function OperationsWorkbench() {
 
                   <div className="cz-scroll min-h-0 flex-1 overflow-y-auto p-3.5">
                     {centerTab === "routing" && (
-                      <HospitalScoringTable
-                        state={state}
-                        heartbeats={heartbeats}
-                        lastHeartbeatIst={lastHeartbeatIst}
-                      />
+                      <ExplainDecisionPanel state={state} />
                     )}
                     {centerTab === "voice" && (
                       <VoiceAudioConsole
@@ -730,7 +724,6 @@ function OperationsWorkbench() {
         <RightInspector
           state={state}
           open={inspectorOpen}
-          liveEtaSeconds={liveEtaSeconds}
           onClose={() => setInspectorOpen(false)}
           onStageChange={(stage) => {
             if (state.incident_id) void handleStageChange(state.incident_id, stage);
@@ -742,7 +735,8 @@ function OperationsWorkbench() {
         open={mirrorOpen}
         onClose={() => setMirrorOpen(false)}
         state={state}
-        liveEtaSeconds={liveEtaSeconds}
+        busy={busyKey === "BAY"}
+        onSetBayLock={(locked) => void handleSetBayLock(locked)}
       />
 
       <CustomSimulator

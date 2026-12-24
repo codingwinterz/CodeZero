@@ -20,6 +20,7 @@ export function CommandHeader({
   onToggleInspector,
   onScenario,
   onOpenMirror,
+  onReset,
   onOpenSimulator,
 }: {
   state: CodeZeroState;
@@ -32,6 +33,7 @@ export function CommandHeader({
   onToggleInspector: () => void;
   onScenario: (key: ScenarioKey) => void;
   onOpenMirror: () => void;
+  onReset: () => void;
   onOpenSimulator: () => void;
 }) {
   const connected = wsStatus === "CONNECTED";
@@ -189,6 +191,16 @@ export function CommandHeader({
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={busyKey !== null}
+          title="Clear the current incident on every connected screen"
+          className="rounded-lg border border-slate-700/80 bg-[#10192D] px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-slate-500 disabled:opacity-60"
+        >
+          Reset demo
+        </button>
 
         <button
           type="button"

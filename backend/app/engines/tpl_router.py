@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 import numpy as np
 
@@ -40,10 +41,14 @@ class TPLRoutingDecision:
     max_bypass_minutes: float
 
 
+@lru_cache(maxsize=1)
+def _hospital_catalog() -> dict[str, list[dict]]:
+    return json.loads(HOSPITALS_DATA_PATH.read_text(encoding="utf-8"))
+
+
 def load_corridor_hospitals(corridor_id: str) -> list[HospitalCandidate]:
     """Load hospital candidates for a corridor from hospitals_tpl.json."""
-    with HOSPITALS_DATA_PATH.open("r", encoding="utf-8") as handle:
-        raw_catalog: dict[str, list[dict]] = json.load(handle)
+    raw_catalog = _hospital_catalog()
 
     if corridor_id not in raw_catalog:
         available = ", ".join(sorted(raw_catalog.keys()))
@@ -326,14 +331,62 @@ def _as_transfer_target(h: HospitalCandidate) -> HospitalCandidate:
     )
 
 
+def _outcome(d: TPLRoutingDecision) -> str:
+    if d.selected_hospital is None:
+        return "no hospital would qualify and the answer would be to call 108"
+    if d.recommendation == "DIRECT_TO_TRAUMA_CENTRE":
+        return f"{d.selected_hospital.name} would be chosen"
+    return f"the patient would be stabilised at {d.selected_hospital.name} first"
+
+
+def _what_would_change(
+    h: HospitalCandidate,
+    decision: TPLRoutingDecision,
+    vitals: ParamedicVitals,
+    rerun: Callable[[ParamedicVitals, list[HospitalCandidate]], TPLRoutingDecision],
+) -> str:
+    """Re-run the router with one fact changed, so the explanation always matches the real rules."""
+    chosen = decision.selected_hospital
+    others = decision.hospital_candidates
+
+    def with_change(**update) -> TPLRoutingDecision:
+        return rerun(vitals, [c.model_copy(update=update) if c.hospital_id == h.hospital_id else c for c in others])
+
+    if vitals.airway_cardiac_emergency and chosen:
+        normal = rerun(vitals.model_copy(update={"airway_cardiac_emergency": False}), others)
+        if h.selected:
+            return f"If the patient were breathing with a pulse, {_outcome(normal)}."
+        return f"The nearest facility goes first in an airway or cardiac emergency; {chosen.name} is closer."
+    if h.capability_source == "UNVERIFIED":
+        return "It would be scored if its CT and ICU status were confirmed."
+    if h.status == "SELECTED":
+        return f"If its last ICU bed were taken, {_outcome(with_change(icu_beds_available=0))}."
+    if h.status == "STABILISE_FIRST" and decision.transfer_target:
+        extra = decision.transfer_target.eta_minutes - h.eta_minutes
+        return f"With a bypass limit of {extra:.0f} min or more, {decision.transfer_target.name} would be chosen directly."
+    if not is_trauma_capable(h):
+        fixed = with_change(has_ct_scan=True, icu_beds_available=max(1, h.icu_beds_available or 0))
+        if fixed.selected_hospital and fixed.selected_hospital.hospital_id == h.hospital_id:
+            return "It would be chosen if it had a CT scan and an open ICU bed."
+        return f"Even with a CT scan and an open ICU bed, {_outcome(fixed)}."
+    too_far = next((r for r in h.reasons if r.code == "BEYOND_BYPASS_LIMIT"), None)
+    if too_far:
+        extra = h.eta_minutes - min(c.eta_minutes for c in others)
+        return f"It is {extra:.0f} min past the nearest facility; it would be considered at {decision.max_bypass_minutes:g} min or less."
+    gap = chosen.routing_score - h.routing_score if chosen else 0.0
+    if gap <= 0:
+        return f"Its score ties with {chosen.name}, which is closer." if chosen else "No change identified."
+    return f"It needs {gap:.0f} more points to overtake {chosen.name}."
+
+
 _STATUS_ORDER = {"SELECTED": 0, "STABILISE_FIRST": 0, "TRANSFER_TARGET": 1, "STANDBY": 2, "REJECTED": 3, "UNVERIFIED": 4}
 
 
-def route_to_tpl_hospital(
+def _decide(
     request: CrashTriggerRequest,
     vitals: ParamedicVitals,
-    override_candidates: Optional[list[HospitalCandidate]] = None,
-    scene_eta_min: float = 0.0,
+    candidates: list[HospitalCandidate],
+    scene_eta_min: float,
 ) -> TPLRoutingDecision:
     """
     Choose where the ambulance goes first.
@@ -348,7 +401,6 @@ def route_to_tpl_hospital(
     scene_eta_min (ambulance to crash) is the same for every hospital, so it shifts arrival times
     but never affects the choice.
     """
-    candidates = override_candidates if override_candidates is not None else load_corridor_hospitals(request.corridor_id)
     neuro_required = _needs_neurosurgery(vitals)
     any_neuro = any(c.has_neurosurgery and is_trauma_capable(c) for c in candidates)
     limit = max_bypass_minutes()
@@ -476,4 +528,30 @@ def route_to_tpl_hospital(
         transfer_target=transfer_target,
         decision_reasons=decision_reasons,
         max_bypass_minutes=limit,
+    )
+
+
+def route_to_tpl_hospital(
+    request: CrashTriggerRequest,
+    vitals: ParamedicVitals,
+    override_candidates: Optional[list[HospitalCandidate]] = None,
+    scene_eta_min: float = 0.0,
+) -> TPLRoutingDecision:
+    """Route the patient (see _decide for the rules) and explain what would change the result."""
+    candidates = override_candidates if override_candidates is not None else load_corridor_hospitals(request.corridor_id)
+    decision = _decide(request, vitals, candidates, scene_eta_min)
+
+    def rerun(v: ParamedicVitals, c: list[HospitalCandidate]) -> TPLRoutingDecision:
+        return _decide(request, v, c, scene_eta_min)
+
+    explained = [
+        h.model_copy(update={"what_would_change": _what_would_change(h, decision, vitals, rerun)})
+        for h in decision.hospital_candidates
+    ]
+    by_id = {h.hospital_id: h for h in explained}
+    return replace(
+        decision,
+        hospital_candidates=explained,
+        selected_hospital=by_id[decision.selected_hospital.hospital_id] if decision.selected_hospital else None,
+        transfer_target=by_id[decision.transfer_target.hospital_id] if decision.transfer_target else None,
     )

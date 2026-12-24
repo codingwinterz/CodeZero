@@ -8,18 +8,11 @@ import type {
   StatusStage,
 } from "./types";
 
-declare const __CODEZERO_DEV_WS_URL__: string | undefined;
-
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
 
 export function resolveWsUrl(): string {
   const explicit = import.meta.env.VITE_WS_URL as string | undefined;
   if (explicit) return explicit;
-  if (import.meta.env.DEV) {
-    return typeof __CODEZERO_DEV_WS_URL__ === "string" && __CODEZERO_DEV_WS_URL__
-      ? __CODEZERO_DEV_WS_URL__
-      : "ws://127.0.0.1:8000/ws";
-  }
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${proto}//${window.location.host}/ws`;
 }
@@ -90,6 +83,12 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status_stage }),
     }),
+  setBayLock: (incidentId: string, locked: boolean) =>
+    request<CodeZeroState>(`/api/incidents/${encodeURIComponent(incidentId)}/bay-lock`, {
+      method: "POST",
+      body: JSON.stringify({ locked }),
+    }),
+  resetDemo: () => request<CodeZeroState>("/api/demo/reset", { method: "POST" }),
   benchmarks: () => request<BenchmarkPayload>("/api/benchmarks"),
   geoSearch: (q: string) => request<GeoSearchResult>(`/api/geo/search?q=${encodeURIComponent(q)}`),
   triggerScenario: (key: string) =>
