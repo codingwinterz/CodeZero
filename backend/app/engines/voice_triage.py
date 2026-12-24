@@ -5,6 +5,7 @@ from typing import Optional
 
 import numpy as np
 
+from app.engines.clinical_text import find_airway_emergency, strip_negated_findings
 from app.models.schemas import (
     BleedingSeverity,
     CrashTriggerRequest,
@@ -14,6 +15,20 @@ from app.models.schemas import (
 
 SPEECH_CLARITY_THRESHOLD = 0.35
 FALLBACK_EXTRACTION_CONFIDENCE = 0.54
+AIRWAY_MAX_GCS = 8
+AIRWAY_MIN_ISS = 25
+
+
+def _is_airway_icon(icon: str) -> bool:
+    low = icon.lower()
+    return any(token in low for token in ("cardiac", "breath", "chok"))
+
+
+def _airway_evidence(request: CrashTriggerRequest) -> list[str]:
+    """Collect airway/cardiac evidence from transcripts and icons, whatever the audio quality."""
+    text = " | ".join(p for p in (request.paramedic_transcript, request.caller_transcript) if p)
+    icons = [f"icon: {ic.strip()}" for ic in request.visual_triage_icons if _is_airway_icon(ic)]
+    return find_airway_emergency(text) + icons
 
 
 def _compute_kinematic_index(request: CrashTriggerRequest) -> float:
@@ -66,6 +81,13 @@ def _kinematic_fallback_triage(request: CrashTriggerRequest) -> ParamedicVitals:
         consciousness_gcs = 14
         bleeding_severity = "MODERATE"
 
+    airway = _airway_evidence(request)
+    if airway:
+        iss_risk_tier = "CRITICAL"
+        estimated_iss_score = max(estimated_iss_score, AIRWAY_MIN_ISS)
+        consciousness_gcs = min(consciousness_gcs, AIRWAY_MAX_GCS)
+        suspected_injuries.insert(0, "Airway / Breathing or Cardiac Emergency")
+
     clarity_pct = int(round(request.speech_clarity_ratio * 100))
     fallback_reason = (
         f"Speech-band (300-3400 Hz) clarity ({clarity_pct}%) fell below the "
@@ -96,6 +118,8 @@ def _kinematic_fallback_triage(request: CrashTriggerRequest) -> ParamedicVitals:
         extraction_confidence=FALLBACK_EXTRACTION_CONFIDENCE,
         fallback_triggered=True,
         fallback_reason=fallback_reason,
+        airway_cardiac_emergency=bool(airway),
+        airway_evidence=airway,
         triage_source="Low Speech-Band Clarity -> 1-Tap Visual Icons + Kinematic Fallback",
         caller_language=request.caller_language,
         translated_summary=translated_summary,
@@ -112,6 +136,9 @@ def _extract_gcs(combined_text: str, request: CrashTriggerRequest) -> int:
         "unconscious",
         "unresponsive",
         "not responding",
+        "not conscious",
+        "isn't conscious",
+        "lost consciousness",
         "coma",
         "மயக்க",
         "ଅଚେତ",
@@ -280,9 +307,10 @@ def _visual_icons_triage(request: CrashTriggerRequest) -> ParamedicVitals:
         gcs = 7
     if any("multi" in ic or "vehicle" in ic for ic in lower_icons):
         injuries.append("Multi-Vehicle Collision / Entrapment Risk (1-Tap Visual Icon)")
-    if any("cardiac" in ic or "breath" in ic for ic in lower_icons):
-        injuries.append("Airway / Breathing or Cardiac Compromise (1-Tap Visual Icon)")
-        gcs = min(gcs, 8)
+    airway = _airway_evidence(request)
+    if airway:
+        injuries.insert(0, "Airway / Breathing or Cardiac Emergency")
+        gcs = min(gcs, AIRWAY_MAX_GCS)
     if not injuries:
         injuries.append("Blunt Highway Trauma (1-Tap Visual Triage)")
 
@@ -308,6 +336,8 @@ def _visual_icons_triage(request: CrashTriggerRequest) -> ParamedicVitals:
         extraction_confidence=0.94,
         fallback_triggered=False,
         fallback_reason=None,
+        airway_cardiac_emergency=bool(airway),
+        airway_evidence=airway,
         triage_source="Dual-Mode 1-Tap Visual Emergency Icons + Kinematic Fusion",
         caller_language=request.caller_language,
         translated_summary=(
@@ -331,12 +361,17 @@ def extract_paramedic_vitals(request: CrashTriggerRequest) -> ParamedicVitals:
         return _kinematic_fallback_triage(request)
 
     combined_parts = [p.strip() for p in (request.paramedic_transcript or "", request.caller_transcript or "") if p.strip()]
-    combined_text = " | ".join(combined_parts)
+    airway = _airway_evidence(request)
+    combined_text = strip_negated_findings(" | ".join(combined_parts))
 
     gcs = _extract_gcs(combined_text, request)
+    if airway:
+        gcs = min(gcs, AIRWAY_MAX_GCS)
     age_sex = _extract_age_sex(combined_text)
     bp_str, systolic_bp = _extract_bp(combined_text)
     suspected_injuries = _extract_injuries(combined_text, request)
+    if airway:
+        suspected_injuries.insert(0, "Airway / Breathing or Cardiac Emergency")
     bleeding = _classify_bleeding(combined_text, systolic_bp)
 
     kinematic_index = _compute_kinematic_index(request)
@@ -355,6 +390,8 @@ def extract_paramedic_vitals(request: CrashTriggerRequest) -> ParamedicVitals:
         dtype=float,
     )
     estimated_iss_score = int(np.clip(round(float(np.sum(score_components))), 4, 65))
+    if airway:
+        estimated_iss_score = max(estimated_iss_score, AIRWAY_MIN_ISS)
 
     if (
         gcs <= 8
@@ -404,6 +441,8 @@ def extract_paramedic_vitals(request: CrashTriggerRequest) -> ParamedicVitals:
         extraction_confidence=extraction_confidence,
         fallback_triggered=False,
         fallback_reason=None,
+        airway_cardiac_emergency=bool(airway),
+        airway_evidence=airway,
         triage_source=triage_source,
         caller_language=request.caller_language,
         translated_summary=translated_summary,

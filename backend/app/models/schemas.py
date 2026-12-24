@@ -24,6 +24,7 @@ HospitalStatus = Literal["SELECTED", "STABILISE_FIRST", "TRANSFER_TARGET", "STAN
 Recommendation = Literal[
     "DIRECT_TO_TRAUMA_CENTRE",
     "STABILISE_THEN_TRANSFER",
+    "STABILISE_FIRST",
 ]
 
 ReasonEffect = Literal["SELECT", "REJECT", "PENALTY", "INFO"]
@@ -178,6 +179,14 @@ class ParamedicVitals(BaseModel):
     fallback_reason: Optional[str] = Field(
         default=None,
         description="Explanation when kinematic fallback mode is activated.",
+    )
+    airway_cardiac_emergency: bool = Field(
+        default=False,
+        description="True if the transcript or icons indicate no breathing, no pulse or choking.",
+    )
+    airway_evidence: list[str] = Field(
+        default_factory=list,
+        description="Phrases or icons that set airway_cardiac_emergency.",
     )
     triage_source: str = Field(
         ...,

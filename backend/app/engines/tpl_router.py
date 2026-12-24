@@ -316,6 +316,14 @@ def _mark(h: HospitalCandidate, status: str, reason: DecisionReason) -> Hospital
     )
 
 
+def _as_transfer_target(h: HospitalCandidate) -> HospitalCandidate:
+    return _mark(
+        h,
+        "TRANSFER_TARGET",
+        DecisionReason(code="TRANSFER_TARGET", effect="INFO", message="Best capable hospital for onward transfer."),
+    )
+
+
 _STATUS_ORDER = {"SELECTED": 0, "STABILISE_FIRST": 0, "TRANSFER_TARGET": 1, "STANDBY": 2, "REJECTED": 3}
 
 
@@ -329,7 +337,8 @@ def route_to_tpl_hospital(
 
     1. Only hospitals with CT and an open ICU bed can receive the patient directly.
     2. Of those, only hospitals within the max bypass time of the nearest facility are considered.
-    3. The best score among them wins. If none is close enough, stabilise at the nearest facility
+    3. No breathing, no pulse or choking overrides everything: go to the nearest facility.
+    4. Otherwise the best score wins. If none is close enough, stabilise at the nearest facility
        and transfer to the best capable hospital.
     """
     candidates = override_candidates if override_candidates is not None else load_corridor_hospitals(request.corridor_id)
@@ -360,8 +369,21 @@ def route_to_tpl_hospital(
                 update={"reasons": [too_far, *h.reasons], "selection_rationale": too_far.message}
             )
 
-    if within:
-        recommendation: Recommendation = "DIRECT_TO_TRAUMA_CENTRE"
+    if vitals.airway_cardiac_emergency:
+        recommendation: Recommendation = "STABILISE_FIRST"
+        reason = DecisionReason(
+            code="AIRWAY_CARDIAC_EMERGENCY",
+            effect="SELECT",
+            message=(
+                f"Stabilise first: {', '.join(vitals.airway_evidence) or 'airway/cardiac emergency'}. "
+                f"Going to the nearest facility ({nearest.name}, {nearest.eta_minutes:.0f} min) regardless of score."
+            ),
+        )
+        first_stop = _mark(nearest, "STABILISE_FIRST", reason)
+        if capable and not is_trauma_capable(nearest):
+            transfer_target = _as_transfer_target(scored[(within or capable)[0].hospital_id])
+    elif within:
+        recommendation = "DIRECT_TO_TRAUMA_CENTRE"
         winner = within[0]
         extra = winner.eta_minutes - nearest.eta_minutes
         reason = DecisionReason(
@@ -386,13 +408,10 @@ def route_to_tpl_hospital(
             ),
         )
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
-        transfer_target = _mark(
-            best,
-            "TRANSFER_TARGET",
-            DecisionReason(code="TRANSFER_TARGET", effect="INFO", message="Best capable hospital for onward transfer."),
-        )
-        scored[transfer_target.hospital_id] = transfer_target
+        transfer_target = _as_transfer_target(best)
     decision_reasons.append(reason)
+    if transfer_target:
+        scored[transfer_target.hospital_id] = transfer_target
     scored[first_stop.hospital_id] = first_stop
 
     evaluated = sorted(scored.values(), key=lambda h: (_STATUS_ORDER[h.status], -h.routing_score, h.eta_minutes))
