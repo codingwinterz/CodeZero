@@ -23,7 +23,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 **CodeZero** is an end-to-end, real-time emergency trauma orchestration platform that unifies all four Golden-Hour stakeholders on a single synchronized state bus:
 
 - **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Issues a timestamped (IST), SHA-256-hashed **Good Samaritan Intake Receipt**. It cites Section 134A, Motor Vehicles Act 1988 (inserted by the 2019 Amendment) for protection from civil and criminal liability, and Rules 168-169, CMVR 1989 (G.S.R. 594(E), 29 Sep 2020) for no compelled disclosure of identity and freedom to leave the hospital without paying or completing admission formalities. It is a timestamped record of voluntary assistance, not a legal instrument, and it stores no name or phone number, while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
-- **108 Ambulance & Paramedics (TPL Routing + Heavy Rescue + Dual-Mode Highway Triage):** Works out what the patient needs (a CT scan and an open ICU bed, plus neurosurgery or a blood bank for some injuries), rules out hospitals that lack it, and picks the shortest drive among the rest. A small bonus for TPL-1 breaks near ties. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule). TPL levels are our tiers, modelled on CoERS preparedness scoring. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
+- **108 Ambulance & Paramedics (TPL Routing + Heavy Rescue + Dual-Mode Highway Triage):** Works out what the patient needs (a CT scan and an open ICU bed, plus neurosurgery or a blood bank for some injuries), rules out hospitals that lack it, and picks the shortest drive among the rest. A small bonus for TPL-1 breaks near ties. If none in range has everything, it picks the nearest with CT and an open ICU bed, names what is missing, and warns to expect a second transfer. If even that is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule). TPL levels are our tiers, modelled on CoERS preparedness scoring. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
 - **Hospital ER (`/er` wall-board):** Shows separate countdowns to scene arrival and hospital arrival, the triage tier, extracted vitals and a 4-item readiness checklist. "Acknowledge & Lock Trauma Bay" is stored on the server and appears on the dispatch console and the bystander's phone (`/bystander`).
 - **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Approved drafts are saved locally; CCTNS/iRAD submission is planned. Fields filled from demo data are marked "preset", and outside the two preset corridors the state, police station and blackspot read "Unmapped".
 
@@ -173,7 +173,7 @@ The routing, triage and eDAR rules are deterministic and give a reason for every
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 0.96 ms mean, 1.17 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 1.49 ms mean, 2.02 ms p95 | In-process only; no network, speech or people. Varies by machine |
 
 #### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
 
@@ -192,10 +192,10 @@ Locations are real. Capabilities are **illustrative, unverified**: we assigned t
 
 Read this with care:
 
-- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when the bypass limit or an emergency stop sends the patient to the nearest facility first.
+- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when no hospital within the bypass limit has everything the patient needs.
 - **The patient's needs changed the choice in 6 of 16 scenes.** In the others, all 4 patient types went to the same hospital.
 - **Case types covered:** the nearest hospital with CT and ICU lacks a needed service in 21 cases, and the nearest hospital of all has CT and ICU in 44. A TPL-2 is the nearest with everything needed in 28. Of those, the TPL-1 was past the bypass limit in 8. In the rest, the router chose a farther TPL-1 11 times (at most 2.3 min further) and did not 9 times (at least 3.1 min further).
-- **Stabilise first:** in 4 cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.
+- **Which rule decided:** a hospital with everything needed in 60 cases, the nearest hospital with CT and ICU but missing something in 0, the nearest facility first and then a transfer in 4, and "call 108" in 0. Only the first stop is scored. This set never uses the second rule, so these results say nothing about it. Only unit tests cover it.
 
 Where the router differs:
 

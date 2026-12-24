@@ -2,7 +2,7 @@
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T16:10:11+05:30",
+    "generated_at_ist": "2026-12-24T16:34:08+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -19,16 +19,16 @@
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 0.958,
-      "p50_ms": 0.968,
-      "p95_ms": 1.166,
-      "max_ms": 1.327
+      "mean_ms": 1.49,
+      "p50_ms": 1.527,
+      "p95_ms": 2.015,
+      "max_ms": 2.093
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.044,
-      "voice_triage": 0.366,
-      "tpl_router": 0.487,
-      "edar_compiler": 0.06
+      "legal_shield": 0.072,
+      "voice_triage": 0.514,
+      "tpl_router": 0.81,
+      "edar_compiler": 0.094
     },
     "rule_conformance": {
       "critical_incidents": 75,
@@ -122,10 +122,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 0.91,
-          "p50_ms": 0.896,
-          "p95_ms": 1.085,
-          "max_ms": 1.166
+          "mean_ms": 1.229,
+          "p50_ms": 1.192,
+          "p95_ms": 1.648,
+          "max_ms": 1.938
         }
       },
       "B": {
@@ -137,10 +137,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.028,
-          "p50_ms": 0.996,
-          "p95_ms": 1.145,
-          "max_ms": 1.215
+          "mean_ms": 1.525,
+          "p50_ms": 1.464,
+          "p95_ms": 2.012,
+          "max_ms": 2.04
         }
       },
       "C": {
@@ -152,10 +152,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.063,
-          "p50_ms": 1.021,
-          "p95_ms": 1.272,
-          "max_ms": 1.327
+          "mean_ms": 1.73,
+          "p50_ms": 1.883,
+          "p95_ms": 2.074,
+          "max_ms": 2.093
         }
       },
       "D": {
@@ -167,10 +167,10 @@
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 0.83,
-          "p50_ms": 0.784,
-          "p95_ms": 1.019,
-          "max_ms": 1.035
+          "mean_ms": 1.475,
+          "p50_ms": 1.554,
+          "p95_ms": 1.685,
+          "max_ms": 1.71
         }
       }
     },
@@ -358,6 +358,12 @@
         "cases": 60,
         "router": 12.7,
         "nearest_with_what_patient_needs": 12.3
+      },
+      "router_rungs": {
+        "BEST_CAPABLE_WITHIN_LIMIT": 60,
+        "PARTIAL_MATCH_WITHIN_LIMIT": 0,
+        "MAX_BYPASS_EXCEEDED": 4,
+        "NO_CAPABLE_FACILITY": 0
       },
       "router_stabilise_first": 4,
       "router_differs_from": {
@@ -568,7 +574,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.166
+      "latency_ms": 1.938
     },
     {
       "scenario_id": "EVAL-A-01",
@@ -595,7 +601,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.103
+      "latency_ms": 1.677
     },
     {
       "scenario_id": "EVAL-A-02",
@@ -622,7 +628,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.935
+      "latency_ms": 1.508
     },
     {
       "scenario_id": "EVAL-A-03",
@@ -649,7 +655,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.926
+      "latency_ms": 1.457
     },
     {
       "scenario_id": "EVAL-A-04",
@@ -676,7 +682,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.013
+      "latency_ms": 1.41
     },
     {
       "scenario_id": "EVAL-A-05",
@@ -703,7 +709,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.937
+      "latency_ms": 1.192
     },
     {
       "scenario_id": "EVAL-A-06",
@@ -730,7 +736,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.918
+      "latency_ms": 1.015
     },
     {
       "scenario_id": "EVAL-A-07",
@@ -757,7 +763,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.865
+      "latency_ms": 0.981
     },
     {
       "scenario_id": "EVAL-A-08",
@@ -784,7 +790,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.901
+      "latency_ms": 1.087
     },
     {
       "scenario_id": "EVAL-A-09",
@@ -811,7 +817,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.879
+      "latency_ms": 0.943
     },
     {
       "scenario_id": "EVAL-A-10",
@@ -838,7 +844,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.92
+      "latency_ms": 1.35
     },
     {
       "scenario_id": "EVAL-A-11",
@@ -865,7 +871,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.946
+      "latency_ms": 1.494
     },
     {
       "scenario_id": "EVAL-A-12",
@@ -892,7 +898,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.868
+      "latency_ms": 1.303
     },
     {
       "scenario_id": "EVAL-A-13",
@@ -919,7 +925,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.82
+      "latency_ms": 0.93
     },
     {
       "scenario_id": "EVAL-A-14",
@@ -946,7 +952,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.846
+      "latency_ms": 0.915
     },
     {
       "scenario_id": "EVAL-A-15",
@@ -973,7 +979,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.841
+      "latency_ms": 0.932
     },
     {
       "scenario_id": "EVAL-A-16",
@@ -1000,7 +1006,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.863
+      "latency_ms": 0.855
     },
     {
       "scenario_id": "EVAL-A-17",
@@ -1027,7 +1033,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.951
+      "latency_ms": 0.925
     },
     {
       "scenario_id": "EVAL-A-18",
@@ -1054,7 +1060,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.896
+      "latency_ms": 1.228
     },
     {
       "scenario_id": "EVAL-A-19",
@@ -1081,7 +1087,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.869
+      "latency_ms": 1.132
     },
     {
       "scenario_id": "EVAL-A-20",
@@ -1108,7 +1114,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.868
+      "latency_ms": 1.295
     },
     {
       "scenario_id": "EVAL-A-21",
@@ -1135,7 +1141,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.878
+      "latency_ms": 1.525
     },
     {
       "scenario_id": "EVAL-A-22",
@@ -1162,7 +1168,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.809
+      "latency_ms": 1.531
     },
     {
       "scenario_id": "EVAL-A-23",
@@ -1189,7 +1195,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.815
+      "latency_ms": 1.155
     },
     {
       "scenario_id": "EVAL-A-24",
@@ -1216,7 +1222,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.91
+      "latency_ms": 0.945
     },
     {
       "scenario_id": "EVAL-B-00",
@@ -1243,7 +1249,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.981
+      "latency_ms": 1.11
     },
     {
       "scenario_id": "EVAL-B-01",
@@ -1270,7 +1276,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.957
+      "latency_ms": 1.09
     },
     {
       "scenario_id": "EVAL-B-02",
@@ -1297,7 +1303,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.948
+      "latency_ms": 1.065
     },
     {
       "scenario_id": "EVAL-B-03",
@@ -1324,7 +1330,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.973
+      "latency_ms": 1.11
     },
     {
       "scenario_id": "EVAL-B-04",
@@ -1351,7 +1357,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.132
+      "latency_ms": 1.994
     },
     {
       "scenario_id": "EVAL-B-05",
@@ -1378,7 +1384,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.148
+      "latency_ms": 2.0
     },
     {
       "scenario_id": "EVAL-B-06",
@@ -1405,7 +1411,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.215
+      "latency_ms": 2.04
     },
     {
       "scenario_id": "EVAL-B-07",
@@ -1432,7 +1438,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.052
+      "latency_ms": 1.603
     },
     {
       "scenario_id": "EVAL-B-08",
@@ -1459,7 +1465,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.991
+      "latency_ms": 1.922
     },
     {
       "scenario_id": "EVAL-B-09",
@@ -1486,7 +1492,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.935
+      "latency_ms": 1.899
     },
     {
       "scenario_id": "EVAL-B-10",
@@ -1513,7 +1519,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.088
+      "latency_ms": 1.609
     },
     {
       "scenario_id": "EVAL-B-11",
@@ -1540,7 +1546,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.023
+      "latency_ms": 1.27
     },
     {
       "scenario_id": "EVAL-B-12",
@@ -1567,7 +1573,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.957
+      "latency_ms": 1.125
     },
     {
       "scenario_id": "EVAL-B-13",
@@ -1594,7 +1600,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.994
+      "latency_ms": 1.183
     },
     {
       "scenario_id": "EVAL-B-14",
@@ -1621,7 +1627,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.963
+      "latency_ms": 1.111
     },
     {
       "scenario_id": "EVAL-B-15",
@@ -1648,7 +1654,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.954
+      "latency_ms": 1.347
     },
     {
       "scenario_id": "EVAL-B-16",
@@ -1675,7 +1681,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.074
+      "latency_ms": 1.248
     },
     {
       "scenario_id": "EVAL-B-17",
@@ -1702,7 +1708,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.003
+      "latency_ms": 1.235
     },
     {
       "scenario_id": "EVAL-B-18",
@@ -1729,7 +1735,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.996
+      "latency_ms": 1.229
     },
     {
       "scenario_id": "EVAL-B-19",
@@ -1756,7 +1762,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.118
+      "latency_ms": 1.464
     },
     {
       "scenario_id": "EVAL-B-20",
@@ -1783,7 +1789,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.973
+      "latency_ms": 1.719
     },
     {
       "scenario_id": "EVAL-B-21",
@@ -1810,7 +1816,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.007
+      "latency_ms": 1.928
     },
     {
       "scenario_id": "EVAL-B-22",
@@ -1837,7 +1843,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.101
+      "latency_ms": 1.903
     },
     {
       "scenario_id": "EVAL-B-23",
@@ -1864,7 +1870,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.995
+      "latency_ms": 1.908
     },
     {
       "scenario_id": "EVAL-B-24",
@@ -1891,7 +1897,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.128
+      "latency_ms": 2.015
     },
     {
       "scenario_id": "EVAL-C-00",
@@ -1918,7 +1924,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.999
+      "latency_ms": 1.935
     },
     {
       "scenario_id": "EVAL-C-01",
@@ -1945,7 +1951,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.002
+      "latency_ms": 2.079
     },
     {
       "scenario_id": "EVAL-C-02",
@@ -1972,7 +1978,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.06
+      "latency_ms": 2.093
     },
     {
       "scenario_id": "EVAL-C-03",
@@ -1999,7 +2005,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.011
+      "latency_ms": 1.932
     },
     {
       "scenario_id": "EVAL-C-04",
@@ -2026,7 +2032,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.979
+      "latency_ms": 1.876
     },
     {
       "scenario_id": "EVAL-C-05",
@@ -2053,7 +2059,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.969
+      "latency_ms": 1.848
     },
     {
       "scenario_id": "EVAL-C-06",
@@ -2080,7 +2086,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.973
+      "latency_ms": 1.891
     },
     {
       "scenario_id": "EVAL-C-07",
@@ -2107,7 +2113,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.005
+      "latency_ms": 2.052
     },
     {
       "scenario_id": "EVAL-C-08",
@@ -2134,7 +2140,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.278
+      "latency_ms": 1.821
     },
     {
       "scenario_id": "EVAL-C-09",
@@ -2161,7 +2167,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.327
+      "latency_ms": 1.997
     },
     {
       "scenario_id": "EVAL-C-10",
@@ -2188,7 +2194,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.246
+      "latency_ms": 1.889
     },
     {
       "scenario_id": "EVAL-C-11",
@@ -2215,7 +2221,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.177
+      "latency_ms": 1.883
     },
     {
       "scenario_id": "EVAL-C-12",
@@ -2242,7 +2248,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.043
+      "latency_ms": 1.968
     },
     {
       "scenario_id": "EVAL-C-13",
@@ -2269,7 +2275,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.14
+      "latency_ms": 1.404
     },
     {
       "scenario_id": "EVAL-C-14",
@@ -2296,7 +2302,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.963
+      "latency_ms": 1.726
     },
     {
       "scenario_id": "EVAL-C-15",
@@ -2323,7 +2329,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.021
+      "latency_ms": 1.89
     },
     {
       "scenario_id": "EVAL-C-16",
@@ -2350,7 +2356,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.969
+      "latency_ms": 1.894
     },
     {
       "scenario_id": "EVAL-C-17",
@@ -2377,7 +2383,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.016
+      "latency_ms": 1.574
     },
     {
       "scenario_id": "EVAL-C-18",
@@ -2404,7 +2410,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.065
+      "latency_ms": 2.019
     },
     {
       "scenario_id": "EVAL-C-19",
@@ -2431,7 +2437,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.037
+      "latency_ms": 1.253
     },
     {
       "scenario_id": "EVAL-C-20",
@@ -2458,7 +2464,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.971
+      "latency_ms": 1.662
     },
     {
       "scenario_id": "EVAL-C-21",
@@ -2485,7 +2491,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.094
+      "latency_ms": 1.213
     },
     {
       "scenario_id": "EVAL-C-22",
@@ -2512,7 +2518,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.094
+      "latency_ms": 1.152
     },
     {
       "scenario_id": "EVAL-C-23",
@@ -2539,7 +2545,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 0.996
+      "latency_ms": 1.114
     },
     {
       "scenario_id": "EVAL-C-24",
@@ -2566,7 +2572,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.131
+      "latency_ms": 1.096
     },
     {
       "scenario_id": "EVAL-D-00",
@@ -2593,7 +2599,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.838
+      "latency_ms": 1.256
     },
     {
       "scenario_id": "EVAL-D-01",
@@ -2620,7 +2626,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.8
+      "latency_ms": 1.543
     },
     {
       "scenario_id": "EVAL-D-02",
@@ -2647,7 +2653,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.768
+      "latency_ms": 1.554
     },
     {
       "scenario_id": "EVAL-D-03",
@@ -2674,7 +2680,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.749
+      "latency_ms": 1.661
     },
     {
       "scenario_id": "EVAL-D-04",
@@ -2701,7 +2707,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.745
+      "latency_ms": 1.558
     },
     {
       "scenario_id": "EVAL-D-05",
@@ -2728,7 +2734,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.738
+      "latency_ms": 1.526
     },
     {
       "scenario_id": "EVAL-D-06",
@@ -2755,7 +2761,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.031
+      "latency_ms": 1.012
     },
     {
       "scenario_id": "EVAL-D-07",
@@ -2782,7 +2788,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.861
+      "latency_ms": 1.006
     },
     {
       "scenario_id": "EVAL-D-08",
@@ -2809,7 +2815,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.783
+      "latency_ms": 1.093
     },
     {
       "scenario_id": "EVAL-D-09",
@@ -2836,7 +2842,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.76
+      "latency_ms": 1.529
     },
     {
       "scenario_id": "EVAL-D-10",
@@ -2863,7 +2869,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.745
+      "latency_ms": 1.667
     },
     {
       "scenario_id": "EVAL-D-11",
@@ -2890,7 +2896,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.763
+      "latency_ms": 1.543
     },
     {
       "scenario_id": "EVAL-D-12",
@@ -2917,7 +2923,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.74
+      "latency_ms": 1.69
     },
     {
       "scenario_id": "EVAL-D-13",
@@ -2944,7 +2950,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.972
+      "latency_ms": 1.485
     },
     {
       "scenario_id": "EVAL-D-14",
@@ -2971,7 +2977,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.811
+      "latency_ms": 1.613
     },
     {
       "scenario_id": "EVAL-D-15",
@@ -2998,7 +3004,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.907
+      "latency_ms": 1.521
     },
     {
       "scenario_id": "EVAL-D-16",
@@ -3025,7 +3031,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.97
+      "latency_ms": 1.631
     },
     {
       "scenario_id": "EVAL-D-17",
@@ -3052,7 +3058,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.035
+      "latency_ms": 1.643
     },
     {
       "scenario_id": "EVAL-D-18",
@@ -3079,7 +3085,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.896
+      "latency_ms": 1.623
     },
     {
       "scenario_id": "EVAL-D-19",
@@ -3106,7 +3112,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.966
+      "latency_ms": 1.71
     },
     {
       "scenario_id": "EVAL-D-20",
@@ -3133,7 +3139,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.827
+      "latency_ms": 1.639
     },
     {
       "scenario_id": "EVAL-D-21",
@@ -3160,7 +3166,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.784
+      "latency_ms": 1.609
     },
     {
       "scenario_id": "EVAL-D-22",
@@ -3187,7 +3193,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.746
+      "latency_ms": 1.616
     },
     {
       "scenario_id": "EVAL-D-23",
@@ -3214,7 +3220,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.76
+      "latency_ms": 1.155
     },
     {
       "scenario_id": "EVAL-D-24",
@@ -3241,7 +3247,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.751
+      "latency_ms": 0.993
     }
   ],
   "realistic_routing_cases": [
@@ -3250,6 +3256,7 @@
       "scene_id": "NH48-S1",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3304,6 +3311,7 @@
       "scene_id": "NH48-S1",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 8.9,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3358,6 +3366,7 @@
       "scene_id": "NH48-S1",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3412,6 +3421,7 @@
       "scene_id": "NH48-S1",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 8.9,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3466,6 +3476,7 @@
       "scene_id": "NH48-S2",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3520,6 +3531,7 @@
       "scene_id": "NH48-S2",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3574,6 +3586,7 @@
       "scene_id": "NH48-S2",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3628,6 +3641,7 @@
       "scene_id": "NH48-S2",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3682,6 +3696,7 @@
       "scene_id": "NH48-S3",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3736,6 +3751,7 @@
       "scene_id": "NH48-S3",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3790,6 +3806,7 @@
       "scene_id": "NH48-S3",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3844,6 +3861,7 @@
       "scene_id": "NH48-S3",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3898,6 +3916,7 @@
       "scene_id": "NH48-S4",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -3952,6 +3971,7 @@
       "scene_id": "NH48-S4",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4006,6 +4026,7 @@
       "scene_id": "NH48-S4",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4060,6 +4081,7 @@
       "scene_id": "NH48-S4",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4114,6 +4136,7 @@
       "scene_id": "NH48-S5",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4168,6 +4191,7 @@
       "scene_id": "NH48-S5",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4222,6 +4246,7 @@
       "scene_id": "NH48-S5",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4276,6 +4301,7 @@
       "scene_id": "NH48-S5",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4330,6 +4356,7 @@
       "scene_id": "NH48-S6",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4384,6 +4411,7 @@
       "scene_id": "NH48-S6",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.3,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4438,6 +4466,7 @@
       "scene_id": "NH48-S6",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4492,6 +4521,7 @@
       "scene_id": "NH48-S6",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.3,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4546,6 +4576,7 @@
       "scene_id": "NH48-S7",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4600,6 +4631,7 @@
       "scene_id": "NH48-S7",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 3.1,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4654,6 +4686,7 @@
       "scene_id": "NH48-S7",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4708,6 +4741,7 @@
       "scene_id": "NH48-S7",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 5.6,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4762,6 +4796,7 @@
       "scene_id": "NH48-S8",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4816,6 +4851,7 @@
       "scene_id": "NH48-S8",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4870,6 +4906,7 @@
       "scene_id": "NH48-S8",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4924,6 +4961,7 @@
       "scene_id": "NH48-S8",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.2,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -4978,6 +5016,7 @@
       "scene_id": "NH16-S1",
       "patient": "TBI",
       "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "router_rung": "MAX_BYPASS_EXCEEDED",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5032,6 +5071,7 @@
       "scene_id": "NH16-S1",
       "patient": "HEMORRHAGE",
       "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "router_rung": "MAX_BYPASS_EXCEEDED",
       "nearest_tpl1_extra_min": 16.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5086,6 +5126,7 @@
       "scene_id": "NH16-S1",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "router_rung": "MAX_BYPASS_EXCEEDED",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5140,6 +5181,7 @@
       "scene_id": "NH16-S1",
       "patient": "CHEST",
       "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "router_rung": "MAX_BYPASS_EXCEEDED",
       "nearest_tpl1_extra_min": 16.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5194,6 +5236,7 @@
       "scene_id": "NH16-S2",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5248,6 +5291,7 @@
       "scene_id": "NH16-S2",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 16.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5302,6 +5346,7 @@
       "scene_id": "NH16-S2",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5356,6 +5401,7 @@
       "scene_id": "NH16-S2",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 16.0,
       "nearest_tpl1_within_limit": false,
       "picks": {
@@ -5410,6 +5456,7 @@
       "scene_id": "NH16-S3",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5464,6 +5511,7 @@
       "scene_id": "NH16-S3",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 16.1,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5518,6 +5566,7 @@
       "scene_id": "NH16-S3",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5572,6 +5621,7 @@
       "scene_id": "NH16-S3",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 16.1,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5626,6 +5676,7 @@
       "scene_id": "NH16-S4",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.1,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5680,6 +5731,7 @@
       "scene_id": "NH16-S4",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 15.2,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5734,6 +5786,7 @@
       "scene_id": "NH16-S4",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.1,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5788,6 +5841,7 @@
       "scene_id": "NH16-S4",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 15.2,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5842,6 +5896,7 @@
       "scene_id": "NH16-S5",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5896,6 +5951,7 @@
       "scene_id": "NH16-S5",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -5950,6 +6006,7 @@
       "scene_id": "NH16-S5",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6004,6 +6061,7 @@
       "scene_id": "NH16-S5",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 2.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6058,6 +6116,7 @@
       "scene_id": "NH16-S6",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6112,6 +6171,7 @@
       "scene_id": "NH16-S6",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6166,6 +6226,7 @@
       "scene_id": "NH16-S6",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6220,6 +6281,7 @@
       "scene_id": "NH16-S6",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6274,6 +6336,7 @@
       "scene_id": "NH16-S7",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6328,6 +6391,7 @@
       "scene_id": "NH16-S7",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6382,6 +6446,7 @@
       "scene_id": "NH16-S7",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6436,6 +6501,7 @@
       "scene_id": "NH16-S7",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 5.3,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6490,6 +6556,7 @@
       "scene_id": "NH16-S8",
       "patient": "TBI",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6544,6 +6611,7 @@
       "scene_id": "NH16-S8",
       "patient": "HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6598,6 +6666,7 @@
       "scene_id": "NH16-S8",
       "patient": "TBI+HEMORRHAGE",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {
@@ -6652,6 +6721,7 @@
       "scene_id": "NH16-S8",
       "patient": "CHEST",
       "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "router_rung": "BEST_CAPABLE_WITHIN_LIMIT",
       "nearest_tpl1_extra_min": 0.0,
       "nearest_tpl1_within_limit": true,
       "picks": {

@@ -654,7 +654,7 @@ def build_pptx() -> None:
         "Patient-Needs Trauma Routing",
         [
             "Replaces blind shortest-distance dispatch with what this patient needs (CT, ICU, neurosurgery, blood bank), then drive time.",
-            "Rules out hospitals that lack a needed service and says why for each one.",
+            "Rules out hospitals that lack a needed service. If none in range has it all, uses the nearest with CT and ICU and flags the gap.",
         ],
         C_EMERALD, "CAPABILITY FIRST",
     )

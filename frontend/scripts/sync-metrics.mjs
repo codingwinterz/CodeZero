@@ -78,6 +78,7 @@ const simple = real.strategies.nearest_with_what_patient_needs;
 const router = real.strategies.router;
 const direct = real.direct_cases;
 const verdict = `**The router is not more accurate than the simple rule "nearest hospital with what this patient needs".** It matches ${router.matched}/${real.cases} against ${simple.matched}/${real.cases}. In the ${direct.cases} cases where the router goes straight to its final hospital, it drives ${min(direct.router)} on average against ${min(direct.nearest_with_what_patient_needs)} for the simple rule. Its overall mean in the table also counts short first stops in the other ${real.cases - direct.cases}. What the router adds is the explained decision and the bypass limit, not accuracy over that rule.`;
+const rungs = real.router_rungs;
 const cover = real.case_coverage;
 const tpl1 = real.farther_tpl1;
 const realistic = (full) => [
@@ -94,10 +95,10 @@ const realistic = (full) => [
   "",
   "Read this with care:",
   "",
-  "- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when the bypass limit or an emergency stop sends the patient to the nearest facility first.",
+  "- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when no hospital within the bypass limit has everything the patient needs.",
   `- **The patient's needs changed the choice in ${real.scenes - real.scenes_with_one_router_pick_for_all_patients} of ${real.scenes} scenes.** In the others, all ${PATIENTS.length} patient types went to the same hospital.`,
   `- **Case types covered:** the nearest hospital with CT and ICU lacks a needed service in ${cover.nearest_capable_lacks_a_needed_service} cases, and the nearest hospital of all has CT and ICU in ${cover.nearest_hospital_is_capable}. A TPL-2 is the nearest with everything needed in ${cover.nearest_match_is_tpl2_with_a_farther_tpl1}. Of those, the TPL-1 was past the bypass limit in ${tpl1.beyond_limit}. In the rest, the router chose a farther TPL-1 ${tpl1.chosen} times (at most ${min(tpl1.largest_extra_min_when_chosen ?? 0)} further) and did not ${tpl1.not_chosen} times (at least ${min(tpl1.smallest_extra_min_when_not_chosen ?? 0)} further).`,
-  `- **Stabilise first:** in ${real.router_stabilise_first} cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.`,
+  `- **Which rule decided:** a hospital with everything needed in ${rungs.BEST_CAPABLE_WITHIN_LIMIT} cases, the nearest hospital with CT and ICU but missing something in ${rungs.PARTIAL_MATCH_WITHIN_LIMIT}, the nearest facility first and then a transfer in ${rungs.MAX_BYPASS_EXCEEDED}, and "call 108" in ${rungs.NO_CAPABLE_FACILITY}. Only the first stop is scored.${rungs.PARTIAL_MATCH_WITHIN_LIMIT ? "" : " This set never uses the second rule, so these results say nothing about it. Only unit tests cover it."}`,
   "",
   "Where the router differs:",
   "",

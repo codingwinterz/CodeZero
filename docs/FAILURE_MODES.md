@@ -188,7 +188,7 @@ but now from a point further away.
 - Real ETA depends on traffic, toll plazas, diversions and median openings. Our ETAs are
   static numbers and do not account for any of these.
 - With 3 hospitals per corridor, if the only TPL-1 centre is marked down, the fallback
-  for a head injury is "call 108", even if a TPL-2 centre without neurosurgery is close (see §5.4).
+  for a head injury is a TPL-2 centre without neurosurgery, flagged for a second transfer (see §5.4).
   **The system cannot create trauma capacity that does not exist.**
 
 ---
@@ -270,14 +270,23 @@ benchmark use the supported vocabulary, so their under-triage rate in §6 does *
 reflect real-world speech variety. Negation handling ("not unconscious", "no bleeding") is
 also pattern-based, and unclear cases keep the finding.
 
-### 5.4 No partial match when a needed service is missing
-A hospital that lacks anything on the patient's needs list is ruled out completely. For a head injury:
-- If no known hospital has neurosurgery, the answer is "call 108", even if a hospital with CT and an open
-  ICU bed is close.
-- If neurosurgery is past the bypass limit, the first stop is the **nearest** facility. That can be a clinic
-  with no CT, even when a hospital with CT and an ICU bed is slightly farther.
+### 5.4 When no hospital in range has everything the patient needs
+The router takes the first rung that applies:
+1. A hospital with everything needed, within the bypass limit.
+2. The **nearest** hospital with CT and an open ICU bed, within the limit. The banner names what is missing
+   and says to expect a secondary transfer and alert the receiving ER and 108.
+3. The nearest facility first, then a transfer to a hospital with everything needed. If no known hospital
+   has everything, nothing is chosen and the answer is "call 108".
 
-*Fix direction:* a clinician-approved second choice for these two cases.
+What can still go wrong:
+- **Rung 2 accepts a second transfer.** A head injury can reach a hospital that cannot operate on it. The
+  order of the rungs is our choice and has not been reviewed by a clinician.
+- **Rung 2 takes the nearest,** even if a hospital slightly farther away is missing less.
+- **Rung 3 can still stop at a clinic with no CT.** This happens near Tangi in the realistic set, where every
+  hospital with CT and ICU is past the limit.
+- **An airway or cardiac emergency skips the ladder** and goes to the nearest facility, whatever it has.
+
+How often each rung was used in the realistic set is in §6.
 
 ---
 
@@ -298,7 +307,7 @@ A hospital that lacks anything on the patient's needs list is ruled out complete
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 0.96 ms mean, 1.17 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 1.49 ms mean, 2.02 ms p95 | In-process only; no network, speech or people. Varies by machine |
 
 #### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
 
@@ -317,10 +326,10 @@ Locations are real. Capabilities are **illustrative, unverified**: we assigned t
 
 Read this with care:
 
-- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when the bypass limit or an emergency stop sends the patient to the nearest facility first.
+- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when no hospital within the bypass limit has everything the patient needs.
 - **The patient's needs changed the choice in 6 of 16 scenes.** In the others, all 4 patient types went to the same hospital.
 - **Case types covered:** the nearest hospital with CT and ICU lacks a needed service in 21 cases, and the nearest hospital of all has CT and ICU in 44. A TPL-2 is the nearest with everything needed in 28. Of those, the TPL-1 was past the bypass limit in 8. In the rest, the router chose a farther TPL-1 11 times (at most 2.3 min further) and did not 9 times (at least 3.1 min further).
-- **Stabilise first:** in 4 cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.
+- **Which rule decided:** a hospital with everything needed in 60 cases, the nearest hospital with CT and ICU but missing something in 0, the nearest facility first and then a transfer in 4, and "call 108" in 0. Only the first stop is scored. This set never uses the second rule, so these results say nothing about it. Only unit tests cover it.
 
 Where the router differs:
 

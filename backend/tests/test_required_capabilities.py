@@ -64,10 +64,78 @@ def test_needed_service_beyond_the_limit_means_stabilise_then_transfer(make_requ
     assert any("Hospital NEURO" in item.action for item in d.er_prep_checklist)
 
 
-def test_needed_service_nowhere_means_call_108(make_request, make_vitals, make_hospital):
+def test_head_injury_with_no_neurosurgery_in_range_goes_to_nearest_ct_and_icu(make_request, make_vitals, make_hospital):
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [
+        make_hospital("CLINIC", 3, capable=False),
+        make_hospital("NEAR", 9, tpl_level=TPL2, has_neurosurgery=False),
+        make_hospital("FARTHER", 11, has_neurosurgery=False),
+        make_hospital("NEURO", 60),
+    ])
+    assert d.recommendation == "STABILISE_THEN_TRANSFER"
+    assert (d.selected_hospital.hospital_id, d.transfer_target.hospital_id) == ("NEAR", "NEURO")
+    first = d.decision_reasons[0]  # the console and ER board banners print this one
+    assert first.code == "PARTIAL_MATCH_WITHIN_LIMIT"
+    for words in ("Missing: neurosurgery", "secondary transfer", "receiving ER and 108"):
+        assert words in first.message
+    order = [h.hospital_id for h in d.hospital_candidates]
+    assert order.index("FARTHER") < order.index("CLINIC")
+    text = {h.hospital_id: h.what_would_change for h in d.hospital_candidates}
+    assert "57 min" in text["NEAR"] and "Hospital NEURO" in text["NEAR"]
+
+
+def test_partial_match_still_prepares_ct_and_plans_the_transfer(make_request, make_vitals, make_hospital):
+    near = make_hospital("NEAR", 9, tpl_level=TPL2, has_neurosurgery=False)
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [near, make_hospital("NEURO", 60)])
+    actions = " ".join(i.action for i in d.er_prep_checklist)
+    assert "CT scanner" in actions and "Hospital NEURO" in actions and "108" in actions
+    assert d.projected_door_to_ct_mins == 15
+
+
+def test_partial_match_when_the_service_is_nowhere(make_request, make_vitals, make_hospital):
     near = make_hospital("NEAR", 5, tpl_level=TPL2, has_neurosurgery=False)
-    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [near])
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [make_hospital("CLINIC", 3, capable=False), near])
+    assert d.selected_hospital.hospital_id == "NEAR" and d.transfer_target is None
+    assert "NO_CAPABLE_FACILITY" not in {r.code for r in d.decision_reasons}
+    assert d.selected_hospital.what_would_change == "If it had neurosurgery, no transfer would be expected."
+
+
+def test_partial_match_without_a_blood_bank_does_not_promise_blood(make_request, make_vitals, make_hospital):
+    vitals = make_vitals(**{**CHEST, "bleeding_severity": "SEVERE"})
+    d = route_to_tpl_hospital(make_request(), vitals, [make_hospital("NEAR", 5, has_blood_bank=False)])
+    assert "Missing: a blood bank" in d.decision_reasons[0].message
+    blood = next(i for i in d.er_prep_checklist if i.item_id == "ER-CHK-02")
+    assert "No blood bank" in blood.action and "O-Negative" not in blood.action
+
+
+def test_full_match_within_the_limit_beats_a_nearer_partial_match(make_request, make_vitals, make_hospital):
+    near = make_hospital("NEAR", 5, has_neurosurgery=False)
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [near, make_hospital("NEURO", 25, tpl_level=TPL2)])
+    assert d.selected_hospital.hospital_id == "NEURO"
+    assert d.decision_reasons[0].code == "BEST_CAPABLE_WITHIN_LIMIT"
+
+
+def test_partial_match_beyond_the_limit_is_not_used(make_request, make_vitals, make_hospital):
+    clinic = make_hospital("CLINIC", 3, capable=False)
+    far = make_hospital("FAR", 40, has_neurosurgery=False)
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [clinic, far, make_hospital("NEURO", 60)])
+    assert d.decision_reasons[0].code == "MAX_BYPASS_EXCEEDED"
+    assert (d.selected_hospital.hospital_id, d.transfer_target.hospital_id) == ("CLINIC", "NEURO")
+    d = route_to_tpl_hospital(make_request(), make_vitals(**HEAD), [clinic, far])
     assert d.recommendation == "NO_CAPABLE_FACILITY" and d.selected_hospital is None
+
+
+def test_tangi_cases_still_stabilise_at_the_clinic_first():
+    from benchmarks.realistic_eval import run_realistic
+
+    result = run_realistic()
+    tangi = [c for c in result["cases"] if c["scene_id"] == "NH16-S1"]
+    assert len(tangi) == 4
+    for c in tangi:
+        assert c["router_rung"] == "MAX_BYPASS_EXCEEDED"
+        assert c["picks"]["router"]["name"] == "Community Health Centre, Tangi"
+    rungs = result["summary"]["router_rungs"]
+    assert set(rungs) == {"BEST_CAPABLE_WITHIN_LIMIT", "PARTIAL_MATCH_WITHIN_LIMIT", "MAX_BYPASS_EXCEEDED", "NO_CAPABLE_FACILITY"}
+    assert sum(rungs.values()) == result["summary"]["cases"]
 
 
 def test_reasons_and_what_would_change_follow_the_rules(make_request, make_vitals, make_hospital):

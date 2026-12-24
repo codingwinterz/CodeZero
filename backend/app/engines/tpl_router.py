@@ -128,7 +128,13 @@ def _build_er_prep_checklist(
     )
 
     # Item 2: Blood Bank & Hemorrhage Control
-    if vitals.bleeding_severity in ("SEVERE", "CRITICAL_SUSPECTED"):
+    if not selected_hospital.has_blood_bank:
+        blood_action = (
+            "No blood bank listed here: prepare pressure control, IV access, warm fluids and TXA, "
+            "and ask 108 to arrange blood."
+        )
+        blood_priority = "STAT"
+    elif vitals.bleeding_severity in ("SEVERE", "CRITICAL_SUSPECTED"):
         blood_action = (
             "Activate Massive Transfusion Protocol (MTP): stage 4 units O-Negative PRBC, "
             "2 units FFP, rapid infuser, and 1g IV Tranexamic Acid (TXA) at trauma bay."
@@ -206,6 +212,20 @@ def _build_er_prep_checklist(
     )
 
     return [item_1, item_2, item_3, item_4]
+
+
+def _transfer_item(transfer_target: Optional[HospitalCandidate], missing: list[str], eta: float) -> ERPrepChecklistItem:
+    """Extra checklist item for a hospital that has CT and ICU but lacks something the patient needs."""
+    destination = transfer_target.name if transfer_target else f"a hospital with {_name_needs(missing)}, confirmed by 108"
+    return ERPrepChecklistItem(
+        item_id="ER-CHK-05",
+        category="Onward Transfer",
+        action=f"This hospital lacks {_name_needs(missing)}. Alert 108 now and plan a transfer to {destination}.",
+        priority="STAT",
+        assigned_unit="108 Coordination",
+        lead_time_minutes=max(1, round(eta) - 2),
+        status="DISPATCHED",
+    )
 
 
 def _build_stabilise_checklist(
@@ -382,9 +402,11 @@ def _what_would_change(
     if h.status == "SELECTED":
         return f"If its last ICU bed were taken, {_outcome(with_change(icu_beds_available=0))}."
     if h.status == "STABILISE_FIRST" and decision.transfer_target:
-        extra = decision.transfer_target.eta_minutes - h.eta_minutes
+        extra = decision.transfer_target.eta_minutes - min(c.eta_minutes for c in others)
         return f"With a bypass limit of {extra:.0f} min or more, {decision.transfer_target.name} would be chosen directly."
     missing = _missing(h, required_capabilities(vitals))
+    if h.selected:
+        return f"If it had {_name_needs(missing)}, no transfer would be expected."
     if missing:
         full = {"ct": {"has_ct_scan": True}, "icu": {"icu_beds_available": 1},
                 "neurosurgery": {"has_neurosurgery": True}, "blood_bank": {"has_blood_bank": True}}
@@ -414,12 +436,15 @@ def _decide(
     """
     Choose where the ambulance goes first.
 
-    1. Work out what the patient needs. Only hospitals with all of it can receive them directly.
-    2. Of those, only hospitals within the max bypass time of the nearest facility are considered.
-    3. No breathing, no pulse or choking overrides everything: go to the nearest facility.
-    4. With no hospital that meets the needs, nothing is selected and the answer is "call 108".
-    5. Otherwise the shortest drive wins, with a small bonus for TPL-1. If none is close enough, stabilise
-       at the nearest facility and transfer to the best hospital that meets the needs.
+    Work out what the patient needs, then take the first rung that applies. "Within the limit" means at most
+    the max bypass time past the nearest facility.
+
+    1. Hospitals with everything needed, within the limit: shortest drive, with a small bonus for TPL-1.
+    2. Hospitals with CT and an open ICU bed, within the limit: the nearest, flagged with what it is missing.
+    3. Otherwise stabilise at the nearest facility and transfer to the best hospital with everything needed.
+       If there is no such hospital, nothing is selected and the answer is "call 108".
+
+    No breathing, no pulse or choking overrides all of this: go to the nearest facility.
 
     scene_eta_min (ambulance to crash) is the same for every hospital, so it shifts arrival times
     but never affects the choice.
@@ -434,6 +459,11 @@ def _decide(
         key=lambda h: (h.eta_minutes - _tier_bonus(h), h.eta_minutes),
     )
     within = [h for h in capable if h.eta_minutes - nearest.eta_minutes <= limit]
+    partial = min(
+        (h for h in scored.values() if is_trauma_capable(h) and h.eta_minutes - nearest.eta_minutes <= limit),
+        key=lambda h: (h.eta_minutes, len(_missing(h, needs))),
+        default=None,
+    )
 
     decision_reasons: list[DecisionReason] = []
     transfer_target: Optional[HospitalCandidate] = None
@@ -470,9 +500,6 @@ def _decide(
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
         if capable and not _meets_needs(nearest, needs):
             transfer_target = _as_transfer_target(scored[(within or capable)[0].hospital_id])
-    elif not capable:
-        recommendation = "NO_CAPABLE_FACILITY"
-        reason = no_capable
     elif within:
         recommendation = "DIRECT_TO_TRAUMA_CENTRE"
         winner = within[0]
@@ -487,6 +514,23 @@ def _decide(
             ),
         )
         first_stop = _mark(winner, "SELECTED", reason)
+    elif partial:
+        recommendation = "STABILISE_THEN_TRANSFER"
+        reason = DecisionReason(
+            code="PARTIAL_MATCH_WITHIN_LIMIT",
+            effect="SELECT",
+            message=(
+                f"Missing: {_name_needs(_missing(partial, needs))}. Expect a secondary transfer; alert the receiving ER "
+                f"and 108. Nearest hospital with CT and an open ICU bed ({partial.eta_minutes:.0f} min); none within the "
+                f"{limit:g} min limit has everything this patient needs."
+            ),
+        )
+        first_stop = _mark(partial, "STABILISE_FIRST", reason)
+        if capable:
+            transfer_target = _as_transfer_target(scored[capable[0].hospital_id])
+    elif not capable:
+        recommendation = "NO_CAPABLE_FACILITY"
+        reason = no_capable
     else:
         recommendation = "STABILISE_THEN_TRANSFER"
         best = scored[capable[0].hospital_id]
@@ -507,14 +551,17 @@ def _decide(
             code="REQUIRED_CAPABILITIES", effect="INFO", message=f"This patient needs {_name_needs(needs)}."
         )
     )
-    if not capable and reason is not no_capable:
+    if not capable and reason.code == "AIRWAY_CARDIAC_EMERGENCY":
         decision_reasons.append(no_capable)
     if transfer_target:
         scored[transfer_target.hospital_id] = transfer_target
     if first_stop:
         scored[first_stop.hospital_id] = first_stop
 
-    evaluated = sorted(scored.values(), key=lambda h: (_STATUS_ORDER[h.status], -h.routing_score, h.eta_minutes))
+    evaluated = sorted(
+        scored.values(),
+        key=lambda h: (_STATUS_ORDER[h.status], not is_trauma_capable(h), -h.routing_score, h.eta_minutes),
+    )
     for i, h in enumerate(evaluated):
         if h.status == "STANDBY" and not h.selection_rationale:
             standby = DecisionReason(
@@ -532,7 +579,7 @@ def _decide(
         decision_reasons.append(extrication)
     if first_stop is None:
         checklist, door_to_ct = [], None
-    elif _meets_needs(first_stop, needs):
+    elif _meets_needs(first_stop, needs) or reason.code == "PARTIAL_MATCH_WITHIN_LIMIT":
         checklist = _build_er_prep_checklist(
             request=request,
             vitals=vitals,
@@ -540,6 +587,9 @@ def _decide(
             extrication_dispatched=extrication_dispatched,
             scene_eta_min=scene_eta_min,
         )
+        if reason.code == "PARTIAL_MATCH_WITHIN_LIMIT":
+            arrival = scene_eta_min + first_stop.eta_minutes
+            checklist.append(_transfer_item(transfer_target, _missing(first_stop, needs), arrival))
         # Assumed 6 min from door to scanner with a pre-alerted CT, 8 after extrication.
         door_to_ct = round(scene_eta_min + first_stop.eta_minutes + (8.0 if extrication_dispatched else 6.0), 1)
     else:

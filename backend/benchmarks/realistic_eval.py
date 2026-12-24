@@ -18,6 +18,9 @@ from app.engines.tpl_router import route_to_tpl_hospital
 from app.engines.voice_triage import extract_paramedic_vitals
 from app.models.schemas import CrashTriggerRequest, HospitalCandidate
 
+# The router's fallback ladder, in order. The last two are both rung 3.
+RUNGS = ("BEST_CAPABLE_WITHIN_LIMIT", "PARTIAL_MATCH_WITHIN_LIMIT", "MAX_BYPASS_EXCEEDED", "NO_CAPABLE_FACILITY")
+
 DATA_PATH = Path(__file__).resolve().parent / "hospitals_realistic.json"
 
 
@@ -95,6 +98,7 @@ def _run_case(corridor_id: str, corridor: dict[str, Any], scene: dict[str, Any],
         "scene_id": scene["scene_id"],
         "patient": p.key,
         "router_recommendation": decision.recommendation,
+        "router_rung": decision.decision_reasons[0].code,
         "nearest_tpl1_extra_min": round(nearest_tpl1.eta_minutes - nearest_match.eta_minutes, 1),
         "nearest_tpl1_within_limit": nearest_tpl1.eta_minutes - nearest.eta_minutes <= decision.max_bypass_minutes,
         "picks": {
@@ -200,6 +204,7 @@ def run_realistic() -> dict[str, Any]:
                 "cases": len(direct),
                 **{n: _strategy(direct, n)["mean_drive_min"] for n in ("router", "nearest_with_what_patient_needs")},
             },
+            "router_rungs": {r: sum(c["router_rung"] == r for c in cases) for r in RUNGS},
             "router_stabilise_first": sum(c["router_recommendation"] == "STABILISE_THEN_TRANSFER" for c in cases),
             "router_differs_from": {b: _differences(cases, b) for b in baselines},
         },
