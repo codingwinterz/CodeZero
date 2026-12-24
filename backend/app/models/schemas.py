@@ -19,7 +19,14 @@ BleedingSeverity = Literal[
 
 ISSRiskTier = Literal["LOW", "MODERATE", "HIGH", "CRITICAL"]
 
-HospitalStatus = Literal["SELECTED", "STANDBY", "REJECTED"]
+HospitalStatus = Literal["SELECTED", "STABILISE_FIRST", "TRANSFER_TARGET", "STANDBY", "REJECTED"]
+
+Recommendation = Literal[
+    "DIRECT_TO_TRAUMA_CENTRE",
+    "STABILISE_THEN_TRANSFER",
+]
+
+ReasonEffect = Literal["SELECT", "REJECT", "PENALTY", "INFO"]
 
 ChecklistPriority = Literal["STAT", "HIGH", "STANDARD"]
 
@@ -183,6 +190,15 @@ class ParamedicVitals(BaseModel):
     )
 
 
+class DecisionReason(BaseModel):
+    """One machine-readable rule that fired while making a routing decision."""
+
+    code: str
+    effect: ReasonEffect
+    message: str
+    points: Optional[float] = Field(default=None, description="Score change caused by this rule, if any.")
+
+
 class HospitalCandidate(BaseModel):
     """Hospital facility metadata and CoERS TPL routing evaluation."""
 
@@ -210,6 +226,11 @@ class HospitalCandidate(BaseModel):
         default=None,
         description="Clinical justification for selecting or holding the facility on standby.",
     )
+    score_components: dict[str, float] = Field(
+        default_factory=dict,
+        description="Points per scoring component; they sum to the unclipped routing score.",
+    )
+    reasons: list[DecisionReason] = Field(default_factory=list)
 
 
 class ERPrepChecklistItem(BaseModel):
@@ -273,6 +294,13 @@ class CodeZeroState(BaseModel):
     paramedic_vitals: Optional[ParamedicVitals] = None
     selected_hospital: Optional[HospitalCandidate] = None
     hospital_candidates: list[HospitalCandidate] = Field(default_factory=list)
+    recommendation: Optional[Recommendation] = None
+    transfer_target: Optional[HospitalCandidate] = Field(
+        default=None,
+        description="Trauma-capable hospital to transfer to after stabilisation at selected_hospital.",
+    )
+    decision_reasons: list[DecisionReason] = Field(default_factory=list)
+    max_bypass_minutes: Optional[float] = None
     extrication_unit_dispatched: bool = False
     extrication_reason: Optional[str] = None
     er_prep_checklist: list[ERPrepChecklistItem] = Field(default_factory=list)
