@@ -37,7 +37,12 @@ if str(BACKEND_DIR) not in sys.path:
 try:
     import numpy as np
 
-    from app.engines.edar_compiler import compile_edar_police_report
+    from app.engines.edar_compiler import (
+    ASSUMED_MANUAL_ENTRY_MIN,
+    NOT_RECORDED,
+    UNMAPPED,
+    compile_edar_police_report,
+)
     from app.engines.legal_shield import generate_good_samaritan_pass
     from app.engines.tpl_router import route_to_tpl_hospital
     from app.engines.voice_triage import (
@@ -290,7 +295,7 @@ def _is_populated(value: Any) -> bool:
     if value is None:
         return False
     if isinstance(value, str):
-        return bool(value.strip())
+        return bool(value.strip()) and value not in (UNMAPPED, NOT_RECORDED)
     return True
 
 
@@ -373,7 +378,6 @@ def run_evaluation() -> dict[str, Any]:
                 "extrication_dispatched": routing.extrication_unit_dispatched,
                 "rule_expects_extrication": rule_expects_extrication,
                 "edar_fields_populated": edar_fields,
-                "manual_time_saved_mins": edar.manual_time_saved_mins,
                 "latency_ms": round(out["total_ms"], 3),
             }
         )
@@ -420,7 +424,6 @@ def run_evaluation() -> dict[str, Any]:
     # --- eDAR ---
     total_fields = sum(r["edar_fields_populated"] for r in records)
     full_packets = sum(1 for r in records if r["edar_fields_populated"] == len(EDAR_CORE_FIELDS))
-    minutes_saved = sum(r["manual_time_saved_mins"] for r in records)
 
     per_cohort = {}
     for c in ("A", "B", "C", "D"):
@@ -477,8 +480,7 @@ def run_evaluation() -> dict[str, Any]:
             "fields_populated": total_fields,
             "fields_possible": n * len(EDAR_CORE_FIELDS),
             "full_18_of_18_packets": full_packets,
-            "cumulative_constable_minutes_saved": minutes_saved,
-            "cumulative_constable_hours_saved": round(minutes_saved / 60.0, 1),
+            "assumed_manual_entry_min": ASSUMED_MANUAL_ENTRY_MIN,
         },
         "per_cohort": per_cohort,
     }
@@ -497,7 +499,7 @@ def run_evaluation() -> dict[str, Any]:
                 "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
                 "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
                 "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
-                "manual_time_saved_mins is a fixed 42-minute per-packet estimate set in edar_compiler, not a field measurement.",
+                f"Manual entry time is an assumption ({ASSUMED_MANUAL_ENTRY_MIN} min per report), not a measurement or a saving shown by this test.",
             ],
         },
         "summary": summary,
@@ -564,8 +566,7 @@ def print_report(results: dict[str, Any]) -> None:
     ed = s["edar"]
     row("  Fields auto-populated", f"{ed['fields_populated']}/{ed['fields_possible']}")
     row("  Packets with 18/18 fields", f"{ed['full_18_of_18_packets']}/{s['total_incidents_evaluated']}")
-    row("  Cumulative constable paperwork saved",
-        f"{ed['cumulative_constable_minutes_saved']} min ({ed['cumulative_constable_hours_saved']} h)")
+    row("  Est. manual entry per report (assumption)", f"~{ed['assumed_manual_entry_min']} min")
     line()
     print("  PER-COHORT BREAKDOWN")
     print(f"  {'Cohort':<8}{'Tier distribution':<38}{'Fallback':>10}{'Extric.':>10}{'p95 ms':>10}")

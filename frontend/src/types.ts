@@ -149,7 +149,8 @@ export interface EDARPoliceReport {
   sanjaya_blackspot_flag: boolean;
   extrication_and_rescue_flag: boolean;
   sanjaya_blackspot_id: string;
-  manual_time_saved_mins: number;
+  assumed_manual_entry_min: number;
+  preset_fields: string[];
   populated_field_count: number;
   irad_sync_status: string;
 }

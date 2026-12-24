@@ -14,7 +14,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 1. **Bystander Hesitation:** Citizens witnessing a crash often hesitate to intervene or transport victims due to fear of police interrogation, court summons, and hospital admission deposit demands—despite statutory protection under the Motor Vehicles (Amendment) Act, 2019.
 2. **Fatal Secondary Transfers:** Ambulances frequently route victims by raw shortest distance to the nearest Primary Health Centre (PHC) or clinic lacking 24/7 CT scanners, blood banks, or Trauma ICU beds. Critical traumatic brain injury (TBI) and polytrauma patients are then forced into delayed inter-hospital secondary transfers after the Golden Hour has already elapsed.
 3. **Cold ER Arrivals:** Receiving trauma bays often learn of a patient's Glasgow Coma Scale (GCS), blood pressure, or hemorrhage severity only when the ambulance reaches the ER gate, delaying CT gantry lock, blood cross-matching, and surgical team mobilization.
-4. **Manual Police Paperwork Bottlenecks:** Investigating officers spend a long time (we assume **42 minutes per crash**) manually compiling 18-field iRAD/eDAR digital crash packets from fragmented notes, delaying road clearance and CoERS Sanjaya blackspot correlation.
+4. **Manual Police Paperwork Bottlenecks:** Investigating officers spend a long time (est. ~40 min manual entry, our assumption) manually compiling 18-field iRAD/eDAR digital crash packets from fragmented notes, delaying road clearance and CoERS Sanjaya blackspot correlation.
 
 ---
 
@@ -25,7 +25,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 - **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Issues a timestamped (IST), SHA-256-hashed **Good Samaritan Intake Receipt**. It cites Section 134A, Motor Vehicles Act 1988 (inserted by the 2019 Amendment) for protection from civil and criminal liability, and Rules 168-169, CMVR 1989 (G.S.R. 594(E), 29 Sep 2020) for no compelled disclosure of identity and freedom to leave the hospital without paying or completing admission formalities. It is a timestamped record of voluntary assistance, not a legal instrument, and it stores no name or phone number, while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
 - **108 Ambulance & Paramedics (CoERS TPL Routing + VEERA Extrication + Dual-Mode Highway Triage):** Picks a hospital with a CT scan and an open ICU bed, scored on trauma level and drive time. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests a **VEERA rescue unit** for heavy-truck crashes or reported entrapment, never from G-force alone. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
 - **Hospital ER (`/er` wall-board):** Shows separate countdowns to scene arrival and hospital arrival, the triage tier, extracted vitals and a 4-item readiness checklist. "Acknowledge & Lock Trauma Bay" is stored on the server and appears on the dispatch console and the bystander's phone (`/bystander`).
-- **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Nothing is sent to CCTNS, iRAD or Sanjaya, and the blackspot IDs are demo values for the two preset corridors.
+- **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Approved drafts are saved locally; CCTNS/iRAD submission is planned. Fields filled from demo data are marked "preset", and outside the two preset corridors the state, police station and blackspot read "Unmapped".
 
 ---
 
@@ -169,8 +169,8 @@ The routing, triage and eDAR rules are deterministic and give a reason for every
 | Extrication trigger | 100.0% sensitivity, 100.0% specificity | Circular: the label and the rule are both "heavy truck" |
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
-| Manual entry saved per crash | 42 min | Assumption, not measured |
-| Rule evaluation time | 0.99 ms mean, 1.09 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
+| Rule evaluation time | 1.04 ms mean, 1.23 ms p95 | In-process only; no network, speech or people. Varies by machine |
 <!-- metrics:end -->
 
 ### Where It Fails (Honest Failure Analysis — CoERS Rule #02)

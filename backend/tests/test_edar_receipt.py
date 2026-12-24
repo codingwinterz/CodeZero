@@ -27,7 +27,7 @@ def test_corridor_details_only_apply_near_the_corridor(make_request, make_vitals
     far = _edar(make_request(latitude=28.59, longitude=77.16), make_vitals())
     assert far.sanjaya_blackspot_flag is False
     assert "Sriperumbudur" not in far.model_dump_json() and "SANJAYA-TN" not in far.model_dump_json()
-    assert far.populated_field_count == sum(1 for f in FAR_KNOWN if getattr(far, f) != "Not determined")
+    assert far.populated_field_count == sum(1 for f in FAR_KNOWN if getattr(far, f) not in ("Unmapped", "Not recorded"))
 
 
 FAR_KNOWN = [

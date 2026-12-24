@@ -24,7 +24,7 @@ Before the individual failure modes, here are the limits of the prototype as a w
 | Speech clarity | `speech_clarity_ratio` (300–3400 Hz energy ratio, 0.0–1.0) + 1-Tap Visual Icons | Does not claim calibrated microphone dB SPL |
 | Hospital data | Static `hospitals_tpl.json` (6 hospitals, 2 corridors) | No live bed or CT data, no hospital heartbeat, no traffic-aware ETA. Capability values are illustrative |
 | Sanjaya blackspot | `sanjaya_blackspot_flag` is `True` with a fixed demo ID for any crash within 40 km of a preset corridor point, and `False` elsewhere | No geospatial lookup against a real blackspot registry |
-| Paperwork saved | `manual_time_saved_mins = 42` is a **fixed per-packet estimate** | Not measured against real constable workflows |
+| Manual entry time | `ASSUMED_MANUAL_ENTRY_MIN = 40` is a **fixed assumption** | Not measured against real constable workflows |
 | Transport | REST + WebSocket only | No SMS, USSD or offline mode |
 
 The benchmark shows that the **engines follow their rules on synthetic inputs**. It is
@@ -286,8 +286,8 @@ also pattern-based, and unclear cases keep the finding.
 | Extrication trigger | 100.0% sensitivity, 100.0% specificity | Circular: the label and the rule are both "heavy truck" |
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
-| Manual entry saved per crash | 42 min | Assumption, not measured |
-| Rule evaluation time | 0.99 ms mean, 1.09 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
+| Rule evaluation time | 1.04 ms mean, 1.23 ms p95 | In-process only; no network, speech or people. Varies by machine |
 <!-- metrics:end -->
 
 Reproduce: `python backend/benchmarks/run_eval.py` (seed `2027`; all non-latency

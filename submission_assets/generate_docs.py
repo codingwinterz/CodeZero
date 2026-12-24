@@ -37,7 +37,7 @@ _S = json.loads(_EVAL.read_text(encoding="utf-8"))["summary"]
 _LAT, _AVOID, _TRIAGE = _S["latency_end_to_end"], _S["secondary_transfer_avoidance"], _S["triage_fidelity"]
 _EXT, _CLARITY = _S["extrication"], _S["speech_clarity_fallback"]
 AVOID_TEXT = f"{_AVOID['rate_pct']}% ({_AVOID['avoided']}/{_AVOID['critical_incidents']} simulated critical cases)"
-MINUTES_SAVED = _S["edar"]["cumulative_constable_minutes_saved"] / _S["total_incidents_evaluated"]
+MANUAL_MIN = _S["edar"]["assumed_manual_entry_min"]
 
 
 # =========================================================================== #
@@ -245,8 +245,8 @@ def build_docx() -> None:
     )
     _add_bullet(
         doc,
-        "Manual Police Crash Paperwork (~40 Min Est. / Crash): ",
-        "Highway traffic constables spend an estimated ~42 minutes per incident manually compiling 18-field iRAD/eDAR digital crash "
+        f"Manual Police Crash Paperwork (est. ~{MANUAL_MIN} min manual entry, assumption): ",
+        "Highway traffic constables spend time on every incident manually compiling 18-field iRAD/eDAR digital crash "
         "packets, delaying highway clearance and CoERS Sanjaya blackspot correlation.",
     )
 
@@ -307,7 +307,7 @@ def build_docx() -> None:
         doc,
         "Q4 — Traffic Police & CoERS Sanjaya / eDAR (edar_compiler.py): ",
         "Auto-populates all 18 core iRAD/eDAR fields with GPS pin, highway geometry context, impact telemetry, Good "
-        "Samaritan receipt reference, and Sanjaya blackspot tagging—ready for 1-tap approval and CCTNS/iRAD sync.",
+        "Samaritan receipt reference, and Sanjaya blackspot tagging—ready for an officer to approve. Saved locally; CCTNS/iRAD submission is planned.",
     )
 
     # 5. Novelty
@@ -361,8 +361,8 @@ def build_docx() -> None:
             ],
             [
                 "Reduce Police Manual Entry",
-                f"~{MINUTES_SAVED:.0f} min est. manual iRAD/eDAR entry per crash",
-                f"~{MINUTES_SAVED:.0f} min est. manual entry saved (engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch)",
+                f"est. ~{MANUAL_MIN} min manual entry per crash (assumption)",
+                "An 18-field draft for an officer to check, with preset fields marked. Time saved has not been measured",
             ],
         ],
         [1.8, 2.3, 2.9],
@@ -626,7 +626,7 @@ def build_pptx() -> None:
         ("Q1 · PUBLIC SHIELD", "Good Samaritan Receipt", C_EMERALD),
         ("Q2 · 108 & VEERA", "TPL Routing + Voice", C_AMBER),
         ("Q3 · HOSPITAL ER", "Warm-Arrival Board", C_ROSE),
-        ("Q4 · TRAFFIC POLICE", "18-Field eDAR Sync", C_CYAN),
+        ("Q4 · TRAFFIC POLICE", "18-Field eDAR Draft", C_CYAN),
     ]
     for idx, (ptag, psub, pcol) in enumerate(pillars):
         _add_kpi_tile(s1, 0.8 + idx * 3.0, 4.45, 2.75, 1.3, ptag.split("·")[0].strip(), f"{ptag.split('·')[1].strip()}\n{psub}", pcol)
@@ -676,7 +676,7 @@ def build_pptx() -> None:
         "4-Sector Real-Time WebSocket Sync",
         [
             "Single crash payload broadcasts simultaneously to Citizen, 108 Paramedic, Hospital ER, and Traffic Police.",
-            f"Eliminates cold ER arrivals and ~{MINUTES_SAVED:.0f} min est. manual eDAR entry per crash (18/18 fields auto-populated).",
+            f"Gives the ER advance notice and drafts an 18-field report (est. ~{MANUAL_MIN} min manual entry, assumption).",
         ],
         C_AMBER, "ZERO-LATENCY ORCHESTRATION",
     )
@@ -717,9 +717,9 @@ def build_pptx() -> None:
         "Q4 · Traffic Police & CoERS Sanjaya / eDAR",
         [
             "Auto-compiles all 18 iRAD/eDAR fields with GPS pin, highway geometry, impact G-force, and Sanjaya blackspot flag.",
-            f"1-tap JSON approval (not sent to CCTNS/iRAD) — ~{MINUTES_SAVED:.0f} min est. manual entry saved (engineering assumption: 18/18 fields).",
+            f"Saved locally; CCTNS/iRAD submission is planned. Est. ~{MANUAL_MIN} min manual entry (assumption).",
         ],
-        C_CYAN, "ZERO-PAPERWORK eDAR",
+        C_CYAN, "eDAR DRAFT",
     )
 
     # ------------------------------------------------------------------ #
@@ -758,7 +758,7 @@ def build_pptx() -> None:
     s5 = _new_slide(prs, 5, "4. Road Safety Impact", "Addressing India's 36.3 Deaths per 100 Crashes Crisis", C_ROSE)
     _add_kpi_tile(s5, 0.6, 1.55, 3.85, 1.45, "36.3 / 100", "India Highway Crash Fatality Rate\nTarget: Compress Golden-Hour Delays", C_ROSE)
     _add_kpi_tile(s5, 4.74, 1.55, 3.85, 1.45, "0 Transfers", "Unsafe PHC Admissions Prevented\nDirect TPL-1 / TPL-2 Trauma Routing", C_EMERALD)
-    _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, f"~{MINUTES_SAVED:.0f} min est.", "Manual eDAR Entry Saved / Crash\n(Assumption: 18/18 auto-populated)", C_CYAN)
+    _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, f"~{MANUAL_MIN} min", "Est. Manual Entry / Report\n(Assumption, not measured)", C_CYAN)
 
     _add_card(
         s5, 0.6, 3.25, 12.13, 3.5,
@@ -794,7 +794,7 @@ def build_pptx() -> None:
             "Target Pilot: Chennai–Sriperumbudur (NH-48) & Khordha–Bhubaneswar (NH-16) with 108 EMS & District Road Safety Committees (DRSC).",
             "Monthly Cloud & Gateway Opex (~₹20,000/mo): Managed FastAPI/WS node, encrypted audit storage, and A2P DLT SMS backup alerts.",
             "Adoption Incentive for Hospitals: Warm-arrival CT/blood prep cuts ER chaos without changing existing HMS software.",
-            f"Adoption Incentive for Police: ~{MINUTES_SAVED:.0f} min est. manual eDAR entry saved per crash gives constables immediate shift relief.",
+            f"Adoption Incentive for Police: a pre-filled draft instead of est. ~{MANUAL_MIN} min manual entry (assumption).",
         ],
         C_CYAN, "PILOT BUDGET & ROLLOUT",
     )
@@ -825,7 +825,7 @@ def build_pptx() -> None:
         s7, 8.88, 1.55, 3.85, 5.2,
         "Sanjaya & iRAD / eDAR",
         [
-            "18-field eDAR packet aligns 1:1 with MoRTH iRAD/eDAR schemas and CCTNS station workflows.",
+            "18-field draft modelled on iRAD/eDAR. CCTNS/iRAD submission is planned, and the field mapping is not yet confirmed.",
             "Native sanjaya_blackspot_flag feeds kinematic G-force & rollover telemetry back into national blackspot analytics.",
         ],
         C_CYAN, "ENFORCEMENT LAYER",

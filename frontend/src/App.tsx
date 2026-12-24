@@ -27,6 +27,8 @@ import {
 
 type CenterTab = "routing" | "voice" | "edar";
 
+const EDAR_SAVED = "Saved locally; CCTNS/iRAD submission is planned";
+
 function CenterEdarPacketView({
   state,
   updatingStage,
@@ -46,19 +48,23 @@ function CenterEdarPacketView({
   }
 
   const filed = state.status_stage === "EDAR_SUBMITTED";
-  const fields: [string, string][] = [
-    ["eDAR Case ID", edar.edar_case_id],
-    ["Timestamp (IST)", formatIST(edar.incident_timestamp_ist)],
-    ["State & Jurisdiction", `${edar.state_code} · ${edar.police_station_jurisdiction}`],
-    ["Highway & KM Marker", `${edar.corridor_highway_code} — ${edar.highway_km_marker}`],
-    ["GPS Pin", formatGps(edar.gps_latitude, edar.gps_longitude)],
-    ["Vehicle & Impact", `${edar.vehicle_involvement_type} · ${edar.impact_telemetry_peak_g.toFixed(1)}G`],
-    ["Collision Mechanism", edar.collision_mechanism],
-    ["Injury Severity", edar.injury_severity_classification],
-    ["Receiving Trauma Centre", edar.receiving_trauma_centre],
-    ["Good Samaritan Ref", edar.good_samaritan_certificate_ref],
-    ["Sanjaya Blackspot", `${edar.sanjaya_blackspot_id} (${edar.sanjaya_blackspot_flag ? "FLAGGED" : "CLEAR"})`],
-    ["Extrication & Sync", `Extrication: ${edar.extrication_and_rescue_flag ? "YES" : "NO"} · ${edar.irad_sync_status}`],
+  const fields: [label: string, value: string, sources: (keyof typeof edar)[]][] = [
+    ["eDAR Case ID", edar.edar_case_id, []],
+    ["Timestamp (IST)", formatIST(edar.incident_timestamp_ist), []],
+    ["State & Jurisdiction", `${edar.state_code} · ${edar.police_station_jurisdiction}`, ["state_code"]],
+    ["Highway", edar.corridor_highway_code, ["corridor_highway_code"]],
+    ["KM Marker", edar.highway_km_marker, ["highway_km_marker"]],
+    ["GPS Pin", formatGps(edar.gps_latitude, edar.gps_longitude), ["gps_latitude"]],
+    ["Road Geometry", edar.highway_geometry_context, ["highway_geometry_context"]],
+    ["Surface & Weather", edar.road_surface_and_weather, ["road_surface_and_weather"]],
+    ["Vehicle & Impact", `${edar.vehicle_involvement_type} · ${edar.impact_telemetry_peak_g.toFixed(1)}G`, ["impact_telemetry_peak_g"]],
+    ["Collision Mechanism", edar.collision_mechanism, []],
+    ["Injury Severity", edar.injury_severity_classification, []],
+    ["Receiving Trauma Centre", edar.receiving_trauma_centre, ["receiving_trauma_centre"]],
+    ["Good Samaritan Ref", edar.good_samaritan_certificate_ref, []],
+    ["Sanjaya Blackspot", edar.sanjaya_blackspot_id, ["sanjaya_blackspot_id"]],
+    ["Extrication", edar.extrication_and_rescue_flag ? "Requested" : "Not requested", []],
+    ["Status", filed ? EDAR_SAVED : "Draft, not sent", []],
   ];
 
   return (
@@ -68,12 +74,12 @@ function CenterEdarPacketView({
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
             iRAD / eDAR &amp; Sanjaya Packet
           </h3>
-          <Pill tone="emerald" title="Assumed time saving, not measured">
-            {edar.populated_field_count}/18 fields filled · ~{edar.manual_time_saved_mins} min saved (assumed)
+          <Pill tone="emerald" title="Our assumption, not a measurement">
+            {edar.populated_field_count}/18 fields filled · est. ~{edar.assumed_manual_entry_min} min manual entry (assumption)
           </Pill>
           {edar.sanjaya_blackspot_flag && (
             <Pill tone="rose" dot>
-              BLACKSPOT
+              BLACKSPOT (PRESET)
             </Pill>
           )}
         </div>
@@ -87,14 +93,19 @@ function CenterEdarPacketView({
               : "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
           }`}
         >
-          {filed ? "✓ Approved, saved on this server" : "Approve eDAR draft"}
+          {filed ? EDAR_SAVED : "Approve eDAR draft"}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {fields.map(([label, val]) => (
+        {fields.map(([label, val, sources]) => (
           <div key={label} className="rounded-lg border border-[#1F2937] bg-[#0B101B] px-3 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              {label}
+              {sources.some((f) => edar.preset_fields.includes(f)) && (
+                <span className="ml-1.5 rounded border border-amber-500/40 px-1 text-amber-300">preset</span>
+              )}
+            </div>
             <div className="mt-0.5 break-words text-xs font-medium text-slate-100">{val}</div>
           </div>
         ))}
@@ -441,7 +452,7 @@ function OperationsWorkbench() {
       await refreshQueue();
       toast(
         stage === "EDAR_SUBMITTED"
-          ? `eDAR packet approved & persisted as EDAR_SUBMITTED in SQLite.`
+          ? `eDAR draft approved. ${EDAR_SAVED}.`
           : `Incident stage updated to ${stage}.`,
         "success",
       );

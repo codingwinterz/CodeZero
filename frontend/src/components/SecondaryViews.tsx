@@ -18,7 +18,7 @@ export function EdarLedgerView({
         <div>
           <h2 className="text-sm font-bold text-slate-100">SQLite iRAD / eDAR Incident Ledger</h2>
           <p className="text-xs text-slate-400">
-            All persisted highway crash packets ({incidents.length} records · ~{incidents.length * 40} min est. manual entry saved — engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch)
+            {incidents.length} eDAR drafts saved locally. CCTNS/iRAD submission is planned. Fields marked preset are demo data.
           </p>
         </div>
       </div>
@@ -55,7 +55,7 @@ export function EdarLedgerView({
                 <td className="px-3 py-2.5 text-slate-300">{inc.selected_hospital_name}</td>
                 <td className="px-3 py-2.5">
                   <Pill tone={inc.status_stage === "EDAR_SUBMITTED" ? "emerald" : "amber"}>
-                    {inc.status_stage}
+                    {inc.status_stage === "EDAR_SUBMITTED" ? "SAVED LOCALLY" : inc.status_stage}
                   </Pill>
                 </td>
                 <td className="tabular px-3 py-2.5 font-mono text-[11px] text-slate-400">
@@ -76,7 +76,7 @@ export function EdarLedgerView({
                         onClick={() => onApproveEdar(inc.incident_id, "EDAR_SUBMITTED")}
                         className="rounded bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
                       >
-                        File eDAR
+                        Approve draft
                       </button>
                     )}
                   </div>
@@ -118,7 +118,7 @@ function BenchmarkBody() {
             Cohort Breakdown · Synthetic Inputs (Seed {data.meta.seed})
           </h3>
           <span className="tabular font-mono text-[11px] text-emerald-300">
-            {s.edar.fields_populated}/{s.edar.fields_possible} eDAR fields · {s.edar.cumulative_constable_minutes_saved / s.total_incidents_evaluated} min/crash saved (assumed)
+            {s.edar.fields_populated}/{s.edar.fields_possible} eDAR fields · est. ~{s.edar.assumed_manual_entry_min} min manual entry (assumption)
           </span>
         </div>
         <table className="w-full border-collapse text-left text-xs">

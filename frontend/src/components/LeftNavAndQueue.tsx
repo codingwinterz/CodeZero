@@ -17,7 +17,7 @@ const STAGE_STYLE: Record<StatusStage, { label: string; cls: string }> = {
   TRIAGED: { label: "TRIAGED", cls: "text-cyan-300 border-cyan-500/35 bg-cyan-500/10" },
   AMBULANCE_EN_ROUTE: { label: "EN ROUTE", cls: "text-amber-300 border-amber-500/35 bg-amber-500/10" },
   ER_WARM_READY: { label: "ER READY", cls: "text-rose-300 border-rose-500/35 bg-rose-500/10" },
-  EDAR_SUBMITTED: { label: "eDAR FILED", cls: "text-emerald-300 border-emerald-500/35 bg-emerald-500/10" },
+  EDAR_SUBMITTED: { label: "eDAR SAVED", cls: "text-emerald-300 border-emerald-500/35 bg-emerald-500/10" },
 };
 
 export function LeftNavAndQueue({

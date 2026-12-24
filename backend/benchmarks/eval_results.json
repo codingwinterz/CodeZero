@@ -2,7 +2,7 @@
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T15:19:21+05:30",
+    "generated_at_ist": "2026-12-24T15:41:26+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -12,22 +12,22 @@
       "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
       "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
       "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
-      "manual_time_saved_mins is a fixed 42-minute per-packet estimate set in edar_compiler, not a field measurement."
+      "Manual entry time is an assumption (40 min per report), not a measurement or a saving shown by this test."
     ]
   },
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 0.993,
-      "p50_ms": 1.024,
-      "p95_ms": 1.089,
-      "max_ms": 1.281
+      "mean_ms": 1.043,
+      "p50_ms": 1.062,
+      "p95_ms": 1.232,
+      "max_ms": 1.298
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.04,
-      "voice_triage": 0.338,
-      "tpl_router": 0.569,
-      "edar_compiler": 0.046
+      "legal_shield": 0.041,
+      "voice_triage": 0.35,
+      "tpl_router": 0.594,
+      "edar_compiler": 0.058
     },
     "secondary_transfer_avoidance": {
       "critical_incidents": 75,
@@ -81,8 +81,7 @@
       "fields_populated": 1800,
       "fields_possible": 1800,
       "full_18_of_18_packets": 100,
-      "cumulative_constable_minutes_saved": 4200,
-      "cumulative_constable_hours_saved": 70.0
+      "assumed_manual_entry_min": 40
     },
     "per_cohort": {
       "A": {
@@ -95,10 +94,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.022,
-          "p50_ms": 1.009,
-          "p95_ms": 1.171,
-          "max_ms": 1.209
+          "mean_ms": 1.051,
+          "p50_ms": 1.025,
+          "p95_ms": 1.173,
+          "max_ms": 1.19
         }
       },
       "B": {
@@ -110,10 +109,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.05,
-          "p50_ms": 1.054,
-          "p95_ms": 1.077,
-          "max_ms": 1.082
+          "mean_ms": 1.112,
+          "p50_ms": 1.074,
+          "p95_ms": 1.259,
+          "max_ms": 1.298
         }
       },
       "C": {
@@ -125,10 +124,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.051,
-          "p50_ms": 1.046,
-          "p95_ms": 1.111,
-          "max_ms": 1.129
+          "mean_ms": 1.136,
+          "p50_ms": 1.105,
+          "p95_ms": 1.237,
+          "max_ms": 1.245
         }
       },
       "D": {
@@ -140,10 +139,10 @@
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 0.85,
-          "p50_ms": 0.828,
-          "p95_ms": 0.907,
-          "max_ms": 1.281
+          "mean_ms": 0.874,
+          "p50_ms": 0.857,
+          "p95_ms": 0.962,
+          "max_ms": 1.009
         }
       }
     }
@@ -174,8 +173,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.209
+      "latency_ms": 1.19
     },
     {
       "scenario_id": "EVAL-A-01",
@@ -202,8 +200,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.192
+      "latency_ms": 1.174
     },
     {
       "scenario_id": "EVAL-A-02",
@@ -230,8 +227,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.081
+      "latency_ms": 1.077
     },
     {
       "scenario_id": "EVAL-A-03",
@@ -258,8 +254,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.088
+      "latency_ms": 1.168
     },
     {
       "scenario_id": "EVAL-A-04",
@@ -286,8 +281,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.018
+      "latency_ms": 1.047
     },
     {
       "scenario_id": "EVAL-A-05",
@@ -314,8 +308,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.014
+      "latency_ms": 1.024
     },
     {
       "scenario_id": "EVAL-A-06",
@@ -342,8 +335,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.067
+      "latency_ms": 1.083
     },
     {
       "scenario_id": "EVAL-A-07",
@@ -370,8 +362,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.989
+      "latency_ms": 0.998
     },
     {
       "scenario_id": "EVAL-A-08",
@@ -398,8 +389,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.005
+      "latency_ms": 1.087
     },
     {
       "scenario_id": "EVAL-A-09",
@@ -426,8 +416,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.012
+      "latency_ms": 1.097
     },
     {
       "scenario_id": "EVAL-A-10",
@@ -454,8 +443,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.022
+      "latency_ms": 1.135
     },
     {
       "scenario_id": "EVAL-A-11",
@@ -482,8 +470,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.983
+      "latency_ms": 1.0
     },
     {
       "scenario_id": "EVAL-A-12",
@@ -510,8 +497,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.989
+      "latency_ms": 1.017
     },
     {
       "scenario_id": "EVAL-A-13",
@@ -538,8 +524,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.966
+      "latency_ms": 0.964
     },
     {
       "scenario_id": "EVAL-A-14",
@@ -566,8 +551,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.979
+      "latency_ms": 1.114
     },
     {
       "scenario_id": "EVAL-A-15",
@@ -594,8 +578,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.969
+      "latency_ms": 1.025
     },
     {
       "scenario_id": "EVAL-A-16",
@@ -622,8 +605,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.96
+      "latency_ms": 0.979
     },
     {
       "scenario_id": "EVAL-A-17",
@@ -650,8 +632,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.016
+      "latency_ms": 1.013
     },
     {
       "scenario_id": "EVAL-A-18",
@@ -678,8 +659,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.05
+      "latency_ms": 1.006
     },
     {
       "scenario_id": "EVAL-A-19",
@@ -706,8 +686,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.984
+      "latency_ms": 1.0
     },
     {
       "scenario_id": "EVAL-A-20",
@@ -734,8 +713,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.017
+      "latency_ms": 1.139
     },
     {
       "scenario_id": "EVAL-A-21",
@@ -762,8 +740,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.0
+      "latency_ms": 1.029
     },
     {
       "scenario_id": "EVAL-A-22",
@@ -790,8 +767,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.981
+      "latency_ms": 0.961
     },
     {
       "scenario_id": "EVAL-A-23",
@@ -818,8 +794,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.948
+      "latency_ms": 0.985
     },
     {
       "scenario_id": "EVAL-A-24",
@@ -846,8 +821,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.009
+      "latency_ms": 0.964
     },
     {
       "scenario_id": "EVAL-B-00",
@@ -874,8 +848,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.069
+      "latency_ms": 1.164
     },
     {
       "scenario_id": "EVAL-B-01",
@@ -902,8 +875,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.058
+      "latency_ms": 1.157
     },
     {
       "scenario_id": "EVAL-B-02",
@@ -930,8 +902,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.05
+      "latency_ms": 1.082
     },
     {
       "scenario_id": "EVAL-B-03",
@@ -958,8 +929,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.063
+      "latency_ms": 1.064
     },
     {
       "scenario_id": "EVAL-B-04",
@@ -986,8 +956,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.057
+      "latency_ms": 1.06
     },
     {
       "scenario_id": "EVAL-B-05",
@@ -1014,8 +983,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.054
+      "latency_ms": 1.068
     },
     {
       "scenario_id": "EVAL-B-06",
@@ -1042,8 +1010,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.078
+      "latency_ms": 1.272
     },
     {
       "scenario_id": "EVAL-B-07",
@@ -1070,8 +1037,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.047
+      "latency_ms": 1.114
     },
     {
       "scenario_id": "EVAL-B-08",
@@ -1098,8 +1064,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.062
+      "latency_ms": 1.046
     },
     {
       "scenario_id": "EVAL-B-09",
@@ -1126,8 +1091,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.994
+      "latency_ms": 1.027
     },
     {
       "scenario_id": "EVAL-B-10",
@@ -1154,8 +1118,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.026
+      "latency_ms": 1.042
     },
     {
       "scenario_id": "EVAL-B-11",
@@ -1182,8 +1145,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.034
+      "latency_ms": 1.18
     },
     {
       "scenario_id": "EVAL-B-12",
@@ -1210,8 +1172,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.031
+      "latency_ms": 1.062
     },
     {
       "scenario_id": "EVAL-B-13",
@@ -1238,8 +1199,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.039
+      "latency_ms": 1.298
     },
     {
       "scenario_id": "EVAL-B-14",
@@ -1266,8 +1226,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.053
+      "latency_ms": 1.184
     },
     {
       "scenario_id": "EVAL-B-15",
@@ -1294,8 +1253,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.006
+      "latency_ms": 1.053
     },
     {
       "scenario_id": "EVAL-B-16",
@@ -1322,8 +1280,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.055
+      "latency_ms": 1.195
     },
     {
       "scenario_id": "EVAL-B-17",
@@ -1350,8 +1307,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.016
+      "latency_ms": 1.099
     },
     {
       "scenario_id": "EVAL-B-18",
@@ -1378,8 +1334,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.065
+      "latency_ms": 1.074
     },
     {
       "scenario_id": "EVAL-B-19",
@@ -1406,8 +1361,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.054
+      "latency_ms": 1.062
     },
     {
       "scenario_id": "EVAL-B-20",
@@ -1434,8 +1388,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.082
+      "latency_ms": 1.071
     },
     {
       "scenario_id": "EVAL-B-21",
@@ -1462,8 +1415,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.067
+      "latency_ms": 1.064
     },
     {
       "scenario_id": "EVAL-B-22",
@@ -1490,8 +1442,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.045
+      "latency_ms": 1.206
     },
     {
       "scenario_id": "EVAL-B-23",
@@ -1518,8 +1469,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.074
+      "latency_ms": 1.085
     },
     {
       "scenario_id": "EVAL-B-24",
@@ -1546,8 +1496,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.059
+      "latency_ms": 1.074
     },
     {
       "scenario_id": "EVAL-C-00",
@@ -1574,8 +1523,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.071
+      "latency_ms": 1.084
     },
     {
       "scenario_id": "EVAL-C-01",
@@ -1602,8 +1550,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.034
+      "latency_ms": 1.036
     },
     {
       "scenario_id": "EVAL-C-02",
@@ -1630,8 +1577,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.039
+      "latency_ms": 1.194
     },
     {
       "scenario_id": "EVAL-C-03",
@@ -1658,8 +1604,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.034
+      "latency_ms": 1.19
     },
     {
       "scenario_id": "EVAL-C-04",
@@ -1686,8 +1631,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.06
+      "latency_ms": 1.204
     },
     {
       "scenario_id": "EVAL-C-05",
@@ -1714,8 +1658,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.018
+      "latency_ms": 1.09
     },
     {
       "scenario_id": "EVAL-C-06",
@@ -1742,8 +1685,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.046
+      "latency_ms": 1.045
     },
     {
       "scenario_id": "EVAL-C-07",
@@ -1770,8 +1712,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.117
+      "latency_ms": 1.245
     },
     {
       "scenario_id": "EVAL-C-08",
@@ -1798,8 +1739,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.065
+      "latency_ms": 1.234
     },
     {
       "scenario_id": "EVAL-C-09",
@@ -1826,8 +1766,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.062
+      "latency_ms": 1.2
     },
     {
       "scenario_id": "EVAL-C-10",
@@ -1854,8 +1793,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.129
+      "latency_ms": 1.087
     },
     {
       "scenario_id": "EVAL-C-11",
@@ -1882,8 +1820,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.03
+      "latency_ms": 1.04
     },
     {
       "scenario_id": "EVAL-C-12",
@@ -1910,8 +1847,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.04
+      "latency_ms": 1.1
     },
     {
       "scenario_id": "EVAL-C-13",
@@ -1938,8 +1874,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.041
+      "latency_ms": 1.229
     },
     {
       "scenario_id": "EVAL-C-14",
@@ -1966,8 +1901,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.023
+      "latency_ms": 1.168
     },
     {
       "scenario_id": "EVAL-C-15",
@@ -1994,8 +1928,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.086
+      "latency_ms": 1.111
     },
     {
       "scenario_id": "EVAL-C-16",
@@ -2022,8 +1955,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.032
+      "latency_ms": 1.075
     },
     {
       "scenario_id": "EVAL-C-17",
@@ -2050,8 +1982,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.066
+      "latency_ms": 1.083
     },
     {
       "scenario_id": "EVAL-C-18",
@@ -2078,8 +2009,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.025
+      "latency_ms": 1.238
     },
     {
       "scenario_id": "EVAL-C-19",
@@ -2106,8 +2036,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.055
+      "latency_ms": 1.105
     },
     {
       "scenario_id": "EVAL-C-20",
@@ -2134,8 +2063,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.061
+      "latency_ms": 1.232
     },
     {
       "scenario_id": "EVAL-C-21",
@@ -2162,8 +2090,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.02
+      "latency_ms": 1.065
     },
     {
       "scenario_id": "EVAL-C-22",
@@ -2190,8 +2117,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.024
+      "latency_ms": 1.048
     },
     {
       "scenario_id": "EVAL-C-23",
@@ -2218,8 +2144,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.049
+      "latency_ms": 1.184
     },
     {
       "scenario_id": "EVAL-C-24",
@@ -2246,8 +2171,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.049
+      "latency_ms": 1.101
     },
     {
       "scenario_id": "EVAL-D-00",
@@ -2274,8 +2198,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 1.281
+      "latency_ms": 0.913
     },
     {
       "scenario_id": "EVAL-D-01",
@@ -2302,8 +2225,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.917
+      "latency_ms": 0.876
     },
     {
       "scenario_id": "EVAL-D-02",
@@ -2330,8 +2252,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.869
+      "latency_ms": 0.92
     },
     {
       "scenario_id": "EVAL-D-03",
@@ -2358,8 +2279,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.848
+      "latency_ms": 0.855
     },
     {
       "scenario_id": "EVAL-D-04",
@@ -2386,8 +2306,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.868
+      "latency_ms": 0.962
     },
     {
       "scenario_id": "EVAL-D-05",
@@ -2414,8 +2333,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.828
+      "latency_ms": 0.889
     },
     {
       "scenario_id": "EVAL-D-06",
@@ -2442,8 +2360,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.853
+      "latency_ms": 0.828
     },
     {
       "scenario_id": "EVAL-D-07",
@@ -2470,8 +2387,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.837
+      "latency_ms": 0.859
     },
     {
       "scenario_id": "EVAL-D-08",
@@ -2498,8 +2414,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.844
+      "latency_ms": 0.834
     },
     {
       "scenario_id": "EVAL-D-09",
@@ -2526,8 +2441,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.834
+      "latency_ms": 0.832
     },
     {
       "scenario_id": "EVAL-D-10",
@@ -2554,8 +2468,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.824
+      "latency_ms": 0.836
     },
     {
       "scenario_id": "EVAL-D-11",
@@ -2582,8 +2495,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.818
+      "latency_ms": 0.96
     },
     {
       "scenario_id": "EVAL-D-12",
@@ -2610,8 +2522,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.803
+      "latency_ms": 0.908
     },
     {
       "scenario_id": "EVAL-D-13",
@@ -2638,8 +2549,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.823
+      "latency_ms": 0.91
     },
     {
       "scenario_id": "EVAL-D-14",
@@ -2666,8 +2576,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.816
+      "latency_ms": 0.863
     },
     {
       "scenario_id": "EVAL-D-15",
@@ -2694,8 +2603,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.86
+      "latency_ms": 0.822
     },
     {
       "scenario_id": "EVAL-D-16",
@@ -2722,8 +2630,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.826
+      "latency_ms": 0.836
     },
     {
       "scenario_id": "EVAL-D-17",
@@ -2750,8 +2657,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.803
+      "latency_ms": 0.84
     },
     {
       "scenario_id": "EVAL-D-18",
@@ -2778,8 +2684,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.831
+      "latency_ms": 1.009
     },
     {
       "scenario_id": "EVAL-D-19",
@@ -2806,8 +2711,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.81
+      "latency_ms": 0.857
     },
     {
       "scenario_id": "EVAL-D-20",
@@ -2834,8 +2738,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.829
+      "latency_ms": 0.819
     },
     {
       "scenario_id": "EVAL-D-21",
@@ -2862,8 +2765,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.807
+      "latency_ms": 0.833
     },
     {
       "scenario_id": "EVAL-D-22",
@@ -2890,8 +2792,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.815
+      "latency_ms": 0.823
     },
     {
       "scenario_id": "EVAL-D-23",
@@ -2918,8 +2819,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.807
+      "latency_ms": 0.842
     },
     {
       "scenario_id": "EVAL-D-24",
@@ -2946,8 +2846,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "manual_time_saved_mins": 42,
-      "latency_ms": 0.806
+      "latency_ms": 0.929
     }
   ]
 }

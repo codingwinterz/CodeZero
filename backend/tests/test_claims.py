@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from app.engines.edar_compiler import compile_edar_police_report
+from app.engines.legal_shield import generate_good_samaritan_pass
 from app.engines.tpl_router import route_to_tpl_hospital
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -91,3 +93,45 @@ def test_heartbeat_reports_no_hospital_status(client):
         frame = ws.receive_json()
     assert frame["type"] == "heartbeat"
     assert not {"online", "hospital_online", "hospitals", "icu_beds_available"} & set(frame)
+
+
+# --- B3: constants and the eDAR draft ---
+
+@pytest.mark.parametrize("pattern", [r"4,?200 min", r"cumulative_constable", r"filed in cctns", r"eDAR FILED",
+                                     r"\bFile eDAR", r"42[- ]min", r"manual_time_saved_mins"])
+def test_no_time_saving_or_filing_claims(pattern):
+    assert _hits(pattern) == []
+
+
+def test_manual_entry_time_is_a_named_assumption(client):
+    from app.engines.edar_compiler import ASSUMED_MANUAL_ENTRY_MIN
+
+    assert ASSUMED_MANUAL_ENTRY_MIN == 40
+    assert client.post(PRESET).json()["edar_police_report"]["assumed_manual_entry_min"] == 40
+
+
+def test_demo_draft_marks_every_non_live_field(client):
+    edar = client.post(PRESET).json()["edar_police_report"]
+    assert {"state_code", "police_station_jurisdiction", "corridor_highway_code", "highway_geometry_context",
+            "sanjaya_blackspot_id", "highway_km_marker", "road_surface_and_weather", "gps_latitude",
+            "impact_telemetry_peak_g", "receiving_trauma_centre"} <= set(edar["preset_fields"])
+    assert "incident_timestamp_ist" not in edar["preset_fields"]
+
+
+def test_crash_outside_the_corridors_is_unmapped_with_no_absurd_eta(client):
+    body = client.post("/api/crash/trigger", json={
+        "corridor_id": "NH-48_CHENNAI", "latitude": 34.15, "longitude": 77.58, "peak_g_force": 9,
+        "vehicle_type": "Four-Wheeler-Car", "caller_transcript": "driver unconscious",
+    }).json()
+    edar = body["edar_police_report"]
+    for field in ("state_code", "police_station_jurisdiction", "corridor_highway_code", "sanjaya_blackspot_id"):
+        assert edar[field] == "Unmapped"
+        assert field not in edar["preset_fields"]
+    assert body["recommendation"] == "NO_CAPABLE_FACILITY" and body["selected_hospital"] is None
+    assert all(h["eta_minutes"] < 120 for h in body["hospital_candidates"])
+
+
+def test_missing_weather_is_not_counted_as_filled(make_request, make_vitals):
+    request = make_request()
+    edar = compile_edar_police_report(request, generate_good_samaritan_pass(request, "CZ-T"), make_vitals(), None, False)
+    assert edar.road_surface_and_weather == "Not recorded" and edar.populated_field_count == 17

@@ -270,7 +270,7 @@ class ERPrepChecklistItem(BaseModel):
 
 
 class EDARPoliceReport(BaseModel):
-    """18-field auto-populated iRAD / eDAR digital police crash packet."""
+    """Draft 18-field iRAD / eDAR-style crash report."""
 
     # 18 Core iRAD / eDAR Fields
     edar_case_id: str = Field(..., description="Field 01: Unique eDAR incident identifier.")
@@ -294,14 +294,16 @@ class EDARPoliceReport(BaseModel):
 
     # Operational telemetry metadata
     sanjaya_blackspot_id: str = Field(..., description="Matched Sanjaya blackspot registry code.")
-    manual_time_saved_mins: int = Field(
-        default=42,
-        description="Estimated police field documentation time saved in minutes.",
+    assumed_manual_entry_min: int = Field(
+        default=40, description="Assumed minutes to type this report by hand. Not measured."
+    )
+    preset_fields: list[str] = Field(
+        default_factory=list, description="Fields filled from bundled demo data, not from this crash."
     )
     populated_field_count: int = Field(default=18, description="Number of iRAD/eDAR fields populated.")
     irad_sync_status: str = Field(
         default="DRAFT_NOT_SENT",
-        description="Synchronization status with MoRTH iRAD/eDAR portal.",
+        description="Local review status. Nothing is sent to iRAD, eDAR or CCTNS.",
     )
 
 

@@ -3,7 +3,7 @@ export const BENCHMARK = {
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T15:19:21+05:30",
+    "generated_at_ist": "2026-12-24T15:41:26+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -13,22 +13,22 @@ export const BENCHMARK = {
       "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
       "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
       "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
-      "manual_time_saved_mins is a fixed 42-minute per-packet estimate set in edar_compiler, not a field measurement."
+      "Manual entry time is an assumption (40 min per report), not a measurement or a saving shown by this test."
     ]
   },
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 0.993,
-      "p50_ms": 1.024,
-      "p95_ms": 1.089,
-      "max_ms": 1.281
+      "mean_ms": 1.043,
+      "p50_ms": 1.062,
+      "p95_ms": 1.232,
+      "max_ms": 1.298
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.04,
-      "voice_triage": 0.338,
-      "tpl_router": 0.569,
-      "edar_compiler": 0.046
+      "legal_shield": 0.041,
+      "voice_triage": 0.35,
+      "tpl_router": 0.594,
+      "edar_compiler": 0.058
     },
     "secondary_transfer_avoidance": {
       "critical_incidents": 75,
@@ -82,8 +82,7 @@ export const BENCHMARK = {
       "fields_populated": 1800,
       "fields_possible": 1800,
       "full_18_of_18_packets": 100,
-      "cumulative_constable_minutes_saved": 4200,
-      "cumulative_constable_hours_saved": 70
+      "assumed_manual_entry_min": 40
     },
     "per_cohort": {
       "A": {
@@ -96,10 +95,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.022,
-          "p50_ms": 1.009,
-          "p95_ms": 1.171,
-          "max_ms": 1.209
+          "mean_ms": 1.051,
+          "p50_ms": 1.025,
+          "p95_ms": 1.173,
+          "max_ms": 1.19
         }
       },
       "B": {
@@ -111,10 +110,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.05,
-          "p50_ms": 1.054,
-          "p95_ms": 1.077,
-          "max_ms": 1.082
+          "mean_ms": 1.112,
+          "p50_ms": 1.074,
+          "p95_ms": 1.259,
+          "max_ms": 1.298
         }
       },
       "C": {
@@ -126,10 +125,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.051,
-          "p50_ms": 1.046,
-          "p95_ms": 1.111,
-          "max_ms": 1.129
+          "mean_ms": 1.136,
+          "p50_ms": 1.105,
+          "p95_ms": 1.237,
+          "max_ms": 1.245
         }
       },
       "D": {
@@ -141,10 +140,10 @@ export const BENCHMARK = {
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 0.85,
-          "p50_ms": 0.828,
-          "p95_ms": 0.907,
-          "max_ms": 1.281
+          "mean_ms": 0.874,
+          "p50_ms": 0.857,
+          "p95_ms": 0.962,
+          "max_ms": 1.009
         }
       }
     }

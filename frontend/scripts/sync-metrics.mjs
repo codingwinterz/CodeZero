@@ -13,7 +13,6 @@ const avoid = s.secondary_transfer_avoidance;
 const triage = s.triage_fidelity;
 const ext = s.extrication;
 const clarity = s.speech_clarity_fallback;
-const minutes = s.edar.cumulative_constable_minutes_saved / s.total_incidents_evaluated;
 
 const rows = [
   ["Critical cases sent to a hospital with CT and an open ICU bed", `${avoid.avoided}/${avoid.critical_incidents} (${pct(avoid.rate_pct)})`, "Circular: the score and the router use the same CT/ICU rule on the same 6 hospitals"],
@@ -22,7 +21,7 @@ const rows = [
   ["Extrication trigger", `${pct(ext.sensitivity_pct)} sensitivity, ${pct(ext.specificity_pct)} specificity`, "Circular: the label and the rule are both \"heavy truck\""],
   [`Low-clarity fallback (below ${clarity.threshold_ratio * 100}%)`, `${pct(clarity.cohort_d_fallback_rate_pct)} triggered, ${pct(clarity.cohorts_abc_false_fallback_rate_pct)} false`, "Shows the threshold is wired correctly, not that it is the right threshold"],
   ["eDAR fields filled", `${s.edar.fields_populated}/${s.edar.fields_possible}`, "Filled, not checked for accuracy"],
-  ["Manual entry saved per crash", `${minutes} min`, "Assumption, not measured"],
+  ["Est. manual entry per report", `~${s.edar.assumed_manual_entry_min} min`, "Assumption, not measured. Not a saving shown by this test"],
   ["Rule evaluation time", `${lat.mean_ms.toFixed(2)} ms mean, ${lat.p95_ms.toFixed(2)} ms p95`, "In-process only; no network, speech or people. Varies by machine"],
 ];
 const table = [

@@ -15,6 +15,9 @@ from app.models.schemas import (
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
+# Assumption, not a measurement: how long an officer takes to type one report by hand.
+ASSUMED_MANUAL_ENTRY_MIN = 40
+
 CORRIDOR_EDAR_CONTEXT: dict[str, dict[str, str]] = {
     "NH-48_CHENNAI": {
         "state_code": "TN",
@@ -42,13 +45,14 @@ CORRIDOR_EDAR_CONTEXT: dict[str, dict[str, str]] = {
 # Corridor details describe one stretch of road, so they only apply to crashes near it.
 CORRIDOR_CENTRES = {"NH-48_CHENNAI": (12.9675, 79.9419), "NH-16_ODISHA": (20.1825, 85.6164)}
 CORRIDOR_RADIUS_KM = 40.0
-NOT_DETERMINED = "Not determined"
+UNMAPPED = "Unmapped"
+NOT_RECORDED = "Not recorded"
 OUTSIDE_CORRIDOR = {
-    "state_code": NOT_DETERMINED,
-    "police_station_jurisdiction": NOT_DETERMINED,
-    "corridor_highway_code": NOT_DETERMINED,
-    "highway_geometry_context": NOT_DETERMINED,
-    "sanjaya_blackspot_id": "None on file",
+    "state_code": UNMAPPED,
+    "police_station_jurisdiction": UNMAPPED,
+    "corridor_highway_code": UNMAPPED,
+    "highway_geometry_context": UNMAPPED,
+    "sanjaya_blackspot_id": UNMAPPED,
 }
 
 SEVERITY_LABELS = {
@@ -57,6 +61,29 @@ SEVERITY_LABELS = {
     "MODERATE": "Minor, needs hospital care",
     "LOW": "Minor",
 }
+
+
+# Fields the demo scenarios supply as fixed text or numbers.
+DEMO_INPUT_FIELDS = [
+    "highway_km_marker",
+    "gps_latitude",
+    "gps_longitude",
+    "road_surface_and_weather",
+    "vehicle_involvement_type",
+    "impact_telemetry_peak_g",
+]
+
+
+def _preset_fields(
+    request: CrashTriggerRequest, near_corridor: bool, hospital: Optional[HospitalCandidate]
+) -> list[str]:
+    """Names of draft fields that come from bundled demo data."""
+    fields = [*OUTSIDE_CORRIDOR, "sanjaya_blackspot_flag"] if near_corridor else []
+    if (request.scenario_id or "").startswith("SCENARIO_"):
+        fields += DEMO_INPUT_FIELDS
+    if hospital and hospital.capability_source == "PRESET_DATA":
+        fields.append("receiving_trauma_centre")
+    return fields
 
 
 def _near_corridor(request: CrashTriggerRequest) -> bool:
@@ -83,9 +110,8 @@ def compile_edar_police_report(
     extrication_dispatched: bool,
 ) -> EDARPoliceReport:
     """
-    Auto-populate an 18-field iRAD / eDAR digital police crash packet with GPS pin,
-    highway geometry context, impact telemetry, and Sanjaya blackspot telemetry.
-    Logs manual_time_saved_mins = 42.
+    Draft an 18-field iRAD / eDAR-style crash report. Nothing is sent anywhere.
+    Corridor details and blackspot IDs are bundled demo values, listed in preset_fields.
     """
     now_ist = datetime.now(IST)
     near_corridor = _near_corridor(request)
@@ -102,12 +128,9 @@ def compile_edar_police_report(
         f"est. ISS {vitals.estimated_iss_score}, GCS {vitals.consciousness_gcs})"
     )
 
-    undetermined = [
-        state_code,
-        context["police_station_jurisdiction"],
-        context["corridor_highway_code"],
-        context["highway_geometry_context"],
-    ].count(NOT_DETERMINED)
+    # The blackspot ID is extra to the 18 fields, so it is not counted.
+    unfilled = sum(v == UNMAPPED for k, v in context.items() if k != "sanjaya_blackspot_id")
+    unfilled += request.weather_condition == NOT_RECORDED
 
     return EDARPoliceReport(
         edar_case_id=edar_case_id,
@@ -133,7 +156,8 @@ def compile_edar_police_report(
         sanjaya_blackspot_flag=near_corridor,
         extrication_and_rescue_flag=extrication_dispatched,
         sanjaya_blackspot_id=context["sanjaya_blackspot_id"],
-        manual_time_saved_mins=42,
-        populated_field_count=18 - undetermined,
+        assumed_manual_entry_min=ASSUMED_MANUAL_ENTRY_MIN,
+        preset_fields=_preset_fields(request, near_corridor, selected_hospital),
+        populated_field_count=18 - unfilled,
         irad_sync_status="DRAFT_NOT_SENT",
     )
