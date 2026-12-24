@@ -23,7 +23,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 **CodeZero** is an end-to-end, real-time emergency trauma orchestration platform that unifies all four Golden-Hour stakeholders on a single synchronized state bus:
 
 - **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Issues a timestamped (IST), SHA-256-hashed **Good Samaritan Intake Receipt**. It cites Section 134A, Motor Vehicles Act 1988 (inserted by the 2019 Amendment) for protection from civil and criminal liability, and Rules 168-169, CMVR 1989 (G.S.R. 594(E), 29 Sep 2020) for no compelled disclosure of identity and freedom to leave the hospital without paying or completing admission formalities. It is a timestamped record of voluntary assistance, not a legal instrument, and it stores no name or phone number, while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
-- **108 Ambulance & Paramedics (CoERS TPL Routing + VEERA Extrication + Dual-Mode Highway Triage):** Picks a hospital with a CT scan and an open ICU bed, scored on trauma level and drive time. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests a **VEERA rescue unit** for heavy-truck crashes or reported entrapment, never from G-force alone. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
+- **108 Ambulance & Paramedics (TPL Routing + Heavy Rescue + Dual-Mode Highway Triage):** Picks a hospital with a CT scan and an open ICU bed, scored on trauma level and drive time. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule). TPL levels are our tiers, modelled on CoERS preparedness scoring. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
 - **Hospital ER (`/er` wall-board):** Shows separate countdowns to scene arrival and hospital arrival, the triage tier, extracted vitals and a 4-item readiness checklist. "Acknowledge & Lock Trauma Bay" is stored on the server and appears on the dispatch console and the bystander's phone (`/bystander`).
 - **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Approved drafts are saved locally; CCTNS/iRAD submission is planned. Fields filled from demo data are marked "preset", and outside the two preset corridors the state, police station and blackspot read "Unmapped".
 
@@ -40,7 +40,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
   │                                                                         │
   │  1. legal_shield.py   ──► Sec. 134A Intake Receipt (IST + SHA-256)      │
   │  2. voice_triage.py   ──► Dual-Mode Voice / 1-Tap Visual Icons / FB   │
-  │  3. tpl_router.py     ──► CoERS TPL Scoring + VEERA + 4-Item ER Alert   │
+  │  3. tpl_router.py     ──► TPL Scoring + Heavy Rescue + 4-Item ER Alert  │
   │  4. edar_compiler.py  ──► 18-Field iRAD/eDAR + Sanjaya Blackspot Packet │
   └─────────────────────────────────────────────────────────────────────────┘
          │
@@ -53,7 +53,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 
 1. **Backend Orchestrator (`backend/app/main.py`, `db.py`, `geo_live.py`):** Accepts custom crash triggers (`POST /api/crash/trigger`), nationwide location searches (`GET /api/geo/search?q=...`), interactive map clicks (enriched via dual-mode **Zero-Key OSM Overpass + Nominatim + OSRM** road-snapped routing or optional **Google Places + Directions** when `GOOGLE_MAPS_API_KEY` is set, with automatic offline fallback), or deterministic demo scenarios (`POST /api/crash/scenario/{scenario_key}`). Persists every incident and lifecycle stage (`TRIAGED` → `AMBULANCE_EN_ROUTE` → `ER_WARM_READY` → `EDAR_SUBMITTED`) in SQLite (`backend/app/data/codezero.db`) and broadcasts ETA and queue updates every 2 seconds over `/ws`. A restart begins with no active incident; earlier ones stay in SQLite.
 2. **Dual-Mode Highway Triage (`backend/app/engines/voice_triage.py`):** Pairs bilingual voice intake with always-accessible **1-Tap Visual Emergency Icons** (`Trauma/Bleeding`, `Unconscious`, `Multi-Vehicle`, `Cardiac/Breathing`). If `speech_clarity_ratio < 0.35` (`300–3400 Hz` speech band vs. broadband energy) and no visual icons are tapped yet, noisy voice parsing is suppressed (`extraction_confidence = 0.54`, `fallback_triggered = True`), 1-Tap Visual Icons are recommended, and conservative kinematic G-force inference takes over.
-3. **DisputeDesk-Style Operations Workbench (`frontend/`):** Built with React 19 + TypeScript + Tailwind CSS v4 + Leaflet (Esri World Dark Gray Base + Reference labels), featuring a 3-column master-detail layout: Left Navigation Rail + SQLite Live Incident Queue, Center Interactive Corridor Map (with India Location Search Bar, Live Geo Source HUD badge, and road-snapped ambulance polylines) + Explain This Decision panel + Live Web Audio API `AnalyserNode` Decibel Meter & SpeechRecognition console, and Right Inspector Panel for ER Warm-Arrival readiness, Good Samaritan Intake Receipt, and 1-click eDAR filing.
+3. **Operations Workbench (`frontend/`):** Built with React 19 + TypeScript + Tailwind CSS v4 + Leaflet (Esri World Dark Gray Base + Reference labels), featuring a 3-column master-detail layout: Left Navigation Rail + SQLite Live Incident Queue, Center Interactive Corridor Map (with India Location Search Bar, Live Geo Source HUD badge, and road-snapped ambulance polylines) + Explain This Decision panel + Web Audio `AnalyserNode` speech-clarity check (fallback below a 35% speech-band ratio) & SpeechRecognition console, and Right Inspector Panel for ER Warm-Arrival readiness, Good Samaritan Intake Receipt, and eDAR draft approval (saved locally).
 
 ---
 
@@ -111,7 +111,7 @@ Choose one from the Demo Scenarios menu, or trigger via `curl`:
 # 1. NH-48 Two-Wheeler Rollover (TPL-1 Bypass of Sriperumbudur PHC -> Saveetha Apex)
 curl -X POST http://localhost:8000/api/crash/scenario/SCENARIO_1_NH48_TWO_WHEELER
 
-# 2. NH-16 Heavy Truck Entrapment (9.1G, Odia caller, VEERA Extrication -> AIIMS Bhubaneswar)
+# 2. NH-16 Heavy Truck Entrapment (Odia caller, VEERA-type heavy rescue -> AIIMS Bhubaneswar)
 curl -X POST http://localhost:8000/api/crash/scenario/SCENARIO_2_NH16_TRUCK_ENTRAPMENT
 
 # 3. Low Speech-Band Clarity Fallback (Speech Clarity < 35% -> 1-Tap Visual Icons + Kinematic Inference)
@@ -140,9 +140,9 @@ bash scripts/acceptance.sh    # from the repo root: fresh clone, install, build,
 
 ## 5. Data or components
 
-**Glossary:** **CoERS** = Centre of Excellence for Road Safety, IIT Madras · **TPL** = Trauma Care Preparedness Level (TPL-1 apex, TPL-2 district, PHC basic) · **VEERA** = heavy-vehicle hydraulic extrication / rescue unit · **eDAR / iRAD** = electronic Detailed Accident Report / MoRTH integrated road accident database · **ISS** = Injury Severity Score · **GCS** = Glasgow Coma Scale · **MVA 134A** = Section 134A, Motor Vehicles Act 1988 (Good Samaritan protection) · **OSM / OSRM** = OpenStreetMap / Open Source Routing Machine · **PHC** = Primary Health Centre.
+**Glossary:** **CoERS** = Centre of Excellence for Road Safety, IIT Madras · **TPL** = Trauma Care Preparedness Level (TPL-1 apex, TPL-2 district, PHC basic; our tiers, modelled on CoERS preparedness scoring) · **VEERA** = heavy rescue unit (we request VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule)) · **eDAR / iRAD** = electronic Detailed Accident Report / MoRTH integrated road accident database · **ISS** = Injury Severity Score · **GCS** = Glasgow Coma Scale · **MVA 134A** = Section 134A, Motor Vehicles Act 1988 (Good Samaritan protection) · **OSM / OSRM** = OpenStreetMap / Open Source Routing Machine · **PHC** = Primary Health Centre.
 
-- **Hospital Dataset ([`backend/app/data/hospitals_tpl.json`](backend/app/data/hospitals_tpl.json)):** Modeled on CoERS **Trauma Care Preparedness Level (`TPL`)** tiers (`TPL-1 (Apex Trauma)`, `TPL-2 (District Trauma)`, `PHC / Basic Clinic`) across two high-risk National Highway corridors:
+- **Hospital Dataset ([`backend/app/data/hospitals_tpl.json`](backend/app/data/hospitals_tpl.json)):** Illustrative demo values, not confirmed by the hospitals. TPL levels are our tiers, modelled on CoERS preparedness scoring (`TPL-1 (Apex Trauma)`, `TPL-2 (District Trauma)`, `PHC / Basic Clinic`) across two high-risk National Highway corridors:
   - `NH-48_CHENNAI`: Sriperumbudur Block PHC, Saveetha Medical College Apex Trauma Centre, Poonamallee District Hospital.
   - `NH-16_ODISHA`: Khordha First-Aid Clinic, AIIMS Bhubaneswar Apex Trauma Wing, Capital Hospital Trauma Unit.
 - **Statutory & Regulatory Frameworks:**
@@ -156,7 +156,7 @@ bash scripts/acceptance.sh    # from the repo root: fresh clone, install, build,
 
 ## 6. Results
 
-The routing, triage and eDAR rules are deterministic and give a reason for every decision. The table below is generated from [`eval_results.json`](backend/benchmarks/eval_results.json). Every assumption is listed in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md).
+The routing, triage and eDAR rules are deterministic and give a reason for every decision. The headline metric, **rule-conformance**, is a synthetic, partly circular check, not clinical evidence: it shows the router follows its own CT/ICU rule, and two simple baselines score the same. The table below is generated from [`eval_results.json`](backend/benchmarks/eval_results.json). Every assumption is listed in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md).
 
 <!-- metrics:start (generated by frontend/scripts/sync-metrics.mjs) -->
 100 synthetic incidents, seed 2027. These check that the rules do what we wrote. They are not clinical or field results.
@@ -199,5 +199,5 @@ Full engineering analysis is documented in [`docs/FAILURE_MODES.md`](docs/FAILUR
 ## 8. Team
 
 **Solo Submission**
-- **Avaneesh Subramaniam** — B.Tech in Artificial Intelligence & Data Science (3rd Year), **Chennai Institute of Technology (CIT), Chennai**  
-  *Role:* End-to-end system architecture, FastAPI & WebSocket orchestration, Legal Shield / Voice Triage / CoERS TPL Routing / eDAR engines, 100-Scenario Synthetic Stress-Test (run_eval.py), failure-mode analysis, and 4-quadrant React command console.
+- **Avaneesh Subramaniam** — B.E Computer Science & Engineering (3rd Year), **Chennai Institute of Technology (CIT), Chennai**  
+  *Role:* End-to-end system architecture, FastAPI & WebSocket orchestration, Legal Shield / Voice Triage / TPL Routing / eDAR engines, 100-Scenario Synthetic Stress-Test (run_eval.py), failure-mode analysis, and 4-quadrant React command console.

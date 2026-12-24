@@ -215,7 +215,7 @@ class DecisionReason(BaseModel):
 
 
 class HospitalCandidate(BaseModel):
-    """Hospital facility metadata and CoERS TPL routing evaluation."""
+    """Hospital facility metadata and routing evaluation. TPL levels are our tiers, modelled on CoERS preparedness scoring."""
 
     hospital_id: str
     name: str
@@ -290,7 +290,7 @@ class EDARPoliceReport(BaseModel):
     receiving_trauma_centre: str = Field(..., description="Field 15: Assigned receiving hospital.")
     good_samaritan_certificate_ref: str = Field(..., description="Field 16: Linked intake receipt ID.")
     sanjaya_blackspot_flag: bool = Field(default=True, description="Field 17: CoERS Sanjaya blackspot hit.")
-    extrication_and_rescue_flag: bool = Field(..., description="Field 18: Heavy hydraulic extrication flag.")
+    extrication_and_rescue_flag: bool = Field(..., description="Field 18: Heavy rescue requested.")
 
     # Operational telemetry metadata
     sanjaya_blackspot_id: str = Field(..., description="Matched Sanjaya blackspot registry code.")

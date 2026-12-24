@@ -128,7 +128,7 @@ function BenchmarkBody() {
               <th className="px-3 py-2">Description</th>
               <th className="px-3 py-2">Tiers</th>
               <th className="px-3 py-2 text-right">Fallback</th>
-              <th className="px-3 py-2 text-right">VEERA</th>
+              <th className="px-3 py-2 text-right">Rescue</th>
               <th className="px-4 py-2 text-right">p95 ms</th>
             </tr>
           </thead>
@@ -159,8 +159,8 @@ function BenchmarkBody() {
 
 const GLOSSARY: [string, string][] = [
   ["CoERS", "Centre of Excellence for Road Safety, IIT Madras"],
-  ["TPL", "Trauma Care Preparedness Level (TPL-1 apex, TPL-2 district, PHC basic)"],
-  ["VEERA", "heavy-vehicle hydraulic extrication / rescue unit"],
+  ["TPL", "Trauma Care Preparedness Level (TPL-1 apex, TPL-2 district, PHC basic); our tiers, modelled on CoERS preparedness scoring"],
+  ["VEERA", "heavy rescue unit. We request VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule)"],
   ["eDAR", "electronic Detailed Accident Report (iRAD)"],
   ["ISS", "Injury Severity Score"],
   ["GCS", "Glasgow Coma Scale"],

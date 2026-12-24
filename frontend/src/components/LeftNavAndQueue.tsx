@@ -183,7 +183,7 @@ export function LeftNavAndQueue({
                     </span>
                     <div className="flex items-center gap-1.5 font-mono text-[10px]">
                       {inc.fallback_triggered && <span className="text-rose-400">1-Tap!</span>}
-                      {inc.extrication_unit_dispatched && <span className="text-amber-400">VEERA</span>}
+                      {inc.extrication_unit_dispatched && <span className="text-amber-400">HEAVY RESCUE</span>}
                     </div>
                   </div>
                 </button>

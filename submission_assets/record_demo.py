@@ -6,7 +6,7 @@ Pipeline:
   1. Calm 1.0x broadcast narration (~125 WPM, 0% speed-up, 0.35s beat padding) via edge-tts
   2. Deterministic 30 fps Three.js 3D highway crash + stick-figure intro (intro_3d.html)
   3. Live upgraded CodeZero UI capture (Golden-Hour Hero Strip, 7/5 Map + Cards,
-     94.5 dB Acoustic Gate + Bilingual Voice, Bystander & ER Mobile Mirror + Bay Lock)
+     Speech-Clarity Gate (< 35% speech-band ratio) + Bilingual Voice, Bystander & ER Mobile Mirror + Bay Lock)
   4. Deterministic 30 fps animated Impact Outro card (outro_card.html)
   5. Seamless 30 fps FFmpeg xfade crossfades -> submission_assets/CodeZero_Demo_Video.mp4
 
@@ -65,8 +65,8 @@ SEGMENTS: list[tuple[str, str]] = [
     (
         "b2",
         "CodeZero orchestrates every sector at once. On NH-48, deterministic rules "
-        "bypass Sriperumbudur Primary Health Centre and route directly to Saveetha "
-        "Apex Trauma Centre—avoiding a fatal secondary transfer.",
+        "bypass Sriperumbudur Primary Health Centre and route to Saveetha "
+        "Apex Trauma Centre, listed with C.T. and I.C.U. beds in our demo data.",
     ),
     (
         "b3",
@@ -79,17 +79,17 @@ SEGMENTS: list[tuple[str, str]] = [
         "b4",
         "CodeZero also links the roadside to the trauma bay. Bystanders receive a timestamped "
         "Good Samaritan intake receipt citing Section 134A of the Motor Vehicles Act, "
-        "plus bilingual safety guidance. Simultaneously, the receiving E.R. locks "
-        "the trauma bay, C.T. gantry, and O-negative blood before arrival.",
+        "plus bilingual safety guidance. Simultaneously, the receiving E.R. sees "
+        "the vitals and a preparation checklist, and acknowledges the trauma bay.",
     ),
     (
         "b5",
-        "Forty minutes saved in Golden-Hour dispatch—ready for an NH-48 pilot. Thank you.",
+        "One crash report, four responders, and a reason for every decision. All results so far are synthetic. Thank you.",
     ),
 ]
 
 CAPTIONS = {
-    "b2": "Deterministic CoERS TPL Routing → Bypasses PHC (No CT/ICU) Directly to Saveetha Apex Trauma",
+    "b2": "Rule-Based Routing (Preset Demo Data) → Bypasses PHC (No CT/ICU) for Saveetha Apex Trauma",
     "b3": "300–3400 Hz Speech-Clarity Gate (<35%) → Switches to 1-Tap Visual Emergency Icons & Kinematic Fallback",
     "b4": "Bystander Smartphone (Good Samaritan Intake Receipt) ↔ Hospital ER Trauma Bay Lock",
 }
@@ -505,7 +505,7 @@ async def capture_live_ui_shots(page) -> dict[str, Path]:
     await page.evaluate("t => window.__czDemo.caption(t)", CAPTIONS["b2"])
     await snap("b2_1")
 
-    await page.evaluate("() => window.__czDemo.focusText('main > div', 'Secondary Transfer Avoided')")
+    await page.evaluate("() => window.__czDemo.focusText('main li', 'CT available per hospital data')")
     await asyncio.sleep(0.25)
     await snap("b2_2")
 
@@ -545,7 +545,7 @@ async def capture_live_ui_shots(page) -> dict[str, Path]:
     await snap("b4_1")
 
     await page.get_by_role("button", name="Acknowledge & Lock Trauma Bay").click()
-    await page.get_by_text("ER BAY LOCKED").first.wait_for(state="visible", timeout=5000)
+    await page.get_by_text("Bay locked").first.wait_for(state="visible", timeout=5000)
     await asyncio.sleep(0.4)
     await snap("b4_2")
 

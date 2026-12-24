@@ -520,7 +520,7 @@ def build_shot1_vehicles() -> None:
 
 
 # =============================================================================
-# Shot 2 Hero Asset: Expressive Pixar-Style Cartoon Bystander + 94.5 dB Waves
+# Shot 2 Hero Asset: Expressive Pixar-Style Cartoon Bystander + Noise Waves
 # =============================================================================
 def build_cartoon_bystander() -> None:
     root = bpy.data.objects.new("CartoonBystander", None)
@@ -659,7 +659,7 @@ def build_cartoon_bystander() -> None:
     set_bezier_interpolation(head_pivot)
     set_bezier_interpolation(arm_pivot)
 
-    # Expanding Emissive Cyan & Rose 94.5 dB Acoustic Wave Toruses (Frames 151–270)
+    # Expanding Emissive Cyan & Rose Noise Acoustic Wave Toruses (Frames 151–270)
     wave_mats = [
         make_pbr_mat(f"WaveMat_{i}", (0.96, 0.25, 0.38, 1.0) if i % 2 == 0 else (0.22, 0.76, 0.98, 1.0),
                      roughness=0.1,

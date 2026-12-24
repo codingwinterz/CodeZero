@@ -197,7 +197,7 @@ def build_docx() -> None:
 
     bp3 = bcell.add_paragraph()
     bp3.paragraph_format.space_after = Pt(0)
-    br3 = bp3.add_run("Submitted by: Avaneesh Subramaniam · 3rd Year B.Tech AI & Data Science, Chennai Institute of Technology (CIT)")
+    br3 = bp3.add_run("Submitted by: Avaneesh Subramaniam · 3rd Year B.E Computer Science & Engineering, Chennai Institute of Technology (CIT)")
     br3.font.name = "Calibri"
     br3.font.size = Pt(9.5)
     br3.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
@@ -205,8 +205,8 @@ def build_docx() -> None:
     # Glossary (no unexplained acronyms)
     _add_body(
         doc,
-        "CoERS = Centre of Excellence for Road Safety, IIT Madras; TPL = Trauma Care Preparedness Level; "
-        "VEERA = heavy-vehicle hydraulic extrication / rescue unit; eDAR / iRAD = electronic Detailed Accident Report / "
+        "CoERS = Centre of Excellence for Road Safety, IIT Madras; TPL = Trauma Care Preparedness Level (our tiers, modelled on CoERS preparedness scoring); "
+        "VEERA = heavy rescue unit (we request VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule)); eDAR / iRAD = electronic Detailed Accident Report / "
         "MoRTH integrated road accident database; ISS = Injury Severity Score; GCS = Glasgow Coma Scale; "
         "MVA 134A = Section 134A, Motor Vehicles Act 1988 (Good Samaritan protection); "
         "OSM / OSRM = OpenStreetMap / Open Source Routing Machine; PHC = Primary Health Centre.",
@@ -218,7 +218,7 @@ def build_docx() -> None:
     _add_body(
         doc,
         "Theme 03: Emergency Care That Saves Crash Victims (IIT Madras Road Safety Innovation Challenge & Hackathon 2027). "
-        "CodeZero targets the critical post-crash Golden Hour (first 60 minutes) by eliminating legal hesitation, "
+        "CodeZero targets the critical post-crash Golden Hour (first 60 minutes) by reducing legal hesitation, "
         "preventable secondary hospital transfers, cold ER arrivals, and manual police crash documentation.",
     )
 
@@ -268,7 +268,7 @@ def build_docx() -> None:
             ],
             [
                 "Institutional Responders",
-                "108 EMS ambulance paramedics, NHAI hydraulic extrication units (VEERA), Trauma Care Preparedness Level "
+                "108 EMS ambulance paramedics, heavy rescue units (VEERA-type), Trauma Care Preparedness Level "
                 "(TPL-1/TPL-2) ER teams, and State Traffic Police / District Road Safety Committees (DRSC).",
             ],
             [
@@ -299,8 +299,8 @@ def build_docx() -> None:
         doc,
         "Q2 — 108 Ambulance, TPL Routing & Voice-to-Vitals (voice_triage.py + tpl_router.py): ",
         "Extracts structured clinical vitals (GCS, Age/Sex, BP, Bleeding, ISS Risk Tier) from hands-free speech dictation "
-        "and scores corridor hospitals by ETA + CoERS TPL capabilities—explicitly rejecting clinics without CT or open "
-        "ICU beds on CRITICAL trauma. Automatically flags VEERA hydraulic extrication for Heavy-Truck-Collision or >=8.0G impacts.",
+        "and scores corridor hospitals by drive time and trauma tier, explicitly rejecting clinics without CT or open "
+        "ICU beds on CRITICAL trauma. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
     )
     _add_bullet(
         doc,
@@ -311,16 +311,16 @@ def build_docx() -> None:
     _add_bullet(
         doc,
         "Q4 — Traffic Police & CoERS Sanjaya / eDAR (edar_compiler.py): ",
-        "Auto-populates all 18 core iRAD/eDAR fields with GPS pin, highway geometry context, impact telemetry, Good "
-        "Samaritan receipt reference, and Sanjaya blackspot tagging—ready for an officer to approve. Saved locally; CCTNS/iRAD submission is planned.",
+        "Drafts 18 iRAD/eDAR-style fields with GPS pin, highway geometry context, impact telemetry, Good "
+        "Samaritan receipt reference, and a preset blackspot ID in the demo corridors, ready for an officer to approve. Saved locally; CCTNS/iRAD submission is planned.",
     )
 
     # 5. Novelty
     _add_heading_1(doc, "5. Novelty")
     _add_bullet(
         doc,
-        "CoERS TPL-Weighted Routing Over Naive Shortest-ETA: ",
-        "Replaces blind distance-based dispatch with capability-gated Trauma Priority Level (TPL-1/TPL-2/PHC) scoring and "
+        "Tier-Weighted Routing Over Shortest-ETA: ",
+        "Replaces blind distance-based dispatch with capability-gated TPL scoring (our tiers, modelled on CoERS preparedness scoring) and "
         "explicit secondary-transfer rejection reasons.",
     )
     _add_bullet(
@@ -356,8 +356,8 @@ def build_docx() -> None:
             ],
             [
                 "Compress Door-to-CT Time",
-                "Cold ER arrivals delay CT & blood prep by 15–25 min",
-                "Pre-locked 4-item ER checklist dispatched parallel to ambulance transit",
+                "Cold ER arrivals delay CT and blood prep",
+                "4-item ER checklist sent while the ambulance is on its way",
             ],
             [
                 "Protect Bystanders (Sec 134A)",
@@ -384,7 +384,7 @@ def build_docx() -> None:
     )
     _add_bullet(doc, "Rule-Conformance: ", f"{CONF_TEXT}; {_TRIAGE['under_triage_rate_pct']}% under-triage on phrases the rules know. {BASELINE_TEXT} The test cannot show the router is better than the last two.")
     _add_bullet(doc, "Deterministic Rule Evaluation Time: ", f"{_LAT['mean_ms']:.2f} ms mean ({_LAT['p95_ms']:.2f} ms p95, {_LAT['max_ms']:.2f} ms max) across all 4 engines in-process.")
-    _add_bullet(doc, "VEERA Extrication Trigger: ", f"{_EXT['sensitivity_pct']}% sensitivity, {_EXT['specificity_pct']}% specificity. Circular: label and rule are both heavy truck.")
+    _add_bullet(doc, "Heavy Rescue Trigger: ", f"{_EXT['sensitivity_pct']}% sensitivity, {_EXT['specificity_pct']}% specificity. Circular: label and rule are both heavy truck.")
     _add_bullet(doc, "Speech-Band Clarity Fallback (< 35%): ", f"{_CLARITY['cohort_d_fallback_rate_pct']}% fallback activation in Cohort D (low 300–3400 Hz speech clarity) with {_CLARITY['cohorts_abc_false_fallback_rate_pct']}% false fallbacks in Cohorts A–C, prompting 1-Tap Visual Emergency Icons.")
     _add_bullet(
         doc,
@@ -400,8 +400,8 @@ def build_docx() -> None:
         doc,
         "CodeZero requires zero proprietary roadside hardware—running entirely on existing citizen/paramedic smartphones, "
         "browser Web Speech APIs, and lightweight cloud/state-datacenter FastAPI nodes. A 2-corridor DRSC & 108 EMS pilot on "
-        "NH-48 (Chennai) and NH-16 (Odisha) is deployable at ~₹20,000/month in cloud compute and SMS gateway costs, plugging "
-        "directly into CoERS TPL registries, Institutional Trauma Registries, and MoRTH iRAD/eDAR APIs.",
+        "NH-48 (Chennai) and NH-16 (Odisha) is estimated at ~₹20,000/month in cloud compute and SMS gateway costs. Links to "
+        "CoERS, trauma registries and MoRTH iRAD/eDAR are planned, not built.",
     )
 
     doc.save(DOCX_PATH)
@@ -629,7 +629,7 @@ def build_pptx() -> None:
     # 4-pillar strip on title slide
     pillars = [
         ("Q1 · PUBLIC SHIELD", "Good Samaritan Receipt", C_EMERALD),
-        ("Q2 · 108 & VEERA", "TPL Routing + Voice", C_AMBER),
+        ("Q2 · 108 & RESCUE", "TPL Routing + Voice", C_AMBER),
         ("Q3 · HOSPITAL ER", "Warm-Arrival Board", C_ROSE),
         ("Q4 · TRAFFIC POLICE", "18-Field eDAR Draft", C_CYAN),
     ]
@@ -640,7 +640,7 @@ def build_pptx() -> None:
     atf = tb_auth.text_frame
     ap = atf.paragraphs[0]
     ar = ap.add_run()
-    ar.text = "Avaneesh Subramaniam  ·  3rd Year B.Tech AI & Data Science, Chennai Institute of Technology (CIT)  ·  Card 04 Pitch Deck"
+    ar.text = "Avaneesh Subramaniam  ·  3rd Year B.E Computer Science & Engineering, Chennai Institute of Technology (CIT)  ·  Card 04 Pitch Deck"
     ar.font.name = "Calibri"
     ar.font.size = PptPt(13)
     ar.font.color.rgb = TXT_MUTED
@@ -651,18 +651,18 @@ def build_pptx() -> None:
     s2 = _new_slide(prs, 2, "1. Novelty", "Four Engineering Breakthroughs Built for Indian Highways", C_CYAN)
     _add_card(
         s2, 0.6, 1.55, 5.95, 2.5,
-        "CoERS TPL-Weighted Trauma Routing",
+        "Tier-Weighted Trauma Routing",
         [
-            "Replaces blind shortest-distance dispatch with Trauma Care Preparedness Level (TPL-1/TPL-2/PHC) + ETA scoring.",
+            "Replaces blind shortest-distance dispatch with TPL level (our tiers, modelled on CoERS preparedness scoring) and drive time.",
             "Explicitly rejects no-CT / 0-ICU clinics on CRITICAL trauma with transparent secondary-transfer risk rationale.",
         ],
-        C_EMERALD, "ANTI-SECONDARY-TRANSFER",
+        C_EMERALD, "CAPABILITY FIRST",
     )
     _add_card(
         s2, 6.78, 1.55, 5.95, 2.5,
         "Good Samaritan Intake Receipt (MVA Sec 134A)",
         [
-            "Issues a timestamped SHA-256 receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
+            "Issues a timestamped, SHA-256-hashed receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
             "A record of voluntary assistance, not a legal instrument. No name or phone number is stored.",
         ],
         C_CYAN, "INTAKE RECEIPT",
@@ -683,7 +683,7 @@ def build_pptx() -> None:
             "Single crash payload broadcasts simultaneously to Citizen, 108 Paramedic, Hospital ER, and Traffic Police.",
             f"Gives the ER advance notice and drafts an 18-field report (est. ~{MANUAL_MIN} min manual entry, assumption).",
         ],
-        C_AMBER, "ZERO-LATENCY ORCHESTRATION",
+        C_AMBER, "SHARED STATE",
     )
 
     # ------------------------------------------------------------------ #
@@ -695,16 +695,16 @@ def build_pptx() -> None:
         "Q1 · Public & Bystander Shield",
         [
             "Captures crash telemetry (GPS, G-force, rollover) with Dual-Mode Voice + 1-Tap Visual Emergency Icons (Tamil, Odia, Hindi, English).",
-            "Issues a SHA-256 Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
+            "Issues a SHA-256-hashed Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
         ],
         C_EMERALD, "CITIZEN INTAKE",
     )
     _add_card(
         s3, 6.78, 1.55, 5.95, 2.5,
-        "Q2 · 108 Ambulance & VEERA Extrication",
+        "Q2 · 108 Ambulance & Heavy Rescue",
         [
             "Dual-Mode Voice + 1-Tap Visual Emergency Icons with 300–3400 Hz speech-band clarity fallback.",
-            "Scores corridor hospitals and triggers VEERA hydraulic extrication for Heavy-Truck-Collision or >= 8.0G crashes.",
+            "Scores corridor hospitals. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
         ],
         C_AMBER, "EMS & RESCUE",
     )
@@ -721,7 +721,7 @@ def build_pptx() -> None:
         s3, 6.78, 4.25, 5.95, 2.5,
         "Q4 · Traffic Police & CoERS Sanjaya / eDAR",
         [
-            "Auto-compiles all 18 iRAD/eDAR fields with GPS pin, highway geometry, impact G-force, and Sanjaya blackspot flag.",
+            "Drafts 18 iRAD/eDAR-style fields with GPS pin, highway geometry, impact G-force, and a preset blackspot flag in the demo corridors.",
             f"Saved locally; CCTNS/iRAD submission is planned. Est. ~{MANUAL_MIN} min manual entry (assumption).",
         ],
         C_CYAN, "eDAR DRAFT",
@@ -733,15 +733,15 @@ def build_pptx() -> None:
     s4 = _new_slide(prs, 4, "3. Current Stage", "Working Full-Stack PoC + 100-Scenario Synthetic Stress-Test", C_AMBER)
     _add_kpi_tile(s4, 0.6, 1.55, 2.85, 1.4, f"{_CONF['rate_pct']}%", f"RULE-CONFORMANCE (partly circular)\n({_CONF['conforming']}/{_CONF['critical_incidents']} simulated critical cases)", C_EMERALD)
     _add_kpi_tile(s4, 3.68, 1.55, 2.85, 1.4, f"{_LAT['mean_ms']:.2f} ms", f"In-Process Rule Evaluation\n({_LAT['p95_ms']:.2f} ms p95, deterministic)", C_CYAN)
-    _add_kpi_tile(s4, 6.76, 1.55, 2.85, 1.4, f"{_EXT['accuracy_pct']}%", "VEERA Rule Conformance\n(circular: label = rule)", C_AMBER)
+    _add_kpi_tile(s4, 6.76, 1.55, 2.85, 1.4, f"{_EXT['accuracy_pct']}%", "Rescue Rule Check\n(circular: label = rule)", C_AMBER)
     _add_kpi_tile(s4, 9.84, 1.55, 2.89, 1.4, f"{_CLARITY['cohort_d_fallback_rate_pct']}%", "Simulated Clarity Fallback\n(<35% speech-band ratio)", C_ROSE)
 
     _add_card(
         s4, 0.6, 3.2, 5.95, 3.55,
         "Verified PoC Capabilities (run_eval.py, seed=2027)",
         [
-            "Full FastAPI + SQLite + Nationwide OSM Overpass/OSRM (optional Google Maps) + DisputeDesk Leaflet/Web Audio workbench.",
-            "100 simulated scenarios (4 cohorts x 25, synthetic inputs): 0.0% under-triage (0/75); 1800/1800 eDAR fields populated.",
+            "Full FastAPI + SQLite + Nationwide OSM Overpass/OSRM (optional Google Maps) + React/Leaflet/Web Audio workbench.",
+            f"100 simulated scenarios (synthetic inputs): {_TRIAGE['under_triaged_count']}/{_TRIAGE['ground_truth_critical_incidents']} under-triaged; {_S['edar']['fields_populated']}/{_S['edar']['fields_possible']} eDAR fields filled. {BASELINE_TEXT}",
             "Deterministic auditable rules govern safety-critical hospital routing & eDAR; STT AI operates at bilingual voice intake.",
         ],
         C_EMERALD, "MEASURED PROOF",
@@ -750,8 +750,8 @@ def build_pptx() -> None:
         s4, 6.78, 3.2, 5.95, 3.55,
         "Honest Failure Trade-Offs (CoERS Rule #02)",
         [
-            "Over-routing minor trauma: 25/25 Cohort A non-critical cases routed to TPL-1; needs capability cap for minor tiers.",
-            "Precautionary extrication: 7/75 non-truck >=8.0G crashes triggered hydraulic rescue (deliberate safety bias).",
+            f"Over-routing minor trauma: {_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} Cohort A non-critical cases routed to TPL-1; needs capability cap for minor tiers.",
+            "Missed entrapment: a trapped car occupant is missed if nobody reports it, because rescue never fires on G-force alone.",
             "Static 6-hospital JSON & regex transcript parser today; live CT/ICU heartbeats and ASR WER calibration are next.",
         ],
         C_ROSE, "KNOWN LIMITATIONS",
@@ -762,17 +762,17 @@ def build_pptx() -> None:
     # ------------------------------------------------------------------ #
     s5 = _new_slide(prs, 5, "4. Road Safety Impact", "Addressing India's 36.3 Deaths per 100 Crashes Crisis", C_ROSE)
     _add_kpi_tile(s5, 0.6, 1.55, 3.85, 1.45, "36.3 / 100", "India Highway Crash Fatality Rate\nTarget: Compress Golden-Hour Delays", C_ROSE)
-    _add_kpi_tile(s5, 4.74, 1.55, 3.85, 1.45, "0 Transfers", "Unsafe PHC Admissions Prevented\nDirect TPL-1 / TPL-2 Trauma Routing", C_EMERALD)
+    _add_kpi_tile(s5, 4.74, 1.55, 3.85, 1.45, "Fewer Transfers", "Goal, not yet measured\nRoute first to a hospital with CT and ICU", C_EMERALD)
     _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, f"~{MANUAL_MIN} min", "Est. Manual Entry / Report\n(Assumption, not measured)", C_CYAN)
 
     _add_card(
         s5, 0.6, 3.25, 12.13, 3.5,
-        "Measurable Golden-Hour KPIs Across the Emergency Chain",
+        "Golden-Hour KPIs to Measure in a Pilot",
         [
             "Pre-Hospital Triage: Turn voice notes into structured ISS/GCS alerts so the 108 handoff is not blind.",
             "Door-to-CT Compression: Ask the ER to hold the CT scanner, O-Negative Massive Transfusion Protocol, and Neurosurgery before ambulance arrival.",
             "Citizen Participation: Timestamped Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
-            "Data-Driven Blackspot Enforcement: Every crash automatically enriches Sanjaya blackspot corridors with impact G-force telemetry.",
+            "Data-Driven Blackspot Enforcement: Drafts carry a preset blackspot ID in the two demo corridors. A Sanjaya link is planned.",
         ],
         C_AMBER, "SYSTEM-WIDE IMPACT",
     )
@@ -788,7 +788,7 @@ def build_pptx() -> None:
             "Runs on existing citizen smartphones, 108 ambulance tablets, and hospital ER browsers—no roadside IoT retrofit required.",
             "Browser-native Web Speech API + deterministic Python engines run on a single lightweight cloud/state VM.",
             "Dual-Mode Voice + 1-Tap Visual Icons works on any standard smartphone browser with zero custom DSP hardware.",
-            "Open REST + WebSocket APIs allow plug-and-play integration into existing 108 CAD consoles.",
+            "Has REST and WebSocket APIs. Integration with 108 CAD consoles is planned.",
         ],
         C_EMERALD, "INFRASTRUCTURE-LIGHT",
     )
@@ -810,9 +810,9 @@ def build_pptx() -> None:
     s7 = _new_slide(prs, 7, "6. Scalability", "Built to Plug Into India's National Road Safety Stack", C_CYAN)
     _add_card(
         s7, 0.6, 1.55, 3.85, 5.2,
-        "CoERS TPL Registry",
+        "Hospital Capability Data",
         [
-            "Corridor routing directly consumes Trauma Care Preparedness Level (TPL-1 / TPL-2 / PHC) capability matrices.",
+            "Routing reads a table of hospital tiers and capabilities (our tiers, modelled on CoERS preparedness scoring). Today it is demo data.",
             "Adding a new state highway corridor requires only a JSON/API capability feed—zero engine rewrites.",
         ],
         C_EMERALD, "CAPABILITY LAYER",
@@ -822,7 +822,7 @@ def build_pptx() -> None:
         "Institutional Trauma Registry",
         [
             "Structured ParamedicVitals (GCS, BP, ISS tier, injuries) and Door-to-CT projections map cleanly to hospital trauma registries.",
-            "Enables longitudinal audit of secondary-transfer avoidance and Golden-Hour survival outcomes.",
+            "Could support a later audit of secondary transfers and outcomes.",
         ],
         C_AMBER, "CLINICAL LAYER",
     )
@@ -831,7 +831,7 @@ def build_pptx() -> None:
         "Sanjaya & iRAD / eDAR",
         [
             "18-field draft modelled on iRAD/eDAR. CCTNS/iRAD submission is planned, and the field mapping is not yet confirmed.",
-            "Native sanjaya_blackspot_flag feeds kinematic G-force & rollover telemetry back into national blackspot analytics.",
+            "A link to Sanjaya blackspot data is planned. Today the flag is a preset value in the two demo corridors.",
         ],
         C_CYAN, "ENFORCEMENT LAYER",
     )
@@ -844,9 +844,9 @@ def build_pptx() -> None:
         s8, 0.6, 1.55, 7.2, 5.2,
         "Avaneesh Subramaniam — Solo Developer",
         [
-            "3rd Year B.Tech in Artificial Intelligence & Data Science, Chennai Institute of Technology (CIT), Chennai.",
+            "3rd Year B.E Computer Science & Engineering, Chennai Institute of Technology (CIT), Chennai.",
             "Architected and built the complete FastAPI + WebSocket orchestration backend and 4 modular decision engines.",
-            "Designed Dual-Mode Highway Triage (Voice + 1-Tap Visual Icons), CoERS TPL secondary-transfer avoidance, and 18-field eDAR compiler.",
+            "Designed Dual-Mode Highway Triage (Voice + 1-Tap Visual Icons), tier-based hospital routing, and 18-field eDAR compiler.",
             "Built the 100-Scenario Synthetic Stress-Test (run_eval.py), honest failure-mode analysis, and 4-quadrant React console.",
         ],
         C_AMBER, "LEAD & SOLE BUILDER",
@@ -856,7 +856,7 @@ def build_pptx() -> None:
         "Delivered Artifacts",
         [
             "FastAPI + SQLite + OSM Overpass / Google Maps",
-            "DisputeDesk React + Esri Leaflet + Web Audio",
+            "React + Esri Leaflet + Web Audio",
             "100-Scenario Synthetic Stress-Test (eval_results.json)",
             "CoERS Rule #02 Analysis (FAILURE_MODES.md)",
             "One-Command Launchers (run.bat / run.sh)",

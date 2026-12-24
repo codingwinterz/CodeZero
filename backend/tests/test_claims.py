@@ -135,3 +135,22 @@ def test_missing_weather_is_not_counted_as_filled(make_request, make_vitals):
     request = make_request()
     edar = compile_edar_police_report(request, generate_good_samaritan_pass(request, "CZ-T"), make_vitals(), None, False)
     assert edar.road_surface_and_weather == "Not recorded" and edar.populated_field_count == 17
+
+
+# --- B6: docs and demo assets ---
+
+@pytest.mark.parametrize("pattern", [
+    r"DisputeDesk", r"B\.Tech", r"Data Science", r"88 ?dB", r"94\.5", r"decibel", r"8\.0 ?G", r"Trauma Priority",
+    r"CoERS TPL", r"min(ute)?s saved", r"QR\b", r"enriches Sanjaya", r"0 Transfers", r"transfer[- ]avoidance",
+    r"avoiding a fatal", r"zero-latency",
+])
+def test_docs_and_demo_assets_match_the_code(pattern):
+    assert _hits(pattern) == []
+
+
+def test_readme_uses_the_agreed_rescue_and_tier_wording():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule)" in text
+    assert "our tiers, modelled on CoERS preparedness scoring" in text
+    assert "B.E Computer Science & Engineering" in text
+    assert "synthetic, partly circular check, not clinical evidence" in text

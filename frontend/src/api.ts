@@ -18,7 +18,7 @@ export function resolveWsUrl(): string {
 
 export const SCENARIOS = [
   { key: "SCENARIO_1_NH48_TWO_WHEELER", label: "NH-48 Bypass", fullLabel: "1. NH-48 Bypass (TPL-1 Routing)", accent: "emerald" },
-  { key: "SCENARIO_2_NH16_TRUCK_ENTRAPMENT", label: "NH-16 VEERA", fullLabel: "2. NH-16 Truck Entrapment (VEERA)", accent: "amber" },
+  { key: "SCENARIO_2_NH16_TRUCK_ENTRAPMENT", label: "NH-16 Heavy Rescue", fullLabel: "2. NH-16 Truck Entrapment (Heavy Rescue)", accent: "amber" },
   { key: "SCENARIO_3_HIGH_NOISE_FAILURE_FALLBACK", label: "Low Clarity Fallback", fullLabel: "3. Low Speech Clarity (1-Tap Visual Fallback)", accent: "rose" },
 ] as const;
 

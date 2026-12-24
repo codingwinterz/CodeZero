@@ -132,7 +132,7 @@ app = FastAPI(
         "IIT Madras Road Safety Innovation Challenge & Hackathon 2027 "
         "(Theme 03: Emergency Care That Saves Crash Victims) — "
         "Good Samaritan Legal Shield, Multilingual Acoustic/Kinematic Triage, "
-        "CoERS TPL Trauma Routing, Live OSRM/Nominatim Geolocation, SQLite Persistence, "
+        "TPL-tier Trauma Routing, OSRM/Nominatim Geolocation, SQLite Persistence, "
         "and 18-Field iRAD/eDAR Police Auto-Compilation."
     ),
     version="2.0.0",
@@ -285,7 +285,7 @@ async def _execute_crash_pipeline(
 
     scene_leg = estimate_scene_leg(effective_request)
 
-    # 3. CoERS TPL Trauma Router + Extrication + 4-Item ER Pre-Arrival Checklist
+    # 3. TPL-tier router + Extrication + 4-Item ER Pre-Arrival Checklist
     routing = route_to_tpl_hospital(
         request=effective_request,
         vitals=vitals,

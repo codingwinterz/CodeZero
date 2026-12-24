@@ -78,7 +78,7 @@
       <span id="status-text">NH-48 NIGHT CORRIDOR · HAZARD ZONE</span>
     </div>
   </div>
-  <div id="caption">Golden-Hour Crisis: Bystander Fear, 94.5 dB Noise &amp; Clinics Lacking Trauma Care</div>
+  <div id="caption">Golden-Hour Crisis: Bystander Fear, Loud Traffic &amp; Clinics Lacking Trauma Care</div>
 
   <script>
     const canvas = document.getElementById("stage");
@@ -787,7 +787,7 @@
     bystanderRim.position.set(5.4, 2.8, 0.4);
     scene.add(bystanderRim);
 
-    // Translucent 94.5 dB Acoustic Wave Rings + Crisp 3D Floating Badge
+    // Translucent Acoustic Wave Rings + Crisp 3D Floating Badge
     const noiseRings = [];
     for (let i = 0; i < 4; i++) {
       const torus = new THREE.Mesh(
@@ -807,8 +807,8 @@
     }
 
     const noiseBadge = makeHudBadgeSprite(
-      "94.5 dB HIGHWAY NOISE",
-      "BYSTANDER HESITATION · >88 dB GATE",
+      "LOUD HIGHWAY NOISE",
+      "FALLBACK BELOW 35% SPEECH-BAND RATIO",
       "#F43F5E",
       "rgba(15, 23, 42, 0.92)",
       1.62,
@@ -1180,7 +1180,7 @@
       }
 
       // =======================================================================
-      // SHOT 2 (5.0s - 9.0s): M01 Orbit Around Rim-Lit Stylized Bystander + 94.5 dB Waves
+      // SHOT 2 (5.0s - 9.0s): M01 Orbit Around Rim-Lit Stylized Bystander + Waves
       // =======================================================================
       else if (t < 9.0) {
         const rawU = (t - 5.0) / 4.0;
@@ -1193,7 +1193,7 @@
         headPivot.rotation.z = Math.sin(rawU * Math.PI) * 0.14;
         rightShoulder.rotation.x = Math.sin(t * 3.5) * 0.08;
 
-        // Translucent 94.5 dB acoustic wave rings pulsing outward
+        // Translucent acoustic wave rings pulsing outward
         noiseRings.forEach((ring, idx) => {
           const phase = ((t * 0.72 + idx * 0.25) % 1.0);
           const sc = 0.8 + phase * 6.8;
@@ -1213,11 +1213,11 @@
         );
         camera.lookAt(6.15, 1.32, 1.75);
 
-        statusTextEl.textContent = "AMBIENT NOISE 94.5 dB · BYSTANDER LEGAL HESITATION";
+        statusTextEl.textContent = "LOW SPEECH CLARITY (< 35%) · BYSTANDER LEGAL HESITATION";
         statusPillEl.style.borderColor = "rgba(56, 189, 248, 0.65)";
         statusPillEl.style.color = "#BAE6FD";
         statusDotEl.style.background = "#38BDF8";
-        captionEl.textContent = "94.5 dB Highway Noise & Bystander Fear Delay Critical 108 Dispatch";
+        captionEl.textContent = "Loud Highway Noise & Bystander Fear Delay Critical 108 Dispatch";
       }
 
       // =======================================================================
