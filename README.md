@@ -238,7 +238,7 @@ Full engineering analysis is documented in [`docs/FAILURE_MODES.md`](docs/FAILUR
 
 - **Idea Submission PDF (Card 01):** `[Insert Google Drive Link — Public View Access]`
 - **Pitch Deck PDF (Card 04):** `[Insert Google Drive Link — Public View Access]`
-- **Demo Video MP4 (Card 03, 1:56, 1920x1080, 30 fps):** [watch](https://github.com/user-attachments/assets/ee572fc9-05c8-444e-90f9-3a2410253d91) or [download](docs/demo/codezero-demo.mp4?raw=true)
+- **Demo Video MP4 (Card 03, 1:56, 1920x1080, 30 fps):** [watch at the top of the README](https://github.com/codingwinterz/CodeZero#readme) or [download](docs/demo/codezero-demo.mp4?raw=true)
 - **Code Repository ZIP (Card 02):** `[Insert Google Drive Link — Public View Access]`
 
 ---
