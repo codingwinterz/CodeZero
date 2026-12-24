@@ -5,7 +5,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const { meta, summary: s } = JSON.parse(readFileSync(resolve(root, "backend/benchmarks/eval_results.json"), "utf8"));
+const results = JSON.parse(readFileSync(resolve(root, "backend/benchmarks/eval_results.json"), "utf8"));
+const { meta } = results;
+const { realistic_routing: real, ...s } = results.summary;
 
 const pct = (n) => `${n.toFixed(1)}%`;
 const lat = s.latency_end_to_end;
@@ -37,6 +39,88 @@ const table = [
   ...rows.map((r) => `| ${r.join(" | ")} |`),
 ].join("\n");
 
+// Second table: real hospital locations, with every case where the router differs from a baseline.
+const NAMES = {
+  router: "**Router**",
+  nearest: "Nearest",
+  second_in_file_order: "2nd in file order",
+  nearest_with_ct_and_icu: "Nearest with CT and ICU",
+  random_capable: "Random capable (exact average)",
+};
+const PATIENTS = Object.keys(real.by_patient);
+const min = (n) => `${n.toFixed(1)} min`;
+const pick = (p) => `${p.name}, ${p.tier}, ${min(p.drive_min)}, ${p.match ? "match" : "no match"}`;
+
+// Cases at one scene with the same two picks become one row.
+function differenceRows(baseline) {
+  const groups = new Map();
+  for (const c of results.realistic_routing_cases) {
+    const [r, b] = [c.picks.router, c.picks[baseline]];
+    if (r.hospital_id === b.hospital_id) continue;
+    const key = [c.scene_id, pick(r), pick(b)].join(" | ");
+    groups.set(key, [...(groups.get(key) ?? []), c.patient]);
+  }
+  return [...groups].map(([key, patients]) => {
+    const [scene, router, base] = key.split(" | ");
+    return `| ${scene} | ${patients.join(", ")} | ${router} | ${base} |`;
+  });
+}
+
+function differenceSummary(baseline) {
+  const d = real.router_differs_from[baseline];
+  const n = d.match_gained.length + d.match_lost.length + d.same_match_longer_drive.length + d.same_match_not_longer.length;
+  if (n === 0) return `- **vs ${NAMES[baseline]}:** the router tied, picking the same hospital in every case.`;
+  return `- **vs ${NAMES[baseline]}:** differs in ${n} of ${real.cases} cases. It gains a match in ${d.match_gained.length} and loses one in ${d.match_lost.length}. In ${d.same_match_longer_drive.length} it drives longer for the same match result (${min(d.mean_extra_min_when_longer_for_same_match)} more on average), and in ${d.same_match_not_longer.length} it gets the same result with no longer drive.`;
+}
+
+const cover = real.case_coverage;
+const tpl1 = real.farther_tpl1;
+const realistic = (full) => [
+  "",
+  `#### Realistic set: ${real.hospitals} real hospitals, ${real.scenes} highway points, ${PATIENTS.length} patient types (${real.cases} cases)`,
+  "",
+  `Locations are real. Capabilities are **${real.capability_status}**: we assigned them, and no hospital supplied or checked them. "Capability match" means the first hospital is listed with CT and an open ICU bed, plus neurosurgery or a blood bank when that patient needs it. Drive times assume no traffic. This is not clinical evidence.`,
+  "",
+  "| Strategy | Capability match | Mean drive |",
+  "|---|---|---|",
+  ...Object.entries(real.strategies).map(([k, r]) => `| ${NAMES[k]} | ${r.matched}/${real.cases} (${pct(r.match_rate_pct)}) | ${min(r.mean_drive_min)} |`),
+  "",
+  "Read this with care:",
+  "",
+  "- **Part of the match rate is built in.** We listed every TPL-1 with all services, and the router favours TPL-1.",
+  `- **The patient's needs did not change the choice in ${real.scenes_with_one_router_pick_for_all_patients} of ${real.scenes} scenes.** There, all ${PATIENTS.length} patient types went to the same hospital, so the ${real.cases} cases are closer to ${real.scenes} independent decisions.`,
+  `- **Case types covered:** the nearest capable hospital lacks a needed service in ${cover.nearest_capable_lacks_a_needed_service} cases, the nearest hospital is itself capable in ${cover.nearest_hospital_is_capable}, and a TPL-2 is the nearest capable hospital in ${cover.nearest_capable_is_tpl2_with_a_farther_tpl1}. In those last cases the router chose a farther TPL-1 ${tpl1.chosen} times (late penalty up to ${tpl1.largest_penalty_when_chosen} points) and did not ${tpl1.not_chosen} times (penalty ${tpl1.smallest_penalty_when_not_chosen} points or more).`,
+  `- **Stabilise first:** in ${real.router_stabilise_first} cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.`,
+  "",
+  "Where the router differs:",
+  "",
+  ...Object.keys(real.router_differs_from).map(differenceSummary),
+  "",
+  "Every case where the router and **nearest with CT and ICU** differ. \"No match\" reflects the capabilities we made up, not the real hospital:",
+  "",
+  "| Scene | Patients | Router | Nearest with CT and ICU |",
+  "|---|---|---|---|",
+  ...differenceRows("nearest_with_ct_and_icu"),
+  ...(full
+    ? [
+        "",
+        "Capability match by patient type:",
+        "",
+        `| Strategy | ${PATIENTS.join(" | ")} |`,
+        `|---|${PATIENTS.map(() => "---|").join("")}`,
+        ...Object.keys(real.strategies).map((k) => `| ${NAMES[k]} | ${PATIENTS.map((p) => pct(real.by_patient[p][k].match_rate_pct)).join(" | ")} |`),
+        ...["nearest", "second_in_file_order"].flatMap((b) => [
+          "",
+          `Every case where the router and **${NAMES[b].toLowerCase()}** differ:`,
+          "",
+          `| Scene | Patients | Router | ${NAMES[b]} |`,
+          "|---|---|---|---|",
+          ...differenceRows(b),
+        ]),
+      ]
+    : ["", "The other differences are listed in [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md)."]),
+].join("\n");
+
 const START = "<!-- metrics:start (generated by frontend/scripts/sync-metrics.mjs) -->";
 const END = "<!-- metrics:end -->";
 
@@ -44,7 +128,7 @@ function withTable(text, path) {
   const a = text.indexOf(START);
   const b = text.indexOf(END);
   if (a < 0 || b < a) throw new Error(`${path}: metrics markers not found`);
-  return `${text.slice(0, a)}${START}\n${table}\n${text.slice(b)}`;
+  return `${text.slice(0, a)}${START}\n${table}\n${realistic(path !== "README.md")}\n${text.slice(b)}`;
 }
 
 const ts = `// Generated by scripts/sync-metrics.mjs from backend/benchmarks/eval_results.json. Do not edit.

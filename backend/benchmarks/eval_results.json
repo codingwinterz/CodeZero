@@ -2,7 +2,7 @@
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T15:43:07+05:30",
+    "generated_at_ist": "2026-12-24T15:56:24+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -19,16 +19,16 @@
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 1.103,
-      "p50_ms": 1.067,
-      "p95_ms": 1.316,
-      "max_ms": 1.653
+      "mean_ms": 1.056,
+      "p50_ms": 1.042,
+      "p95_ms": 1.179,
+      "max_ms": 2.484
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.046,
-      "voice_triage": 0.374,
-      "tpl_router": 0.618,
-      "edar_compiler": 0.066
+      "legal_shield": 0.043,
+      "voice_triage": 0.368,
+      "tpl_router": 0.585,
+      "edar_compiler": 0.06
     },
     "rule_conformance": {
       "critical_incidents": 75,
@@ -122,10 +122,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.069,
-          "p50_ms": 1.039,
-          "p95_ms": 1.217,
-          "max_ms": 1.3
+          "mean_ms": 1.017,
+          "p50_ms": 1.008,
+          "p95_ms": 1.157,
+          "max_ms": 1.215
         }
       },
       "B": {
@@ -137,10 +137,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.104,
-          "p50_ms": 1.063,
-          "p95_ms": 1.274,
-          "max_ms": 1.357
+          "mean_ms": 1.123,
+          "p50_ms": 1.09,
+          "p95_ms": 1.321,
+          "max_ms": 1.521
         }
       },
       "C": {
@@ -152,10 +152,10 @@
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.131,
-          "p50_ms": 1.091,
-          "p95_ms": 1.28,
-          "max_ms": 1.315
+          "mean_ms": 1.065,
+          "p50_ms": 1.056,
+          "p95_ms": 1.119,
+          "max_ms": 1.183
         }
       },
       "D": {
@@ -167,10 +167,335 @@
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.11,
-          "p50_ms": 1.038,
-          "p95_ms": 1.526,
-          "max_ms": 1.653
+          "mean_ms": 1.018,
+          "p50_ms": 0.947,
+          "p95_ms": 1.167,
+          "max_ms": 2.484
+        }
+      }
+    },
+    "realistic_routing": {
+      "cases": 64,
+      "hospitals": 20,
+      "scenes": 16,
+      "capability_status": "illustrative, unverified",
+      "strategies": {
+        "router": {
+          "matched": 58,
+          "match_rate_pct": 90.6,
+          "mean_drive_min": 13.1
+        },
+        "nearest": {
+          "matched": 27,
+          "match_rate_pct": 42.2,
+          "mean_drive_min": 8.0
+        },
+        "second_in_file_order": {
+          "matched": 48,
+          "match_rate_pct": 75.0,
+          "mean_drive_min": 29.2
+        },
+        "nearest_with_ct_and_icu": {
+          "matched": 43,
+          "match_rate_pct": 67.2,
+          "mean_drive_min": 11.3
+        },
+        "random_capable": {
+          "matched": 47.8,
+          "match_rate_pct": 74.7,
+          "mean_drive_min": 23.8
+        }
+      },
+      "by_patient": {
+        "TBI": {
+          "router": {
+            "matched": 14,
+            "match_rate_pct": 87.5,
+            "mean_drive_min": 13.1
+          },
+          "nearest": {
+            "matched": 4,
+            "match_rate_pct": 25.0,
+            "mean_drive_min": 8.0
+          },
+          "second_in_file_order": {
+            "matched": 8,
+            "match_rate_pct": 50.0,
+            "mean_drive_min": 29.2
+          },
+          "nearest_with_ct_and_icu": {
+            "matched": 7,
+            "match_rate_pct": 43.8,
+            "mean_drive_min": 11.3
+          },
+          "random_capable": {
+            "matched": 9.3,
+            "match_rate_pct": 58.3,
+            "mean_drive_min": 23.8
+          }
+        },
+        "HEMORRHAGE": {
+          "router": {
+            "matched": 15,
+            "match_rate_pct": 93.8,
+            "mean_drive_min": 13.1
+          },
+          "nearest": {
+            "matched": 8,
+            "match_rate_pct": 50.0,
+            "mean_drive_min": 8.0
+          },
+          "second_in_file_order": {
+            "matched": 16,
+            "match_rate_pct": 100.0,
+            "mean_drive_min": 29.2
+          },
+          "nearest_with_ct_and_icu": {
+            "matched": 13,
+            "match_rate_pct": 81.2,
+            "mean_drive_min": 11.3
+          },
+          "random_capable": {
+            "matched": 13.1,
+            "match_rate_pct": 81.9,
+            "mean_drive_min": 23.8
+          }
+        },
+        "TBI+HEMORRHAGE": {
+          "router": {
+            "matched": 14,
+            "match_rate_pct": 87.5,
+            "mean_drive_min": 13.1
+          },
+          "nearest": {
+            "matched": 4,
+            "match_rate_pct": 25.0,
+            "mean_drive_min": 8.0
+          },
+          "second_in_file_order": {
+            "matched": 8,
+            "match_rate_pct": 50.0,
+            "mean_drive_min": 29.2
+          },
+          "nearest_with_ct_and_icu": {
+            "matched": 7,
+            "match_rate_pct": 43.8,
+            "mean_drive_min": 11.3
+          },
+          "random_capable": {
+            "matched": 9.3,
+            "match_rate_pct": 58.3,
+            "mean_drive_min": 23.8
+          }
+        },
+        "CHEST": {
+          "router": {
+            "matched": 15,
+            "match_rate_pct": 93.8,
+            "mean_drive_min": 13.1
+          },
+          "nearest": {
+            "matched": 11,
+            "match_rate_pct": 68.8,
+            "mean_drive_min": 8.0
+          },
+          "second_in_file_order": {
+            "matched": 16,
+            "match_rate_pct": 100.0,
+            "mean_drive_min": 29.2
+          },
+          "nearest_with_ct_and_icu": {
+            "matched": 16,
+            "match_rate_pct": 100.0,
+            "mean_drive_min": 11.3
+          },
+          "random_capable": {
+            "matched": 16.0,
+            "match_rate_pct": 100.0,
+            "mean_drive_min": 23.8
+          }
+        }
+      },
+      "case_coverage": {
+        "nearest_capable_lacks_a_needed_service": 21,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": 40,
+        "nearest_hospital_is_capable": 44
+      },
+      "farther_tpl1": {
+        "chosen": 32,
+        "not_chosen": 8,
+        "largest_penalty_when_chosen": 17.2,
+        "smallest_penalty_when_not_chosen": 33.8
+      },
+      "scenes_with_one_router_pick_for_all_patients": 16,
+      "router_stabilise_first": 4,
+      "router_differs_from": {
+        "nearest": {
+          "match_gained": [
+            "NH48-S1/TBI",
+            "NH48-S1/TBI+HEMORRHAGE",
+            "NH48-S2/TBI",
+            "NH48-S2/HEMORRHAGE",
+            "NH48-S2/TBI+HEMORRHAGE",
+            "NH48-S2/CHEST",
+            "NH48-S3/TBI",
+            "NH48-S3/HEMORRHAGE",
+            "NH48-S3/TBI+HEMORRHAGE",
+            "NH48-S3/CHEST",
+            "NH48-S4/TBI",
+            "NH48-S4/HEMORRHAGE",
+            "NH48-S4/TBI+HEMORRHAGE",
+            "NH48-S4/CHEST",
+            "NH48-S6/TBI",
+            "NH48-S6/TBI+HEMORRHAGE",
+            "NH48-S7/TBI",
+            "NH48-S7/HEMORRHAGE",
+            "NH48-S7/TBI+HEMORRHAGE",
+            "NH48-S8/TBI",
+            "NH48-S8/HEMORRHAGE",
+            "NH48-S8/TBI+HEMORRHAGE",
+            "NH16-S2/HEMORRHAGE",
+            "NH16-S2/CHEST",
+            "NH16-S3/TBI",
+            "NH16-S3/TBI+HEMORRHAGE",
+            "NH16-S4/TBI",
+            "NH16-S4/TBI+HEMORRHAGE",
+            "NH16-S7/TBI",
+            "NH16-S7/HEMORRHAGE",
+            "NH16-S7/TBI+HEMORRHAGE"
+          ],
+          "match_lost": [],
+          "same_match_longer_drive": [
+            "NH48-S1/HEMORRHAGE",
+            "NH48-S1/CHEST",
+            "NH48-S6/HEMORRHAGE",
+            "NH48-S6/CHEST",
+            "NH48-S7/CHEST",
+            "NH48-S8/CHEST",
+            "NH16-S2/TBI",
+            "NH16-S2/TBI+HEMORRHAGE",
+            "NH16-S3/HEMORRHAGE",
+            "NH16-S3/CHEST",
+            "NH16-S4/HEMORRHAGE",
+            "NH16-S4/CHEST",
+            "NH16-S5/TBI",
+            "NH16-S5/HEMORRHAGE",
+            "NH16-S5/TBI+HEMORRHAGE",
+            "NH16-S5/CHEST",
+            "NH16-S7/CHEST"
+          ],
+          "same_match_not_longer": [],
+          "mean_extra_min_when_longer_for_same_match": 6.8
+        },
+        "second_in_file_order": {
+          "match_gained": [
+            "NH48-S1/TBI",
+            "NH48-S1/TBI+HEMORRHAGE",
+            "NH48-S2/TBI",
+            "NH48-S2/TBI+HEMORRHAGE",
+            "NH48-S3/TBI",
+            "NH48-S3/TBI+HEMORRHAGE",
+            "NH48-S4/TBI",
+            "NH48-S4/TBI+HEMORRHAGE",
+            "NH48-S5/TBI",
+            "NH48-S5/TBI+HEMORRHAGE",
+            "NH48-S6/TBI",
+            "NH48-S6/TBI+HEMORRHAGE",
+            "NH48-S7/TBI",
+            "NH48-S7/TBI+HEMORRHAGE",
+            "NH48-S8/TBI",
+            "NH48-S8/TBI+HEMORRHAGE"
+          ],
+          "match_lost": [
+            "NH16-S1/TBI",
+            "NH16-S1/HEMORRHAGE",
+            "NH16-S1/TBI+HEMORRHAGE",
+            "NH16-S1/CHEST",
+            "NH16-S2/TBI",
+            "NH16-S2/TBI+HEMORRHAGE"
+          ],
+          "same_match_longer_drive": [
+            "NH48-S1/HEMORRHAGE",
+            "NH48-S1/CHEST"
+          ],
+          "same_match_not_longer": [
+            "NH48-S2/HEMORRHAGE",
+            "NH48-S2/CHEST",
+            "NH48-S3/HEMORRHAGE",
+            "NH48-S3/CHEST",
+            "NH48-S4/HEMORRHAGE",
+            "NH48-S4/CHEST",
+            "NH48-S5/HEMORRHAGE",
+            "NH48-S5/CHEST",
+            "NH48-S6/HEMORRHAGE",
+            "NH48-S6/CHEST",
+            "NH48-S7/HEMORRHAGE",
+            "NH48-S7/CHEST",
+            "NH48-S8/HEMORRHAGE",
+            "NH48-S8/CHEST",
+            "NH16-S2/HEMORRHAGE",
+            "NH16-S2/CHEST",
+            "NH16-S6/TBI",
+            "NH16-S6/HEMORRHAGE",
+            "NH16-S6/TBI+HEMORRHAGE",
+            "NH16-S6/CHEST",
+            "NH16-S7/TBI",
+            "NH16-S7/HEMORRHAGE",
+            "NH16-S7/TBI+HEMORRHAGE",
+            "NH16-S7/CHEST",
+            "NH16-S8/TBI",
+            "NH16-S8/HEMORRHAGE",
+            "NH16-S8/TBI+HEMORRHAGE",
+            "NH16-S8/CHEST"
+          ],
+          "mean_extra_min_when_longer_for_same_match": 8.9
+        },
+        "nearest_with_ct_and_icu": {
+          "match_gained": [
+            "NH48-S1/TBI",
+            "NH48-S1/TBI+HEMORRHAGE",
+            "NH48-S6/TBI",
+            "NH48-S6/TBI+HEMORRHAGE",
+            "NH48-S7/TBI",
+            "NH48-S7/HEMORRHAGE",
+            "NH48-S7/TBI+HEMORRHAGE",
+            "NH48-S8/TBI",
+            "NH48-S8/HEMORRHAGE",
+            "NH48-S8/TBI+HEMORRHAGE",
+            "NH16-S3/TBI",
+            "NH16-S3/TBI+HEMORRHAGE",
+            "NH16-S4/TBI",
+            "NH16-S4/TBI+HEMORRHAGE",
+            "NH16-S7/TBI",
+            "NH16-S7/HEMORRHAGE",
+            "NH16-S7/TBI+HEMORRHAGE"
+          ],
+          "match_lost": [
+            "NH16-S1/HEMORRHAGE",
+            "NH16-S1/CHEST"
+          ],
+          "same_match_longer_drive": [
+            "NH48-S1/HEMORRHAGE",
+            "NH48-S1/CHEST",
+            "NH48-S6/HEMORRHAGE",
+            "NH48-S6/CHEST",
+            "NH48-S7/CHEST",
+            "NH48-S8/CHEST",
+            "NH16-S3/HEMORRHAGE",
+            "NH16-S3/CHEST",
+            "NH16-S4/HEMORRHAGE",
+            "NH16-S4/CHEST",
+            "NH16-S5/TBI",
+            "NH16-S5/HEMORRHAGE",
+            "NH16-S5/TBI+HEMORRHAGE",
+            "NH16-S5/CHEST",
+            "NH16-S7/CHEST"
+          ],
+          "same_match_not_longer": [
+            "NH16-S1/TBI",
+            "NH16-S1/TBI+HEMORRHAGE"
+          ],
+          "mean_extra_min_when_longer_for_same_match": 7.1
         }
       }
     }
@@ -201,7 +526,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.3
+      "latency_ms": 1.215
     },
     {
       "scenario_id": "EVAL-A-01",
@@ -228,7 +553,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.186
+      "latency_ms": 1.178
     },
     {
       "scenario_id": "EVAL-A-02",
@@ -255,7 +580,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.067
+      "latency_ms": 1.074
     },
     {
       "scenario_id": "EVAL-A-03",
@@ -282,7 +607,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.039
+      "latency_ms": 1.024
     },
     {
       "scenario_id": "EVAL-A-04",
@@ -309,7 +634,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.982
+      "latency_ms": 1.011
     },
     {
       "scenario_id": "EVAL-A-05",
@@ -336,7 +661,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.22
+      "latency_ms": 1.018
     },
     {
       "scenario_id": "EVAL-A-06",
@@ -363,7 +688,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.203
+      "latency_ms": 1.042
     },
     {
       "scenario_id": "EVAL-A-07",
@@ -390,7 +715,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.145
+      "latency_ms": 1.012
     },
     {
       "scenario_id": "EVAL-A-08",
@@ -417,7 +742,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.021
+      "latency_ms": 0.998
     },
     {
       "scenario_id": "EVAL-A-09",
@@ -444,7 +769,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.016
+      "latency_ms": 1.041
     },
     {
       "scenario_id": "EVAL-A-10",
@@ -471,7 +796,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.039
+      "latency_ms": 1.046
     },
     {
       "scenario_id": "EVAL-A-11",
@@ -498,7 +823,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.145
+      "latency_ms": 1.013
     },
     {
       "scenario_id": "EVAL-A-12",
@@ -525,7 +850,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.067
+      "latency_ms": 0.97
     },
     {
       "scenario_id": "EVAL-A-13",
@@ -552,7 +877,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.957
+      "latency_ms": 0.96
     },
     {
       "scenario_id": "EVAL-A-14",
@@ -579,7 +904,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.017
+      "latency_ms": 0.957
     },
     {
       "scenario_id": "EVAL-A-15",
@@ -606,7 +931,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.976
+      "latency_ms": 1.008
     },
     {
       "scenario_id": "EVAL-A-16",
@@ -633,7 +958,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.009
+      "latency_ms": 0.969
     },
     {
       "scenario_id": "EVAL-A-17",
@@ -660,7 +985,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.115
+      "latency_ms": 1.03
     },
     {
       "scenario_id": "EVAL-A-18",
@@ -687,7 +1012,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.017
+      "latency_ms": 1.007
     },
     {
       "scenario_id": "EVAL-A-19",
@@ -714,7 +1039,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.0
+      "latency_ms": 1.003
     },
     {
       "scenario_id": "EVAL-A-20",
@@ -741,7 +1066,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.006
+      "latency_ms": 0.978
     },
     {
       "scenario_id": "EVAL-A-21",
@@ -768,7 +1093,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.981
+      "latency_ms": 0.983
     },
     {
       "scenario_id": "EVAL-A-22",
@@ -795,7 +1120,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.083
+      "latency_ms": 0.953
     },
     {
       "scenario_id": "EVAL-A-23",
@@ -822,7 +1147,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.029
+      "latency_ms": 0.965
     },
     {
       "scenario_id": "EVAL-A-24",
@@ -849,7 +1174,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.099
+      "latency_ms": 0.979
     },
     {
       "scenario_id": "EVAL-B-00",
@@ -876,7 +1201,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.063
+      "latency_ms": 1.12
     },
     {
       "scenario_id": "EVAL-B-01",
@@ -903,7 +1228,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.052
+      "latency_ms": 1.042
     },
     {
       "scenario_id": "EVAL-B-02",
@@ -930,7 +1255,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.086
+      "latency_ms": 1.06
     },
     {
       "scenario_id": "EVAL-B-03",
@@ -957,7 +1282,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.291
+      "latency_ms": 1.099
     },
     {
       "scenario_id": "EVAL-B-04",
@@ -984,7 +1309,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.205
+      "latency_ms": 1.082
     },
     {
       "scenario_id": "EVAL-B-05",
@@ -1011,7 +1336,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.118
+      "latency_ms": 1.179
     },
     {
       "scenario_id": "EVAL-B-06",
@@ -1038,7 +1363,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.051
+      "latency_ms": 1.124
     },
     {
       "scenario_id": "EVAL-B-07",
@@ -1065,7 +1390,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.069
+      "latency_ms": 1.086
     },
     {
       "scenario_id": "EVAL-B-08",
@@ -1092,7 +1417,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.357
+      "latency_ms": 1.041
     },
     {
       "scenario_id": "EVAL-B-09",
@@ -1119,7 +1444,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.041
+      "latency_ms": 1.029
     },
     {
       "scenario_id": "EVAL-B-10",
@@ -1146,7 +1471,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.048
+      "latency_ms": 1.143
     },
     {
       "scenario_id": "EVAL-B-11",
@@ -1173,7 +1498,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.032
+      "latency_ms": 1.066
     },
     {
       "scenario_id": "EVAL-B-12",
@@ -1200,7 +1525,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.057
+      "latency_ms": 1.084
     },
     {
       "scenario_id": "EVAL-B-13",
@@ -1227,7 +1552,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.198
+      "latency_ms": 1.09
     },
     {
       "scenario_id": "EVAL-B-14",
@@ -1254,7 +1579,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.14
+      "latency_ms": 1.121
     },
     {
       "scenario_id": "EVAL-B-15",
@@ -1281,7 +1606,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.085
+      "latency_ms": 1.048
     },
     {
       "scenario_id": "EVAL-B-16",
@@ -1308,7 +1633,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.039
+      "latency_ms": 1.092
     },
     {
       "scenario_id": "EVAL-B-17",
@@ -1335,7 +1660,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.027
+      "latency_ms": 1.032
     },
     {
       "scenario_id": "EVAL-B-18",
@@ -1362,7 +1687,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.153
+      "latency_ms": 1.085
     },
     {
       "scenario_id": "EVAL-B-19",
@@ -1389,7 +1714,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.097
+      "latency_ms": 1.521
     },
     {
       "scenario_id": "EVAL-B-20",
@@ -1416,7 +1741,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.054
+      "latency_ms": 1.356
     },
     {
       "scenario_id": "EVAL-B-21",
@@ -1443,7 +1768,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.041
+      "latency_ms": 1.167
     },
     {
       "scenario_id": "EVAL-B-22",
@@ -1470,7 +1795,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.062
+      "latency_ms": 1.166
     },
     {
       "scenario_id": "EVAL-B-23",
@@ -1497,7 +1822,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.043
+      "latency_ms": 1.09
     },
     {
       "scenario_id": "EVAL-B-24",
@@ -1524,7 +1849,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.199
+      "latency_ms": 1.152
     },
     {
       "scenario_id": "EVAL-C-00",
@@ -1551,7 +1876,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.055
+      "latency_ms": 1.09
     },
     {
       "scenario_id": "EVAL-C-01",
@@ -1578,7 +1903,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.072
+      "latency_ms": 1.056
     },
     {
       "scenario_id": "EVAL-C-02",
@@ -1605,7 +1930,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.02
+      "latency_ms": 1.062
     },
     {
       "scenario_id": "EVAL-C-03",
@@ -1632,7 +1957,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.251
+      "latency_ms": 1.043
     },
     {
       "scenario_id": "EVAL-C-04",
@@ -1659,7 +1984,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.278
+      "latency_ms": 1.051
     },
     {
       "scenario_id": "EVAL-C-05",
@@ -1686,7 +2011,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.05
+      "latency_ms": 1.03
     },
     {
       "scenario_id": "EVAL-C-06",
@@ -1713,7 +2038,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.055
+      "latency_ms": 1.029
     },
     {
       "scenario_id": "EVAL-C-07",
@@ -1740,7 +2065,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.085
+      "latency_ms": 1.125
     },
     {
       "scenario_id": "EVAL-C-08",
@@ -1767,7 +2092,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.196
+      "latency_ms": 1.086
     },
     {
       "scenario_id": "EVAL-C-09",
@@ -1794,7 +2119,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.28
+      "latency_ms": 1.05
     },
     {
       "scenario_id": "EVAL-C-10",
@@ -1821,7 +2146,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.065
+      "latency_ms": 1.038
     },
     {
       "scenario_id": "EVAL-C-11",
@@ -1848,7 +2173,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.065
+      "latency_ms": 1.053
     },
     {
       "scenario_id": "EVAL-C-12",
@@ -1875,7 +2200,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.067
+      "latency_ms": 1.038
     },
     {
       "scenario_id": "EVAL-C-13",
@@ -1902,7 +2227,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.143
+      "latency_ms": 1.072
     },
     {
       "scenario_id": "EVAL-C-14",
@@ -1929,7 +2254,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.156
+      "latency_ms": 1.052
     },
     {
       "scenario_id": "EVAL-C-15",
@@ -1956,7 +2281,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.315
+      "latency_ms": 1.081
     },
     {
       "scenario_id": "EVAL-C-16",
@@ -1983,7 +2308,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.186
+      "latency_ms": 1.022
     },
     {
       "scenario_id": "EVAL-C-17",
@@ -2010,7 +2335,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.094
+      "latency_ms": 1.183
     },
     {
       "scenario_id": "EVAL-C-18",
@@ -2037,7 +2362,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.081
+      "latency_ms": 1.077
     },
     {
       "scenario_id": "EVAL-C-19",
@@ -2064,7 +2389,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.272
+      "latency_ms": 1.061
     },
     {
       "scenario_id": "EVAL-C-20",
@@ -2091,7 +2416,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.091
+      "latency_ms": 1.087
     },
     {
       "scenario_id": "EVAL-C-21",
@@ -2118,7 +2443,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.136
+      "latency_ms": 1.038
     },
     {
       "scenario_id": "EVAL-C-22",
@@ -2145,7 +2470,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.052
+      "latency_ms": 1.044
     },
     {
       "scenario_id": "EVAL-C-23",
@@ -2172,7 +2497,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.065
+      "latency_ms": 1.071
     },
     {
       "scenario_id": "EVAL-C-24",
@@ -2199,7 +2524,7 @@
       "extrication_dispatched": true,
       "rule_expects_extrication": true,
       "edar_fields_populated": 18,
-      "latency_ms": 1.136
+      "latency_ms": 1.093
     },
     {
       "scenario_id": "EVAL-D-00",
@@ -2226,7 +2551,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.925
+      "latency_ms": 2.484
     },
     {
       "scenario_id": "EVAL-D-01",
@@ -2253,7 +2578,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.839
+      "latency_ms": 0.947
     },
     {
       "scenario_id": "EVAL-D-02",
@@ -2280,7 +2605,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.906
+      "latency_ms": 0.986
     },
     {
       "scenario_id": "EVAL-D-03",
@@ -2307,7 +2632,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.86
+      "latency_ms": 1.052
     },
     {
       "scenario_id": "EVAL-D-04",
@@ -2334,7 +2659,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.82
+      "latency_ms": 0.922
     },
     {
       "scenario_id": "EVAL-D-05",
@@ -2361,7 +2686,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.03
+      "latency_ms": 1.021
     },
     {
       "scenario_id": "EVAL-D-06",
@@ -2388,7 +2713,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.128
+      "latency_ms": 1.169
     },
     {
       "scenario_id": "EVAL-D-07",
@@ -2415,7 +2740,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.011
+      "latency_ms": 0.911
     },
     {
       "scenario_id": "EVAL-D-08",
@@ -2442,7 +2767,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.916
+      "latency_ms": 0.885
     },
     {
       "scenario_id": "EVAL-D-09",
@@ -2469,7 +2794,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.228
+      "latency_ms": 0.843
     },
     {
       "scenario_id": "EVAL-D-10",
@@ -2496,7 +2821,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.237
+      "latency_ms": 0.841
     },
     {
       "scenario_id": "EVAL-D-11",
@@ -2523,7 +2848,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.263
+      "latency_ms": 0.967
     },
     {
       "scenario_id": "EVAL-D-12",
@@ -2550,7 +2875,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.103
+      "latency_ms": 0.864
     },
     {
       "scenario_id": "EVAL-D-13",
@@ -2577,7 +2902,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.827
+      "latency_ms": 1.027
     },
     {
       "scenario_id": "EVAL-D-14",
@@ -2604,7 +2929,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.292
+      "latency_ms": 0.986
     },
     {
       "scenario_id": "EVAL-D-15",
@@ -2631,7 +2956,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.333
+      "latency_ms": 0.865
     },
     {
       "scenario_id": "EVAL-D-16",
@@ -2658,7 +2983,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.138
+      "latency_ms": 0.844
     },
     {
       "scenario_id": "EVAL-D-17",
@@ -2685,7 +3010,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.037
+      "latency_ms": 0.966
     },
     {
       "scenario_id": "EVAL-D-18",
@@ -2712,7 +3037,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.522
+      "latency_ms": 0.935
     },
     {
       "scenario_id": "EVAL-D-19",
@@ -2739,7 +3064,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.933
+      "latency_ms": 1.144
     },
     {
       "scenario_id": "EVAL-D-20",
@@ -2766,7 +3091,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.653
+      "latency_ms": 0.898
     },
     {
       "scenario_id": "EVAL-D-21",
@@ -2793,7 +3118,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.191
+      "latency_ms": 0.882
     },
     {
       "scenario_id": "EVAL-D-22",
@@ -2820,7 +3145,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.038
+      "latency_ms": 0.871
     },
     {
       "scenario_id": "EVAL-D-23",
@@ -2847,7 +3172,7 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 1.527
+      "latency_ms": 0.984
     },
     {
       "scenario_id": "EVAL-D-24",
@@ -2874,7 +3199,2953 @@
       "extrication_dispatched": false,
       "rule_expects_extrication": false,
       "edar_fields_populated": 18,
-      "latency_ms": 0.989
+      "latency_ms": 1.157
+    }
+  ],
+  "realistic_routing_cases": [
+    {
+      "case_id": "NH48-S1/TBI",
+      "scene_id": "NH48-S1",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 12.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 26.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 33.337500000000006
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S1/HEMORRHAGE",
+      "scene_id": "NH48-S1",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 12.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 26.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 33.337500000000006
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S1/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S1",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 12.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 26.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 33.337500000000006
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S1/CHEST",
+      "scene_id": "NH48-S1",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 12.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 26.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 17.1,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 33.337500000000006
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S2/TBI",
+      "scene_id": "NH48-S2",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 10.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 22.4,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 27.6
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S2/HEMORRHAGE",
+      "scene_id": "NH48-S2",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 10.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 22.4,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 27.6
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S2/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S2",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 10.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 22.4,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 27.6
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S2/CHEST",
+      "scene_id": "NH48-S2",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 10.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 22.4,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 18.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 27.6
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S3/TBI",
+      "scene_id": "NH48-S3",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 6.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 23.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 23.5
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S3/HEMORRHAGE",
+      "scene_id": "NH48-S3",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 6.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 23.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 23.5
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S3/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S3",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 6.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 23.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 23.5
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S3/CHEST",
+      "scene_id": "NH48-S3",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 6.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 23.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 13.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 23.5
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S4/TBI",
+      "scene_id": "NH48-S4",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 4.4,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 29.6,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 20.187500000000004
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S4/HEMORRHAGE",
+      "scene_id": "NH48-S4",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 4.4,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 29.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 20.187500000000004
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S4/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S4",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 4.4,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 29.6,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 20.187500000000004
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S4/CHEST",
+      "scene_id": "NH48-S4",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R10",
+          "name": "Sriperumbudur Government Hospital",
+          "tier": "PHC",
+          "drive_min": 4.4,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 29.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 8.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 20.187500000000004
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH48-S5/TBI",
+      "scene_id": "NH48-S5",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 32.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 16.2875
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S5/HEMORRHAGE",
+      "scene_id": "NH48-S5",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 32.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 16.2875
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S5/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S5",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 32.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 16.2875
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S5/CHEST",
+      "scene_id": "NH48-S5",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 32.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 4.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 16.2875
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S6/TBI",
+      "scene_id": "NH48-S6",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.1,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 39.2,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 13.7375
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S6/HEMORRHAGE",
+      "scene_id": "NH48-S6",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.1,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 39.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 13.7375
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S6/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S6",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.1,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 39.2,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 13.7375
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S6/CHEST",
+      "scene_id": "NH48-S6",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R07",
+          "name": "Saveetha Medical College Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.1,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 39.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R05",
+          "name": "Government Hospital, Poonamallee",
+          "tier": "TPL-2",
+          "drive_min": 4.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 13.7375
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S7/TBI",
+      "scene_id": "NH48-S7",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.7,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 45.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 13.175
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S7/HEMORRHAGE",
+      "scene_id": "NH48-S7",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.7,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 45.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 13.175
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S7/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S7",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.7,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 45.7,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 13.175
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S7/CHEST",
+      "scene_id": "NH48-S7",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 7.7,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 45.7,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 2.1,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 13.175
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S8/TBI",
+      "scene_id": "NH48-S8",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 11.5,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 52.0,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 18.662499999999998
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S8/HEMORRHAGE",
+      "scene_id": "NH48-S8",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 11.5,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 52.0,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.75,
+        "mean_drive_min": 18.662499999999998
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S8/TBI+HEMORRHAGE",
+      "scene_id": "NH48-S8",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 11.5,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 52.0,
+          "match": false
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.5,
+        "mean_drive_min": 18.662499999999998
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH48-S8/CHEST",
+      "scene_id": "NH48-S8",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH48-R03",
+          "name": "Sri Ramachandra Medical Centre and Hospital",
+          "tier": "TPL-1",
+          "drive_min": 11.5,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH48-R02",
+          "name": "Government Hospital, Kancheepuram",
+          "tier": "TPL-2",
+          "drive_min": 52.0,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH48-R04",
+          "name": "ACS Medical College and Hospital",
+          "tier": "TPL-2",
+          "drive_min": 9.3,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 18.662499999999998
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S1/TBI",
+      "scene_id": "NH16-S1",
+      "patient": "TBI",
+      "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "nearest_tpl1_late_penalty": 55.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 47.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 31.6,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 50.233333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S1/HEMORRHAGE",
+      "scene_id": "NH16-S1",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "nearest_tpl1_late_penalty": 55.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 47.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 31.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 50.233333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S1/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S1",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "nearest_tpl1_late_penalty": 55.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 47.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 31.6,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 50.233333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S1/CHEST",
+      "scene_id": "NH16-S1",
+      "patient": "CHEST",
+      "router_recommendation": "STABILISE_THEN_TRANSFER",
+      "nearest_tpl1_late_penalty": 55.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 2.3,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 47.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 31.6,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 50.233333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S2/TBI",
+      "scene_id": "NH16-S2",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 33.8,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 16.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 36.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 39.544444444444444
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S2/HEMORRHAGE",
+      "scene_id": "NH16-S2",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 33.8,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 16.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 36.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 39.544444444444444
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S2/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S2",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 33.8,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": false
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 16.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 36.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 39.544444444444444
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S2/CHEST",
+      "scene_id": "NH16-S2",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 33.8,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R05",
+          "name": "Community Health Centre, Tangi",
+          "tier": "PHC",
+          "drive_min": 16.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 36.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 20.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 39.544444444444444
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": false
+      }
+    },
+    {
+      "case_id": "NH16-S3/TBI",
+      "scene_id": "NH16-S3",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 17.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 31.211111111111116
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S3/HEMORRHAGE",
+      "scene_id": "NH16-S3",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 17.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 31.211111111111116
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S3/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S3",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 17.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 31.211111111111116
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S3/CHEST",
+      "scene_id": "NH16-S3",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 17.2,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 28.6,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 12.5,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 31.211111111111116
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S4/TBI",
+      "scene_id": "NH16-S4",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.4,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 22.866666666666667
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S4/HEMORRHAGE",
+      "scene_id": "NH16-S4",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.4,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 22.866666666666667
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S4/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S4",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.4,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 22.866666666666667
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S4/CHEST",
+      "scene_id": "NH16-S4",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.4,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.2,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R09",
+          "name": "Khordha District Government Hospital",
+          "tier": "TPL-2",
+          "drive_min": 5.0,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 22.866666666666667
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S5/TBI",
+      "scene_id": "NH16-S5",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 16.333333333333332
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S5/HEMORRHAGE",
+      "scene_id": "NH16-S5",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 16.333333333333332
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S5/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S5",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 16.333333333333332
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S5/CHEST",
+      "scene_id": "NH16-S5",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 11.9,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R04",
+          "name": "Manipal Hospital, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 9.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 16.333333333333332
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S6/TBI",
+      "scene_id": "NH16-S6",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 10.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 11.777777777777779
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S6/HEMORRHAGE",
+      "scene_id": "NH16-S6",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 10.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 11.777777777777779
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S6/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S6",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 10.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 11.777777777777779
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S6/CHEST",
+      "scene_id": "NH16-S6",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 10.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 5.8,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 11.777777777777779
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S7/TBI",
+      "scene_id": "NH16-S7",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 12.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 17.733333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S7/HEMORRHAGE",
+      "scene_id": "NH16-S7",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 12.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 17.733333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S7/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S7",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 12.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": false
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 17.733333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": true,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S7/CHEST",
+      "scene_id": "NH16-S7",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R07",
+          "name": "Apollo Hospitals, Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 12.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 20.5,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R08",
+          "name": "Hi-Tech Medical College, Bhubaneswar",
+          "tier": "TPL-2",
+          "drive_min": 6.9,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 17.733333333333334
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": true,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S8/TBI",
+      "scene_id": "NH16-S8",
+      "patient": "TBI",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 29.3,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 24.022222222222222
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S8/HEMORRHAGE",
+      "scene_id": "NH16-S8",
+      "patient": "HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 29.3,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.8888888888888888,
+        "mean_drive_min": 24.022222222222222
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S8/TBI+HEMORRHAGE",
+      "scene_id": "NH16-S8",
+      "patient": "TBI+HEMORRHAGE",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 29.3,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 0.6666666666666666,
+        "mean_drive_min": 24.022222222222222
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
+    },
+    {
+      "case_id": "NH16-S8/CHEST",
+      "scene_id": "NH16-S8",
+      "patient": "CHEST",
+      "router_recommendation": "DIRECT_TO_TRAUMA_CENTRE",
+      "nearest_tpl1_late_penalty": 0.0,
+      "picks": {
+        "router": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "nearest": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        },
+        "second_in_file_order": {
+          "hospital_id": "NH16-R02",
+          "name": "AIIMS Bhubaneswar",
+          "tier": "TPL-1",
+          "drive_min": 29.3,
+          "match": true
+        },
+        "nearest_with_ct_and_icu": {
+          "hospital_id": "NH16-R01",
+          "name": "SCB Medical College and Hospital, Cuttack",
+          "tier": "TPL-1",
+          "drive_min": 10.2,
+          "match": true
+        }
+      },
+      "random_capable": {
+        "match_probability": 1.0,
+        "mean_drive_min": 24.022222222222222
+      },
+      "case_types": {
+        "nearest_capable_lacks_a_needed_service": false,
+        "nearest_capable_is_tpl2_with_a_farther_tpl1": false,
+        "nearest_hospital_is_capable": true
+      }
     }
   ]
 }

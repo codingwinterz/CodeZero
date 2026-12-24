@@ -25,3 +25,4 @@ Each one needs review by a clinician or the 108 service before real use.
 | Map lookup cut-off | 4 s | `geo_live.py` | Slow or failed lookups fall back to preset hospitals with straight-line drive times, and the screen says so. |
 | Rate limit | 60 changes per minute | `CODEZERO_RATE_LIMIT_PER_MIN` | Per client address. Devices going through the Vite server share one address. |
 | Access control | none | - | Anyone on the same network can open every view and lock the bay. Suitable for a demo only. |
+| Hospital capabilities in the realistic eval set | illustrative, unverified | `benchmarks/hospitals_realistic.json` | Real locations, but we assigned tier, CT, ICU, blood bank and neurosurgery by type of hospital. Used only by the eval, never by the app. |

@@ -51,6 +51,7 @@ try:
         extract_paramedic_vitals,
     )
     from app.models.schemas import CrashTriggerRequest
+    from benchmarks.realistic_eval import run_realistic
 except ImportError as exc:  # pragma: no cover - environment guard
     sys.stderr.write(
         f"[run_eval] Missing backend dependency: {exc}\n"
@@ -514,6 +515,8 @@ def run_evaluation() -> dict[str, Any]:
         },
         "per_cohort": per_cohort,
     }
+    realistic = run_realistic()
+    summary["realistic_routing"] = realistic["summary"]
 
     return {
         "meta": {
@@ -536,6 +539,7 @@ def run_evaluation() -> dict[str, Any]:
         },
         "summary": summary,
         "incidents": records,
+        "realistic_routing_cases": realistic["cases"],
     }
 
 
@@ -571,6 +575,15 @@ def print_report(results: dict[str, Any]) -> None:
     rc = s["rule_conformance"]
     for name, r in rc["strategies"].items():
         row(f"  {name}", f"{r['rate_pct']}% ({r['conforming']}/{rc['critical_incidents']}), {r['mean_drive_min']} min")
+    real = s["realistic_routing"]
+    print(f"  REALISTIC SET ({real['hospitals']} real hospitals, {real['cases']} cases; capabilities {real['capability_status']})")
+    for name, r in real["strategies"].items():
+        row(f"  {name}", f"match {r['match_rate_pct']}%, {r['mean_drive_min']} min")
+    for name, d in real["router_differs_from"].items():
+        row(f"  router vs {name}", f"+{len(d['match_gained'])} / -{len(d['match_lost'])} matches")
+    row("  Scenes where all patients got the same hospital",
+        f"{real['scenes_with_one_router_pick_for_all_patients']}/{real['scenes']}")
+    line()
     tf = s["triage_fidelity"]
     row("  Under-triage (B/C/D not tagged CRITICAL)",
         f"{tf['under_triage_rate_pct']}% ({tf['under_triaged_count']}/{tf['ground_truth_critical_incidents']})")

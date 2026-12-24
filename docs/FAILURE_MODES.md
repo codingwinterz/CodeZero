@@ -248,8 +248,8 @@ dispatch**: legal certificate, ambulance pre-alert, ER checklist and eDAR packet
 These came out of `backend/benchmarks/run_eval.py` and are reported for completeness.
 
 ### 5.1 Over-routing non-critical patients to TPL-1 (apex overload)
-**Observed:** 25/25 non-critical incidents (Cohort A, MODERATE/HIGH) were routed to the
-**TPL-1 apex centre**. The router's ETA weighting is not strong enough to outweigh
+**Observed:** non-critical incidents (Cohort A, MODERATE/HIGH) were routed to the
+**TPL-1 apex centre** (count in §6). The router's ETA weighting is not strong enough to outweigh
 TPL-1's capability score when the patient does not need it. At scale, this would
 **flood apex trauma bays with minor injuries** and use up the capacity CRITICAL
 patients need. *Fix direction:* cap the capability score for non-critical tiers and
@@ -267,7 +267,7 @@ The voice triage engine recognises a **fixed vocabulary** (`"GCS 8"`, `"BP 88/54
 `"severe head bleed"`, a few Tamil/Odia phrases). Paraphrases like *"BP is
 eighty-eight over fifty-four"*, *"responds to pain only"* or code-switched
 Tanglish/Odia-English will **fall through to defaults**. Cohort B/C transcripts in the
-benchmark use the supported vocabulary, so their 0% under-triage rate does **not**
+benchmark use the supported vocabulary, so their under-triage rate in §6 does **not**
 reflect real-world speech variety. Negation handling ("not unconscious", "no bleeding") is
 also pattern-based, and unclear cases keep the finding.
 
@@ -290,7 +290,116 @@ also pattern-based, and unclear cases keep the finding.
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 1.10 ms mean, 1.32 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 1.06 ms mean, 1.18 ms p95 | In-process only; no network, speech or people. Varies by machine |
+
+#### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
+
+Locations are real. Capabilities are **illustrative, unverified**: we assigned them, and no hospital supplied or checked them. "Capability match" means the first hospital is listed with CT and an open ICU bed, plus neurosurgery or a blood bank when that patient needs it. Drive times assume no traffic. This is not clinical evidence.
+
+| Strategy | Capability match | Mean drive |
+|---|---|---|
+| **Router** | 58/64 (90.6%) | 13.1 min |
+| Nearest | 27/64 (42.2%) | 8.0 min |
+| 2nd in file order | 48/64 (75.0%) | 29.2 min |
+| Nearest with CT and ICU | 43/64 (67.2%) | 11.3 min |
+| Random capable (exact average) | 47.8/64 (74.7%) | 23.8 min |
+
+Read this with care:
+
+- **Part of the match rate is built in.** We listed every TPL-1 with all services, and the router favours TPL-1.
+- **The patient's needs did not change the choice in 16 of 16 scenes.** There, all 4 patient types went to the same hospital, so the 64 cases are closer to 16 independent decisions.
+- **Case types covered:** the nearest capable hospital lacks a needed service in 21 cases, the nearest hospital is itself capable in 44, and a TPL-2 is the nearest capable hospital in 40. In those last cases the router chose a farther TPL-1 32 times (late penalty up to 17.2 points) and did not 8 times (penalty 33.8 points or more).
+- **Stabilise first:** in 4 cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.
+
+Where the router differs:
+
+- **vs Nearest:** differs in 48 of 64 cases. It gains a match in 31 and loses one in 0. In 17 it drives longer for the same match result (6.8 min more on average), and in 0 it gets the same result with no longer drive.
+- **vs 2nd in file order:** differs in 52 of 64 cases. It gains a match in 16 and loses one in 6. In 2 it drives longer for the same match result (8.9 min more on average), and in 28 it gets the same result with no longer drive.
+- **vs Nearest with CT and ICU:** differs in 36 of 64 cases. It gains a match in 17 and loses one in 2. In 15 it drives longer for the same match result (7.1 min more on average), and in 2 it gets the same result with no longer drive.
+
+Every case where the router and **nearest with CT and ICU** differ. "No match" reflects the capabilities we made up, not the real hospital:
+
+| Scene | Patients | Router | Nearest with CT and ICU |
+|---|---|---|---|
+| NH48-S1 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, no match |
+| NH48-S1 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, match |
+| NH48-S6 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, no match |
+| NH48-S6 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, match |
+| NH48-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, no match |
+| NH48-S7 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, match |
+| NH48-S8 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, no match |
+| NH48-S8 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, match |
+| NH16-S1 | TBI, TBI+HEMORRHAGE | Community Health Centre, Tangi, PHC, 2.3 min, no match | Khordha District Government Hospital, TPL-2, 31.6 min, no match |
+| NH16-S1 | HEMORRHAGE, CHEST | Community Health Centre, Tangi, PHC, 2.3 min, no match | Khordha District Government Hospital, TPL-2, 31.6 min, match |
+| NH16-S3 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, no match |
+| NH16-S3 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, match |
+| NH16-S4 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, no match |
+| NH16-S4 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, match |
+| NH16-S5 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 11.9 min, match | Manipal Hospital, Bhubaneswar, TPL-2, 9.9 min, match |
+| NH16-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, no match |
+| NH16-S7 | CHEST | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, match |
+
+Capability match by patient type:
+
+| Strategy | TBI | HEMORRHAGE | TBI+HEMORRHAGE | CHEST |
+|---|---|---|---|---|
+| **Router** | 87.5% | 93.8% | 87.5% | 93.8% |
+| Nearest | 25.0% | 50.0% | 25.0% | 68.8% |
+| 2nd in file order | 50.0% | 100.0% | 50.0% | 100.0% |
+| Nearest with CT and ICU | 43.8% | 81.2% | 43.8% | 100.0% |
+| Random capable (exact average) | 58.3% | 81.9% | 58.3% | 100.0% |
+
+Every case where the router and **nearest** differ:
+
+| Scene | Patients | Router | Nearest |
+|---|---|---|---|
+| NH48-S1 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, no match |
+| NH48-S1 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, match |
+| NH48-S2 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 18.6 min, match | Sriperumbudur Government Hospital, PHC, 10.9 min, no match |
+| NH48-S3 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 13.8 min, match | Sriperumbudur Government Hospital, PHC, 6.1 min, no match |
+| NH48-S4 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 8.9 min, match | Sriperumbudur Government Hospital, PHC, 4.4 min, no match |
+| NH48-S6 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, no match |
+| NH48-S6 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, match |
+| NH48-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, no match |
+| NH48-S7 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, match |
+| NH48-S8 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, no match |
+| NH48-S8 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, match |
+| NH16-S2 | TBI, TBI+HEMORRHAGE | Khordha District Government Hospital, TPL-2, 20.9 min, no match | Community Health Centre, Tangi, PHC, 16.0 min, no match |
+| NH16-S2 | HEMORRHAGE, CHEST | Khordha District Government Hospital, TPL-2, 20.9 min, match | Community Health Centre, Tangi, PHC, 16.0 min, no match |
+| NH16-S3 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, no match |
+| NH16-S3 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, match |
+| NH16-S4 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, no match |
+| NH16-S4 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, match |
+| NH16-S5 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 11.9 min, match | Manipal Hospital, Bhubaneswar, TPL-2, 9.9 min, match |
+| NH16-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, no match |
+| NH16-S7 | CHEST | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, match |
+
+Every case where the router and **2nd in file order** differ:
+
+| Scene | Patients | Router | 2nd in file order |
+|---|---|---|---|
+| NH48-S1 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, no match |
+| NH48-S1 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, match |
+| NH48-S2 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 18.6 min, match | Government Hospital, Kancheepuram, TPL-2, 22.4 min, no match |
+| NH48-S2 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 18.6 min, match | Government Hospital, Kancheepuram, TPL-2, 22.4 min, match |
+| NH48-S3 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 13.8 min, match | Government Hospital, Kancheepuram, TPL-2, 23.7 min, no match |
+| NH48-S3 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 13.8 min, match | Government Hospital, Kancheepuram, TPL-2, 23.7 min, match |
+| NH48-S4 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 8.9 min, match | Government Hospital, Kancheepuram, TPL-2, 29.6 min, no match |
+| NH48-S4 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 8.9 min, match | Government Hospital, Kancheepuram, TPL-2, 29.6 min, match |
+| NH48-S5 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 4.0 min, match | Government Hospital, Kancheepuram, TPL-2, 32.7 min, no match |
+| NH48-S5 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 4.0 min, match | Government Hospital, Kancheepuram, TPL-2, 32.7 min, match |
+| NH48-S6 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Kancheepuram, TPL-2, 39.2 min, no match |
+| NH48-S6 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Kancheepuram, TPL-2, 39.2 min, match |
+| NH48-S7 | TBI, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | Government Hospital, Kancheepuram, TPL-2, 45.7 min, no match |
+| NH48-S7 | HEMORRHAGE, CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | Government Hospital, Kancheepuram, TPL-2, 45.7 min, match |
+| NH48-S8 | TBI, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | Government Hospital, Kancheepuram, TPL-2, 52.0 min, no match |
+| NH48-S8 | HEMORRHAGE, CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | Government Hospital, Kancheepuram, TPL-2, 52.0 min, match |
+| NH16-S1 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Community Health Centre, Tangi, PHC, 2.3 min, no match | AIIMS Bhubaneswar, TPL-1, 47.6 min, match |
+| NH16-S2 | TBI, TBI+HEMORRHAGE | Khordha District Government Hospital, TPL-2, 20.9 min, no match | AIIMS Bhubaneswar, TPL-1, 36.9 min, match |
+| NH16-S2 | HEMORRHAGE, CHEST | Khordha District Government Hospital, TPL-2, 20.9 min, match | AIIMS Bhubaneswar, TPL-1, 36.9 min, match |
+| NH16-S6 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Apollo Hospitals, Bhubaneswar, TPL-1, 5.8 min, match | AIIMS Bhubaneswar, TPL-1, 10.5 min, match |
+| NH16-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | AIIMS Bhubaneswar, TPL-1, 20.5 min, match |
+| NH16-S8 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | SCB Medical College and Hospital, Cuttack, TPL-1, 10.2 min, match | AIIMS Bhubaneswar, TPL-1, 29.3 min, match |
 <!-- metrics:end -->
 
 Reproduce: `python backend/benchmarks/run_eval.py` (seed `2027`; all non-latency
