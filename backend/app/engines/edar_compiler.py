@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from app.engines.geo_live import haversine_km
 from app.models.schemas import (
     CrashTriggerRequest,
     EDARPoliceReport,
@@ -40,6 +41,32 @@ CORRIDOR_EDAR_CONTEXT: dict[str, dict[str, str]] = {
 }
 
 
+# Corridor details describe one stretch of road, so they only apply to crashes near it.
+CORRIDOR_CENTRES = {"NH-48_CHENNAI": (12.9675, 79.9419), "NH-16_ODISHA": (20.1825, 85.6164)}
+CORRIDOR_RADIUS_KM = 40.0
+NOT_DETERMINED = "Not determined"
+OUTSIDE_CORRIDOR = {
+    "state_code": NOT_DETERMINED,
+    "police_station_jurisdiction": NOT_DETERMINED,
+    "corridor_highway_code": NOT_DETERMINED,
+    "default_km_marker": NOT_DETERMINED,
+    "highway_geometry_context": NOT_DETERMINED,
+    "sanjaya_blackspot_id": "None on file",
+}
+
+SEVERITY_LABELS = {
+    "CRITICAL": "Grievous, life-threatening",
+    "HIGH": "Grievous",
+    "MODERATE": "Minor, needs hospital care",
+    "LOW": "Minor",
+}
+
+
+def _near_corridor(request: CrashTriggerRequest) -> bool:
+    centre = CORRIDOR_CENTRES[request.corridor_id]
+    return haversine_km(request.latitude, request.longitude, *centre) <= CORRIDOR_RADIUS_KM
+
+
 def _classify_collision_mechanism(request: CrashTriggerRequest) -> str:
     vtype = request.vehicle_type.lower()
     if "truck" in vtype or "heavy" in vtype:
@@ -64,19 +91,25 @@ def compile_edar_police_report(
     Logs manual_time_saved_mins = 42.
     """
     now_ist = datetime.now(IST)
-    context = CORRIDOR_EDAR_CONTEXT.get(
-        request.corridor_id,
-        CORRIDOR_EDAR_CONTEXT["NH-48_CHENNAI"],
-    )
+    near_corridor = _near_corridor(request)
+    context = CORRIDOR_EDAR_CONTEXT[request.corridor_id] if near_corridor else OUTSIDE_CORRIDOR
 
     state_code = context["state_code"]
-    edar_case_id = f"eDAR-{state_code}-{now_ist.strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    edar_case_id = f"eDAR-{state_code if near_corridor else 'XX'}-{now_ist.strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
     km_marker = request.highway_km_marker or context["default_km_marker"]
 
     severity_label = (
-        f"Grievous / Life-Threatening Trauma (ISS Tier: {vitals.iss_risk_tier}, "
-        f"Est. ISS {vitals.estimated_iss_score}, GCS {vitals.consciousness_gcs})"
+        f"{SEVERITY_LABELS[vitals.iss_risk_tier]} (provisional, from triage tier {vitals.iss_risk_tier}, "
+        f"est. ISS {vitals.estimated_iss_score}, GCS {vitals.consciousness_gcs})"
     )
+
+    undetermined = [
+        state_code,
+        context["police_station_jurisdiction"],
+        context["corridor_highway_code"],
+        km_marker,
+        context["highway_geometry_context"],
+    ].count(NOT_DETERMINED)
 
     return EDARPoliceReport(
         edar_case_id=edar_case_id,
@@ -99,10 +132,10 @@ def compile_edar_police_report(
             else "Not assigned (no verified trauma-capable facility found)"
         ),
         good_samaritan_certificate_ref=good_samaritan_pass.certificate_id,
-        sanjaya_blackspot_flag=True,
+        sanjaya_blackspot_flag=near_corridor,
         extrication_and_rescue_flag=extrication_dispatched,
         sanjaya_blackspot_id=context["sanjaya_blackspot_id"],
         manual_time_saved_mins=42,
-        populated_field_count=18,
-        irad_sync_status="READY_FOR_CCTNS_IRAD_SYNC",
+        populated_field_count=18 - undetermined,
+        irad_sync_status="DRAFT_NOT_SENT",
     )

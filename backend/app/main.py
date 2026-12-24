@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import time
 import uuid
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import config, guards
 from app.db import (
     get_incident,
     init_db,
@@ -31,8 +30,6 @@ from app.models.schemas import (
     IncidentSummary,
     StageUpdateRequest,
 )
-
-BENCHMARK_JSON_PATH = Path(__file__).resolve().parent.parent / "benchmarks" / "eval_results.json"
 
 
 class ConnectionManager:
@@ -88,6 +85,7 @@ def _with_live_etas(state: CodeZeroState) -> CodeZeroState:
         update={
             "live_scene_eta_seconds": _live_eta_seconds(state, state.scene_eta_minutes),
             "live_eta_seconds": _live_eta_seconds(state, state.hospital_arrival_minutes),
+            "demo_offline": config.demo_offline(),
         }
     )
 
@@ -141,12 +139,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+
+
+@app.middleware("http")
+async def guard_requests(request: Request, call_next):
+    return guards.refuse(request) or await call_next(request)
+
+
+# Added last so it wraps the guard and refusals still carry CORS headers.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=config.allowed_origins(),
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -245,9 +250,7 @@ def _build_system_alerts(
     bypassed = [h.name for h in routing.hospital_candidates if h.status == "REJECTED"]
     if bypassed and routing.recommendation == "DIRECT_TO_TRAUMA_CENTRE" and routing.selected_hospital:
         alerts.append(f"Bypassed {', '.join(bypassed)} (no CT or ICU bed); going to {routing.selected_hospital.name}.")
-    alerts.append(
-        "18-field iRAD/eDAR digital police crash packet auto-compiled (Sanjaya blackspot flagged; 42 mins saved)."
-    )
+    alerts.append("Draft eDAR police packet compiled for review. Nothing has been sent to police systems.")
     return alerts
 
 
@@ -262,7 +265,7 @@ async def _execute_crash_pipeline(
     triggered_at_ist = get_ist_timestamp()
     incident_id = f"CZ-{request.corridor_id.split('_')[0]}-{uuid.uuid4().hex[:6].upper()}"
 
-    # Optional live Nominatim + OSRM enrichment for custom/map-click coordinates (strict 1.5s timeout)
+    # Optional live Nominatim + OSRM enrichment for custom/map-click coordinates (see geo_live for timeouts)
     base_candidates = load_corridor_hospitals(request.corridor_id)
     enable_live_geo = (scenario_key or "") not in SCENARIO_PRESETS
     geo_enrichment = await resolve_live_geo_and_routes(
@@ -343,6 +346,7 @@ async def _execute_crash_pipeline(
         created_at_epoch=created_at_epoch,
         resolved_road_name=geo_enrichment.resolved_road_name or edar_report.highway_km_marker,
         geo_source=geo_enrichment.geo_source,
+        geo_notice=geo_enrichment.notice,
         route_polyline=route_polyline,
         heartbeat_timestamp_ist=triggered_at_ist,
         scene_eta_minutes=scene_leg.minutes,
@@ -413,7 +417,7 @@ async def patch_incident_stage(incident_id: str, body: StageUpdateRequest) -> Co
     if current_state.incident_id == incident_id:
         current_state = updated
         await manager.broadcast_state(current_state)
-    return updated
+    return _with_live_etas(updated)
 
 
 @app.post("/api/incidents/{incident_id}/bay-lock", response_model=CodeZeroState)
@@ -438,11 +442,11 @@ async def reset_demo() -> CodeZeroState:
     """Clear every screen and the queue. Stored incidents are hidden, not deleted."""
     _start_clean_session()
     await manager.broadcast_state(current_state)
-    return current_state
+    return _with_live_etas(current_state)
 
 
 @app.get("/api/geo/search")
-async def geo_search(q: str) -> dict[str, Any]:
+async def geo_search(q: str = Query(min_length=1, max_length=120)) -> dict[str, Any]:
     """Forward-geocode any Indian city, locality, or highway for the interactive map search bar."""
     result = await search_location_india(q)
     if result is None:
@@ -452,15 +456,6 @@ async def geo_search(q: str) -> dict[str, Any]:
     dist_nh16 = ((lat - 20.20) ** 2 + (lon - 85.68) ** 2) ** 0.5
     result["corridor_id"] = "NH-16_ODISHA" if dist_nh16 < dist_nh48 else "NH-48_CHENNAI"
     return result
-
-
-@app.get("/api/benchmarks")
-async def get_benchmarks() -> dict[str, Any]:
-    """Serve the latest 100-dispatch benchmark summary for the UI metrics view."""
-    if not BENCHMARK_JSON_PATH.exists():
-        raise HTTPException(status_code=404, detail="Benchmark results not generated yet.")
-    payload = json.loads(BENCHMARK_JSON_PATH.read_text(encoding="utf-8"))
-    return {"meta": payload.get("meta", {}), "summary": payload.get("summary", {})}
 
 
 @app.post("/api/crash/trigger", response_model=CodeZeroState)
@@ -487,6 +482,9 @@ async def trigger_scenario(scenario_key: str) -> CodeZeroState:
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     """Real-time state + 2s heartbeat broadcast socket for command center & hospital dashboards."""
+    if not guards.origin_allowed(websocket.headers):
+        await websocket.close(code=1008)
+        return
     await manager.connect(websocket)
     try:
         await websocket.send_json(_with_live_etas(current_state).model_dump(mode="json"))

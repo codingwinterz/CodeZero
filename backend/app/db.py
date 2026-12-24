@@ -108,9 +108,6 @@ def save_incident(state: CodeZeroState) -> None:
                 state.model_dump_json(),
             ),
         )
-        cols = {row["name"] for row in conn.execute("PRAGMA table_info(incidents)").fetchall()}
-        if "speech_clarity_ratio" not in cols:
-            conn.execute("ALTER TABLE incidents ADD COLUMN speech_clarity_ratio REAL NOT NULL DEFAULT 0.78")
         conn.commit()
 
 
@@ -178,7 +175,7 @@ def update_incident_stage(incident_id: str, stage: StatusStage) -> Optional[Code
         updated = updated.model_copy(
             update={
                 "edar_police_report": updated.edar_police_report.model_copy(
-                    update={"irad_sync_status": "SUBMITTED_TO_CCTNS_IRAD"}
+                    update={"irad_sync_status": "APPROVED_LOCALLY_NOT_SENT"}
                 )
             }
         )
@@ -192,8 +189,5 @@ def update_incident_stage(incident_id: str, stage: StatusStage) -> Optional[Code
             """,
             (stage, updated.model_dump_json(), incident_id),
         )
-        cols = {row["name"] for row in conn.execute("PRAGMA table_info(incidents)").fetchall()}
-        if "speech_clarity_ratio" not in cols:
-            conn.execute("ALTER TABLE incidents ADD COLUMN speech_clarity_ratio REAL NOT NULL DEFAULT 0.78")
         conn.commit()
     return updated

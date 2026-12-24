@@ -1,16 +1,24 @@
 from __future__ import annotations
 
 import asyncio
+import functools
 import hashlib
+import logging
 import math
 import os
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Literal, Optional
 
 import httpx
 
+from app.config import demo_offline
 from app.models.schemas import CrashTriggerRequest, HospitalCandidate
+
+logger = logging.getLogger("codezero.geo")
+# httpx logs full request URLs at INFO, and Google URLs contain the API key.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 GeoSourceType = Literal[
     "GOOGLE_PLACES_ROUTES",
@@ -37,6 +45,10 @@ ROAD_DETOUR_FACTOR = 1.25
 ESTIMATE_SPEED_KMPH = 42.0
 OSRM_TIMEOUT_S = 2.0
 NOMINATIM_TIMEOUT_S = 1.8
+NOMINATIM_PACING_S = 0.85
+# Hospital discovery stops here and presets are used, so a slow map service cannot stall the demo.
+DISCOVERY_DEADLINE_S = 4.0
+MAX_ROAD_NAME_CHARS = 200
 
 # Offline fallback locations for common demo search queries
 OFFLINE_SEARCH_PRESETS: dict[str, tuple[str, float, float]] = {
@@ -60,9 +72,49 @@ class LiveGeoEnrichment:
     updated_candidates: list[HospitalCandidate]
     polylines_by_hospital: dict[str, list[list[float]]]
     geo_source: GeoSourceType
+    notice: Optional[str] = None
 
 
-def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+class MapServiceError(Exception):
+    """A map service answered with an error status."""
+
+
+_failed_services: ContextVar[Optional[set[str]]] = ContextVar("failed_services", default=None)
+
+
+def _record_failure(service: str, exc: BaseException) -> None:
+    # Type only: httpx error text can include the request URL and its API key.
+    detail = str(exc) if isinstance(exc, MapServiceError) else type(exc).__name__
+    logger.warning("%s lookup failed: %s", service, detail)
+    failed = _failed_services.get()
+    if failed is not None:
+        failed.add(service)
+
+
+def _logged_lookup(service: str, default=lambda: None):
+    """Log a failed lookup, remember it for the on-screen notice, and return the default."""
+
+    def wrap(fn):
+        @functools.wraps(fn)
+        async def inner(*args, **kwargs):
+            try:
+                return await fn(*args, **kwargs)
+            except (httpx.HTTPError, MapServiceError, ValueError, KeyError, TypeError, IndexError, AttributeError) as exc:
+                _record_failure(service, exc)
+                return default()
+
+        return inner
+
+    return wrap
+
+
+def _json_or_raise(resp: httpx.Response):
+    if resp.status_code != 200:
+        raise MapServiceError(f"HTTP {resp.status_code}")
+    return resp.json()
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371.0
     phi1, phi2 = math.radians(lat1), math.radians(lat2)
     dphi = math.radians(lat2 - lat1)
@@ -129,7 +181,7 @@ def is_plausible_emergency_facility(name: str) -> bool:
 
 def estimate_road(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[float, float]:
     """Return (km, minutes) from straight-line distance when no routing service answered."""
-    km = max(0.4, _haversine_km(lat1, lon1, lat2, lon2) * ROAD_DETOUR_FACTOR)
+    km = max(0.4, haversine_km(lat1, lon1, lat2, lon2) * ROAD_DETOUR_FACTOR)
     return round(km, 1), round(max(3.0, km / ESTIMATE_SPEED_KMPH * 60.0), 1)
 
 
@@ -183,13 +235,14 @@ def _presets_near(request: CrashTriggerRequest, candidates: list[HospitalCandida
         for h in candidates
         if h.latitude is not None
         and h.longitude is not None
-        and _haversine_km(request.latitude, request.longitude, h.latitude, h.longitude) <= PRESET_RADIUS_KM
+        and haversine_km(request.latitude, request.longitude, h.latitude, h.longitude) <= PRESET_RADIUS_KM
     ]
 
 
 # --------------------------------------------------------------------------- #
 # Mode 1: Google Maps Platform (Places API New + Geocoding + Directions)
 # --------------------------------------------------------------------------- #
+@_logged_lookup("Google hospital", list)
 async def _discover_google_hospitals(
     client: httpx.AsyncClient,
     api_key: str,
@@ -197,71 +250,63 @@ async def _discover_google_hospitals(
     lon: float,
     corridor_id: str,
 ) -> list[HospitalCandidate]:
-    try:
-        resp = await client.post(
-            GOOGLE_PLACES_NEARBY_URL,
-            headers={
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": api_key,
-                "X-Goog-FieldMask": "places.id,places.displayName,places.location,places.formattedAddress",
+    resp = await client.post(
+        GOOGLE_PLACES_NEARBY_URL,
+        headers={
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": api_key,
+            "X-Goog-FieldMask": "places.id,places.displayName,places.location,places.formattedAddress",
+        },
+        json={
+            "includedTypes": ["hospital"],
+            "maxResultCount": 10,
+            "locationRestriction": {
+                "circle": {
+                    "center": {"latitude": lat, "longitude": lon},
+                    "radius": float(DISCOVERY_RADIUS_M),
+                }
             },
-            json={
-                "includedTypes": ["hospital"],
-                "maxResultCount": 10,
-                "locationRestriction": {
-                    "circle": {
-                        "center": {"latitude": lat, "longitude": lon},
-                        "radius": float(DISCOVERY_RADIUS_M),
-                    }
-                },
-            },
-        )
-        if resp.status_code != 200:
-            return []
-        places = resp.json().get("places") or []
-        out: list[HospitalCandidate] = []
-        for idx, p in enumerate(places):
-            name = (p.get("displayName") or {}).get("text")
-            loc = p.get("location") or {}
-            h_lat, h_lon = loc.get("latitude"), loc.get("longitude")
-            if not name or h_lat is None or h_lon is None:
-                continue
-            if not is_plausible_emergency_facility(name):
-                continue
-            digest = hashlib.md5(name.encode()).hexdigest()[:5].upper()
-            out.append(
-                unverified_hospital(
-                    f"GPLACE-{idx + 1:02d}-{digest}", name, corridor_id, float(h_lat), float(h_lon), lat, lon
-                )
+        },
+    )
+    places = _json_or_raise(resp).get("places") or []
+    out: list[HospitalCandidate] = []
+    for idx, p in enumerate(places):
+        name = (p.get("displayName") or {}).get("text")
+        loc = p.get("location") or {}
+        h_lat, h_lon = loc.get("latitude"), loc.get("longitude")
+        if not name or h_lat is None or h_lon is None:
+            continue
+        if not is_plausible_emergency_facility(name):
+            continue
+        digest = hashlib.md5(name.encode()).hexdigest()[:5].upper()
+        out.append(
+            unverified_hospital(
+                f"GPLACE-{idx + 1:02d}-{digest}", name, corridor_id, float(h_lat), float(h_lon), lat, lon
             )
-        return _nearest_unique(out)
-    except Exception:
-        return []
+        )
+    return _nearest_unique(out)
 
 
+@_logged_lookup("Google road name")
 async def _fetch_google_road_name(
     client: httpx.AsyncClient,
     api_key: str,
     lat: float,
     lon: float,
 ) -> Optional[str]:
-    try:
-        resp = await client.get(
-            GOOGLE_GEOCODE_URL,
-            params={"latlng": f"{lat:.6f},{lon:.6f}", "key": api_key},
-        )
-        if resp.status_code != 200:
-            return None
-        results = resp.json().get("results") or []
-        if not results:
-            return None
-        formatted = str(results[0].get("formatted_address") or "")
-        parts = [p.strip() for p in formatted.split(",")[:2] if p.strip()]
-        return ", ".join(parts) if parts else None
-    except Exception:
+    resp = await client.get(
+        GOOGLE_GEOCODE_URL,
+        params={"latlng": f"{lat:.6f},{lon:.6f}", "key": api_key},
+    )
+    results = _json_or_raise(resp).get("results") or []
+    if not results:
         return None
+    formatted = str(results[0].get("formatted_address") or "")
+    parts = [p.strip() for p in formatted.split(",")[:2] if p.strip()]
+    return ", ".join(parts) if parts else None
 
 
+@_logged_lookup("Google route")
 async def _fetch_google_route(
     client: httpx.AsyncClient,
     api_key: str,
@@ -270,33 +315,28 @@ async def _fetch_google_route(
     dst_lat: float,
     dst_lon: float,
 ) -> Optional[tuple[float, float, list[list[float]]]]:
-    try:
-        resp = await client.get(
-            GOOGLE_DIRECTIONS_URL,
-            params={
-                "origin": f"{src_lat:.6f},{src_lon:.6f}",
-                "destination": f"{dst_lat:.6f},{dst_lon:.6f}",
-                "mode": "driving",
-                "key": api_key,
-            },
-        )
-        if resp.status_code != 200:
-            return None
-        routes = resp.json().get("routes") or []
-        if not routes:
-            return None
-        leg = (routes[0].get("legs") or [{}])[0]
-        dist_m = (leg.get("distance") or {}).get("value")
-        dur_s = (leg.get("duration") or {}).get("value")
-        poly_enc = (routes[0].get("overview_polyline") or {}).get("points")
-        if dist_m is None or dur_s is None:
-            return None
-        dist_km = round(max(0.4, float(dist_m) / 1000.0), 1)
-        eta_min = round(max(3.0, (float(dur_s) / 60.0)), 1)
-        polyline = _decode_google_polyline(poly_enc) if poly_enc else _straight_polyline(src_lat, src_lon, dst_lat, dst_lon)
-        return dist_km, eta_min, polyline
-    except Exception:
+    resp = await client.get(
+        GOOGLE_DIRECTIONS_URL,
+        params={
+            "origin": f"{src_lat:.6f},{src_lon:.6f}",
+            "destination": f"{dst_lat:.6f},{dst_lon:.6f}",
+            "mode": "driving",
+            "key": api_key,
+        },
+    )
+    routes = _json_or_raise(resp).get("routes") or []
+    if not routes:
         return None
+    leg = (routes[0].get("legs") or [{}])[0]
+    dist_m = (leg.get("distance") or {}).get("value")
+    dur_s = (leg.get("duration") or {}).get("value")
+    poly_enc = (routes[0].get("overview_polyline") or {}).get("points")
+    if dist_m is None or dur_s is None:
+        return None
+    dist_km = round(max(0.4, float(dist_m) / 1000.0), 1)
+    eta_min = round(max(3.0, (float(dur_s) / 60.0)), 1)
+    polyline = _decode_google_polyline(poly_enc) if poly_enc else _straight_polyline(src_lat, src_lon, dst_lat, dst_lon)
+    return dist_km, eta_min, polyline
 
 
 # --------------------------------------------------------------------------- #
@@ -325,9 +365,7 @@ async def _discover_overpass_hospitals(
                 headers={"User-Agent": USER_AGENT},
                 timeout=2.4,
             )
-            if resp.status_code != 200:
-                continue
-            elements = resp.json().get("elements") or []
+            elements = _json_or_raise(resp).get("elements") or []
             out: list[HospitalCandidate] = []
             for idx, el in enumerate(elements):
                 tags = el.get("tags") or {}
@@ -347,14 +385,15 @@ async def _discover_overpass_hospitals(
                 )
             if out:
                 return _nearest_unique(out)
-        except Exception:
-            continue
+        except (httpx.HTTPError, MapServiceError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            _record_failure("Overpass hospital", exc)
 
     # Fast Nominatim bounded fallback (with gentle pacing to respect 1 req/sec policy)
-    await asyncio.sleep(0.85)
+    await asyncio.sleep(NOMINATIM_PACING_S)
     return await _discover_nominatim_hospitals(client, lat, lon, corridor_id)
 
 
+@_logged_lookup("Nominatim hospital", list)
 async def _discover_nominatim_hospitals(
     client: httpx.AsyncClient,
     lat: float,
@@ -364,66 +403,58 @@ async def _discover_nominatim_hospitals(
     delta = 0.13  # ~14 km bounding box
     viewbox = f"{lon - delta:.5f},{lat + delta:.5f},{lon + delta:.5f},{lat - delta:.5f}"
     out: list[HospitalCandidate] = []
-    try:
-        for query_term in ("hospital", "primary health centre"):
-            resp = await client.get(
-                NOMINATIM_SEARCH_URL,
-                params={
-                    "q": query_term,
-                    "format": "jsonv2",
-                    "viewbox": viewbox,
-                    "bounded": "1",
-                    "limit": "8",
-                },
-                headers={"User-Agent": USER_AGENT},
-                timeout=1.8,
-            )
-            if resp.status_code != 200:
-                continue
-            for idx, item in enumerate(resp.json() or []):
-                raw_name = str(item.get("name") or "").strip()
-                if not raw_name:
-                    raw_name = str(item.get("display_name") or "").split(",")[0].strip()
-                if not is_plausible_emergency_facility(raw_name):
-                    continue
-                digest = hashlib.md5(raw_name.encode()).hexdigest()[:5].upper()
-                out.append(
-                    unverified_hospital(
-                        f"OSM-H{idx + 1:02d}-{digest}", raw_name, corridor_id,
-                        float(item["lat"]), float(item["lon"]), lat, lon,
-                    )
-                )
-        return _nearest_unique(out)
-    except Exception:
-        return []
-
-
-async def _fetch_nominatim_road(client: httpx.AsyncClient, lat: float, lon: float) -> Optional[str]:
-    try:
+    for query_term in ("hospital", "primary health centre"):
         resp = await client.get(
-            NOMINATIM_REVERSE_URL,
-            params={"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "zoom": "16"},
+            NOMINATIM_SEARCH_URL,
+            params={
+                "q": query_term,
+                "format": "jsonv2",
+                "viewbox": viewbox,
+                "bounded": "1",
+                "limit": "8",
+            },
             headers={"User-Agent": USER_AGENT},
-            timeout=NOMINATIM_TIMEOUT_S,
+            timeout=1.8,
         )
-        if resp.status_code != 200:
-            return None
-        data = resp.json()
-        addr = data.get("address") or {}
-        road = addr.get("road") or addr.get("highway") or addr.get("neighbourhood") or addr.get("suburb")
-        locality = addr.get("town") or addr.get("city") or addr.get("county") or addr.get("state_district")
-        if road and locality:
-            return f"{road}, {locality}"
-        if road:
-            return str(road)
-        if data.get("display_name"):
-            parts = [p.strip() for p in str(data["display_name"]).split(",")[:2]]
-            return ", ".join(parts)
-        return None
-    except Exception:
-        return None
+        for idx, item in enumerate(_json_or_raise(resp) or []):
+            raw_name = str(item.get("name") or "").strip()
+            if not raw_name:
+                raw_name = str(item.get("display_name") or "").split(",")[0].strip()
+            if not is_plausible_emergency_facility(raw_name):
+                continue
+            digest = hashlib.md5(raw_name.encode()).hexdigest()[:5].upper()
+            out.append(
+                unverified_hospital(
+                    f"OSM-H{idx + 1:02d}-{digest}", raw_name, corridor_id,
+                    float(item["lat"]), float(item["lon"]), lat, lon,
+                )
+            )
+    return _nearest_unique(out)
 
 
+@_logged_lookup("Nominatim road name")
+async def _fetch_nominatim_road(client: httpx.AsyncClient, lat: float, lon: float) -> Optional[str]:
+    resp = await client.get(
+        NOMINATIM_REVERSE_URL,
+        params={"format": "jsonv2", "lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "zoom": "16"},
+        headers={"User-Agent": USER_AGENT},
+        timeout=NOMINATIM_TIMEOUT_S,
+    )
+    data = _json_or_raise(resp)
+    addr = data.get("address") or {}
+    road = addr.get("road") or addr.get("highway") or addr.get("neighbourhood") or addr.get("suburb")
+    locality = addr.get("town") or addr.get("city") or addr.get("county") or addr.get("state_district")
+    if road and locality:
+        return f"{road}, {locality}"
+    if road:
+        return str(road)
+    if data.get("display_name"):
+        parts = [p.strip() for p in str(data["display_name"]).split(",")[:2]]
+        return ", ".join(parts)
+    return None
+
+
+@_logged_lookup("OSRM route")
 async def _fetch_osrm_route(
     client: httpx.AsyncClient,
     src_lat: float,
@@ -433,145 +464,170 @@ async def _fetch_osrm_route(
 ) -> Optional[tuple[float, float, list[list[float]]]]:
     """Return (distance_km, eta_minutes, [[lat, lon], ...]) from OSRM or None on failure."""
     url = f"{OSRM_ROUTE_URL}/{src_lon:.6f},{src_lat:.6f};{dst_lon:.6f},{dst_lat:.6f}"
-    try:
-        resp = await client.get(
-            url,
-            params={"overview": "simplified", "geometries": "geojson"},
-            headers={"User-Agent": USER_AGENT},
-            timeout=OSRM_TIMEOUT_S,
-        )
-        if resp.status_code != 200:
-            return None
-        payload = resp.json()
-        routes = payload.get("routes") or []
-        if not routes:
-            return None
-        route0 = routes[0]
-        dist_km = round(max(0.4, float(route0["distance"]) / 1000.0), 1)
-        eta_min = round(max(3.0, (float(route0["duration"]) / 60.0)), 1)
-        coords = route0.get("geometry", {}).get("coordinates") or []
-        polyline = [[round(float(c[1]), 6), round(float(c[0]), 6)] for c in coords if len(c) >= 2]
-        return dist_km, eta_min, polyline
-    except Exception:
+    resp = await client.get(
+        url,
+        params={"overview": "simplified", "geometries": "geojson"},
+        headers={"User-Agent": USER_AGENT},
+        timeout=OSRM_TIMEOUT_S,
+    )
+    payload = _json_or_raise(resp)
+    routes = payload.get("routes") or []
+    if not routes:
         return None
+    route0 = routes[0]
+    dist_km = round(max(0.4, float(route0["distance"]) / 1000.0), 1)
+    eta_min = round(max(3.0, (float(route0["duration"]) / 60.0)), 1)
+    coords = route0.get("geometry", {}).get("coordinates") or []
+    polyline = [[round(float(c[1]), 6), round(float(c[0]), 6)] for c in coords if len(c) >= 2]
+    return dist_km, eta_min, polyline
 
 
 # --------------------------------------------------------------------------- #
 # Public Orchestration Entry Points
 # --------------------------------------------------------------------------- #
+def _straight_lines(request: CrashTriggerRequest, hospitals: list[HospitalCandidate]) -> dict[str, list[list[float]]]:
+    return {
+        h.hospital_id: _straight_polyline(request.latitude, request.longitude, h.latitude, h.longitude)
+        for h in hospitals
+        if h.latitude is not None and h.longitude is not None
+    }
+
+
+def _preset_only(request: CrashTriggerRequest, presets: list[HospitalCandidate], notice: str) -> LiveGeoEnrichment:
+    if not presets:
+        notice += f" No preset hospital is within {PRESET_RADIUS_KM:.0f} km of this location."
+    return LiveGeoEnrichment(
+        resolved_road_name=request.highway_km_marker,
+        updated_candidates=[_with_estimated_eta(request, h) for h in presets],
+        polylines_by_hospital=_straight_lines(request, presets),
+        geo_source="STATIC_CORRIDOR_FALLBACK",
+        notice=notice,
+    )
+
+
+async def _within_deadline(*lookups) -> list:
+    """Run lookups together, keep what finished before the deadline, and use None for the rest."""
+    tasks = [asyncio.ensure_future(c) for c in lookups]
+    done, pending = await asyncio.wait(tasks, timeout=DISCOVERY_DEADLINE_S)
+    for task in pending:
+        task.cancel()
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+        _record_failure("Map service", TimeoutError())
+    return [t.result() if t in done else None for t in tasks]
+
+
 async def resolve_live_geo_and_routes(
     request: CrashTriggerRequest,
     candidates: list[HospitalCandidate],
     enable_live_lookup: bool = True,
 ) -> LiveGeoEnrichment:
     """
-    Dual-mode nationwide live geo resolver:
-      1. Google Maps Platform (Places API New + Geocoding + Directions) if GOOGLE_MAPS_API_KEY is set.
-      2. Zero-Key OpenStreetMap (Overpass nearby hospitals + Nominatim road + OSRM driving routes).
-      3. Seamless offline fallback to corridor static hospitals + Haversine.
+    Find hospitals and drive times for a crash location:
+      1. Google (Places, Geocoding, Directions) if GOOGLE_MAPS_API_KEY is set.
+      2. OpenStreetMap (Overpass, Nominatim, OSRM) otherwise, or if Google finds nothing.
+      3. Preset hospitals near the crash with straight-line estimates if the services fail.
+    Anything that failed is logged and reported in `notice`.
     """
-    polylines: dict[str, list[list[float]]] = {}
-    for h in candidates:
-        if h.latitude is not None and h.longitude is not None:
-            polylines[h.hospital_id] = _straight_polyline(
-                request.latitude, request.longitude, h.latitude, h.longitude
-            )
-
     if not enable_live_lookup:
         return LiveGeoEnrichment(
             resolved_road_name=request.highway_km_marker,
             updated_candidates=candidates,
-            polylines_by_hospital=polylines,
+            polylines_by_hospital=_straight_lines(request, candidates),
             geo_source="STATIC_CORRIDOR_FALLBACK",
         )
 
-    candidates = _presets_near(request, candidates)
-    google_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
-    resolved_road: Optional[str] = None
-    discovered: list[HospitalCandidate] = []
-    geo_source: GeoSourceType = "STATIC_CORRIDOR_FALLBACK"
+    presets = _presets_near(request, candidates)
+    if demo_offline():
+        return _preset_only(request, presets, "Offline demo mode, using preset data.")
 
+    failed: set[str] = set()
+    token = _failed_services.set(failed)
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(4.8, connect=1.5)) as client:
-            if google_key:
-                g_road, g_hosps = await asyncio.gather(
-                    _fetch_google_road_name(client, google_key, request.latitude, request.longitude),
-                    _discover_google_hospitals(client, google_key, request.latitude, request.longitude, request.corridor_id),
-                )
-                if g_road:
-                    resolved_road = g_road
-                if g_hosps:
-                    discovered = g_hosps
-                    geo_source = "GOOGLE_PLACES_ROUTES"
+        return await _live_lookup(request, presets, failed)
+    except Exception as exc:  # last resort: a lookup bug must never stop a dispatch
+        logger.error("Live lookup crashed: %s", type(exc).__name__)
+        return _preset_only(request, presets, "Map services offline, using preset data.")
+    finally:
+        _failed_services.reset(token)
 
-            # Zero-key OpenStreetMap discovery (default, or fallback if Google returned nothing)
-            if not discovered:
-                if request.scenario_id == "MAP_SEARCH" and request.highway_km_marker:
-                    resolved_road = request.highway_km_marker
-                osm_road, osm_hosps = await asyncio.gather(
-                    _fetch_nominatim_road(client, request.latitude, request.longitude)
-                    if not resolved_road
-                    else asyncio.sleep(0, result=resolved_road),
-                    _discover_overpass_hospitals(client, request.latitude, request.longitude, request.corridor_id),
-                )
-                if isinstance(osm_road, str) and osm_road:
-                    resolved_road = osm_road
-                if osm_hosps:
-                    discovered = osm_hosps
-                    geo_source = "LIVE_OSM_OVERPASS"
 
-            # Preset hospitals near the crash have known capabilities; map results never do.
-            known = {h.name.strip().lower() for h in candidates}
-            working_candidates = candidates + [h for h in discovered if h.name.strip().lower() not in known]
+async def _live_lookup(
+    request: CrashTriggerRequest,
+    presets: list[HospitalCandidate],
+    failed: set[str],
+) -> LiveGeoEnrichment:
+    google_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
+    lat, lon = request.latitude, request.longitude
+    road: Optional[str] = request.highway_km_marker if request.scenario_id == "MAP_SEARCH" else None
+    discovered: list[HospitalCandidate] = []
+    source: GeoSourceType = "STATIC_CORRIDOR_FALLBACK"
 
-            # Compute road-snapped driving routes (Google Directions if key set, else OSRM)
-            route_tasks = []
-            for h in working_candidates:
-                if h.latitude is not None and h.longitude is not None:
-                    if google_key and geo_source == "GOOGLE_PLACES_ROUTES":
-                        route_tasks.append(_fetch_google_route(client, google_key, request.latitude, request.longitude, h.latitude, h.longitude))
-                    else:
-                        route_tasks.append(_fetch_osrm_route(client, request.latitude, request.longitude, h.latitude, h.longitude))
-                else:
-                    route_tasks.append(asyncio.sleep(0, result=None))
+    async def known_road() -> Optional[str]:
+        return road
 
-            route_results = await asyncio.gather(*route_tasks, return_exceptions=True)
-
-            final_candidates: list[HospitalCandidate] = []
-            osrm_hits = 0
-            for hosp, r_res in zip(working_candidates, route_results):
-                if isinstance(r_res, tuple) and len(r_res) == 3:
-                    dist_km, eta_min, poly = r_res
-                    osrm_hits += 1
-                    final_candidates.append(hosp.model_copy(update={
-                        "distance_km": dist_km,
-                        "eta_minutes": eta_min,
-                        "eta_source": "GOOGLE" if geo_source == "GOOGLE_PLACES_ROUTES" else "OSRM",
-                    }))
-                    if poly:
-                        polylines[hosp.hospital_id] = poly
-                else:
-                    final_candidates.append(_with_estimated_eta(request, hosp))
-                    polylines[hosp.hospital_id] = _straight_polyline(
-                        request.latitude, request.longitude, hosp.latitude, hosp.longitude
-                    )
-
-            if geo_source == "STATIC_CORRIDOR_FALLBACK" and (osrm_hits > 0 or resolved_road):
-                geo_source = "LIVE_OSRM_NOMINATIM"
-
-            return LiveGeoEnrichment(
-                resolved_road_name=resolved_road or request.highway_km_marker,
-                updated_candidates=final_candidates,
-                polylines_by_hospital=polylines,
-                geo_source=geo_source,
+    async with httpx.AsyncClient(timeout=httpx.Timeout(4.8, connect=1.5)) as client:
+        if google_key:
+            google_road, google_hospitals = await _within_deadline(
+                _fetch_google_road_name(client, google_key, lat, lon),
+                _discover_google_hospitals(client, google_key, lat, lon, request.corridor_id),
             )
-    except Exception:
-        return LiveGeoEnrichment(
-            resolved_road_name=request.highway_km_marker,
-            updated_candidates=[_with_estimated_eta(request, h) for h in candidates],
-            polylines_by_hospital=polylines,
-            geo_source="STATIC_CORRIDOR_FALLBACK",
+            road = road or google_road
+            if google_hospitals:
+                discovered, source = google_hospitals, "GOOGLE_PLACES_ROUTES"
+        if not discovered:
+            osm_road, osm_hospitals = await _within_deadline(
+                known_road() if road else _fetch_nominatim_road(client, lat, lon),
+                _discover_overpass_hospitals(client, lat, lon, request.corridor_id),
+            )
+            road = road or osm_road
+            if osm_hospitals:
+                discovered, source = osm_hospitals, "LIVE_OSM_OVERPASS"
+
+        # Preset hospitals near the crash have known capabilities; map results never do.
+        known = {h.name.strip().lower() for h in presets}
+        hospitals = presets + [h for h in discovered if h.name.strip().lower() not in known]
+        use_google = source == "GOOGLE_PLACES_ROUTES"
+        routes = await asyncio.gather(
+            *(
+                _fetch_google_route(client, google_key, lat, lon, h.latitude, h.longitude)
+                if use_google
+                else _fetch_osrm_route(client, lat, lon, h.latitude, h.longitude)
+                for h in hospitals
+            )
         )
+
+    polylines = _straight_lines(request, hospitals)
+    final: list[HospitalCandidate] = []
+    for h, route in zip(hospitals, routes):
+        if route is None:
+            final.append(_with_estimated_eta(request, h))
+            continue
+        km, minutes, line = route
+        final.append(h.model_copy(update={
+            "distance_km": km, "eta_minutes": minutes, "eta_source": "GOOGLE" if use_google else "OSRM",
+        }))
+        if line:
+            polylines[h.hospital_id] = line
+
+    routed = sum(r is not None for r in routes)
+    if not discovered and not routed:
+        return _preset_only(request, presets, "Map services offline, using preset data.")
+    notes = []
+    if not discovered:
+        source = "LIVE_OSRM_NOMINATIM"
+        notes.append("Hospital search unavailable, using preset hospitals.")
+    if routed < len(hospitals):
+        notes.append("Some road routes unavailable, so those drive times are straight-line estimates.")
+    if failed:
+        logger.info("Continuing without: %s", ", ".join(sorted(failed)))
+    return LiveGeoEnrichment(
+        resolved_road_name=(road or request.highway_km_marker or "")[:MAX_ROAD_NAME_CHARS] or None,
+        updated_candidates=final,
+        polylines_by_hospital=polylines,
+        geo_source=source,
+        notice=" ".join(notes) or None,
+    )
 
 
 async def search_location_india(query: str) -> Optional[dict]:
@@ -583,45 +639,10 @@ async def search_location_india(query: str) -> Optional[dict]:
     if not q:
         return None
 
-    google_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(2.5, connect=1.2)) as client:
-            if google_key:
-                resp = await client.get(
-                    GOOGLE_GEOCODE_URL,
-                    params={"address": f"{q}, India", "key": google_key},
-                )
-                if resp.status_code == 200:
-                    results = resp.json().get("results") or []
-                    if results:
-                        loc = results[0]["geometry"]["location"]
-                        return {
-                            "query": q,
-                            "display_name": results[0].get("formatted_address", q),
-                            "latitude": round(float(loc["lat"]), 6),
-                            "longitude": round(float(loc["lng"]), 6),
-                            "source": "GOOGLE_PLACES_ROUTES",
-                        }
-
-            resp = await client.get(
-                NOMINATIM_SEARCH_URL,
-                params={"q": q, "format": "jsonv2", "countrycodes": "in", "limit": "1"},
-                headers={"User-Agent": USER_AGENT},
-            )
-            if resp.status_code == 200:
-                items = resp.json()
-                if items:
-                    top = items[0]
-                    parts = [p.strip() for p in str(top.get("display_name", q)).split(",")[:3]]
-                    return {
-                        "query": q,
-                        "display_name": ", ".join(parts),
-                        "latitude": round(float(top["lat"]), 6),
-                        "longitude": round(float(top["lon"]), 6),
-                        "source": "LIVE_OSM_OVERPASS",
-                    }
-    except Exception:
-        pass
+    if not demo_offline():
+        live = await _search_live(q)
+        if live:
+            return live
 
     # Offline fallback presets
     low = q.lower()
@@ -635,3 +656,38 @@ async def search_location_india(query: str) -> Optional[dict]:
                 "source": "STATIC_CORRIDOR_FALLBACK",
             }
     return None
+
+
+@_logged_lookup("Location search")
+async def _search_live(q: str) -> Optional[dict]:
+    google_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
+    async with httpx.AsyncClient(timeout=httpx.Timeout(2.5, connect=1.2)) as client:
+        if google_key:
+            resp = await client.get(GOOGLE_GEOCODE_URL, params={"address": f"{q}, India", "key": google_key})
+            results = _json_or_raise(resp).get("results") or []
+            if results:
+                loc = results[0]["geometry"]["location"]
+                return {
+                    "query": q,
+                    "display_name": results[0].get("formatted_address", q)[:MAX_ROAD_NAME_CHARS],
+                    "latitude": round(float(loc["lat"]), 6),
+                    "longitude": round(float(loc["lng"]), 6),
+                    "source": "GOOGLE_PLACES_ROUTES",
+                }
+        resp = await client.get(
+            NOMINATIM_SEARCH_URL,
+            params={"q": q, "format": "jsonv2", "countrycodes": "in", "limit": "1"},
+            headers={"User-Agent": USER_AGENT},
+        )
+        items = _json_or_raise(resp)
+        if not items:
+            return None
+        top = items[0]
+        parts = [p.strip() for p in str(top.get("display_name", q)).split(",")[:3]]
+        return {
+            "query": q,
+            "display_name": ", ".join(parts)[:MAX_ROAD_NAME_CHARS],
+            "latitude": round(float(top["lat"]), 6),
+            "longitude": round(float(top["lon"]), 6),
+            "source": "LIVE_OSM_OVERPASS",
+        }

@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, main
+from app import db, guards, main
 from app.engines import geo_live
 from app.models.schemas import CrashTriggerRequest, HospitalCandidate, ParamedicVitals
 
@@ -78,6 +78,7 @@ def client(tmp_path, monkeypatch):
     async def empty(*a, **k):
         return []
 
+    guards.reset_rate_limits()
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(geo_live, "_discover_overpass_hospitals", empty)
     monkeypatch.setattr(geo_live, "_fetch_nominatim_road", none)

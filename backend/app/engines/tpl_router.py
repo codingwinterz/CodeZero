@@ -119,7 +119,7 @@ def _build_er_prep_checklist(
     )
 
     # Item 2: Blood Bank & Hemorrhage Control
-    if vitals.bleeding_severity in ("SEVERE", "CRITICAL_SUSPECTED") or "88/" in vitals.blood_pressure or "84/" in vitals.blood_pressure:
+    if vitals.bleeding_severity in ("SEVERE", "CRITICAL_SUSPECTED"):
         blood_action = (
             "Activate Massive Transfusion Protocol (MTP): stage 4 units O-Negative PRBC, "
             "2 units FFP, rapid infuser, and 1g IV Tranexamic Acid (TXA) at trauma bay."

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 from pydantic import BaseModel, Field
 
 
@@ -54,6 +54,7 @@ class CrashTriggerRequest(BaseModel):
     vehicle_type: str = Field(
         ...,
         min_length=2,
+        max_length=60,
         description="Vehicle classification (e.g. Two-Wheeler, Heavy-Truck-Collision).",
     )
     rollover_detected: bool = Field(
@@ -62,14 +63,17 @@ class CrashTriggerRequest(BaseModel):
     )
     caller_language: str = Field(
         default="Tamil",
+        max_length=30,
         description="Primary language of the emergency caller.",
     )
     caller_transcript: str = Field(
         default="",
+        max_length=2000,
         description="ASR transcript from the Good Samaritan / bystander call.",
     )
     paramedic_transcript: Optional[str] = Field(
         default=None,
+        max_length=2000,
         description="Voice triage note from arriving 108 ambulance paramedic.",
     )
     speech_clarity_ratio: float = Field(
@@ -78,28 +82,34 @@ class CrashTriggerRequest(BaseModel):
         le=1.0,
         description="Speech-band (300-3400 Hz) to broadband audio clarity ratio (0.0-1.0).",
     )
-    visual_triage_icons: list[str] = Field(
+    visual_triage_icons: list[Annotated[str, Field(max_length=40)]] = Field(
         default_factory=list,
+        max_length=8,
         description="1-Tap Visual Emergency Icons selected for loud highway triage.",
     )
     good_samaritan_name: str = Field(
         default="Anonymous Citizen Responder",
+        max_length=80,
         description="Optional responder label (anonymity preserved under Section 134A).",
     )
     good_samaritan_phone: Optional[str] = Field(
         default=None,
+        max_length=30,
         description="Optional masked callback reference.",
     )
     highway_km_marker: Optional[str] = Field(
         default=None,
+        max_length=200,
         description="Nearest NHAI kilometer stone / landmark.",
     )
     weather_condition: str = Field(
         default="Clear",
+        max_length=120,
         description="Environmental condition at crash site.",
     )
     scenario_id: Optional[str] = Field(
         default=None,
+        max_length=60,
         description="Optional deterministic scenario identifier.",
     )
 
@@ -300,7 +310,7 @@ class EDARPoliceReport(BaseModel):
     )
     populated_field_count: int = Field(default=18, description="Number of iRAD/eDAR fields populated.")
     irad_sync_status: str = Field(
-        default="READY_FOR_CCTNS_IRAD_SYNC",
+        default="DRAFT_NOT_SENT",
         description="Synchronization status with MoRTH iRAD/eDAR portal.",
     )
 
@@ -376,6 +386,8 @@ class CodeZeroState(BaseModel):
         default=None,
         description="Seconds until hospital arrival, both legs included.",
     )
+    geo_notice: Optional[str] = Field(default=None, description="Shown when a map lookup failed or is switched off.")
+    demo_offline: bool = Field(default=False, description="DEMO_OFFLINE is on, so screens must not load map tiles.")
     bay_locked_at_ist: Optional[str] = Field(
         default=None,
         description="When the receiving ER acknowledged and locked its trauma bay.",
