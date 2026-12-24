@@ -220,7 +220,6 @@ SCENARIO_PRESETS: dict[str, CrashTriggerRequest] = {
 def _build_system_alerts(
     request: CrashTriggerRequest,
     state_vitals_fallback: bool,
-    extrication_dispatched: bool,
     routing: TPLRoutingDecision,
     geo_source: str,
 ) -> list[str]:
@@ -237,11 +236,6 @@ def _build_system_alerts(
         alerts.append(
             f"DUAL-MODE FALLBACK: Speech-band clarity {int(round(request.speech_clarity_ratio * 100))}% < 35%. "
             "1-Tap Visual Emergency Icons recommended; kinematic G-force triage active (confidence 0.54)."
-        )
-    if extrication_dispatched:
-        alerts.append(
-            f"HYDRAULIC EXTRICATION DISPATCHED: {request.vehicle_type} at {request.peak_g_force:.1f}G "
-            "triggered parallel NHAI heavy rescue unit."
         )
     alerts.extend(r.message for r in routing.decision_reasons)
     bypassed = [h.name for h in routing.hospital_candidates if h.status == "REJECTED"]
@@ -309,7 +303,6 @@ async def _execute_crash_pipeline(
     alerts = _build_system_alerts(
         request=effective_request,
         state_vitals_fallback=vitals.fallback_triggered,
-        extrication_dispatched=routing.extrication_unit_dispatched,
         routing=routing,
         geo_source=geo_enrichment.geo_source,
     )

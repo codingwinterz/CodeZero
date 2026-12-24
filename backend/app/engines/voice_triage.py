@@ -16,6 +16,7 @@ from app.models.schemas import (
 SPEECH_CLARITY_THRESHOLD = 0.35
 FALLBACK_EXTRACTION_CONFIDENCE = 0.54
 AIRWAY_MAX_GCS = 8
+ENTRAPMENT_INJURY = "Vehicle Cabin / Steering Column Entrapment"
 AIRWAY_MIN_ISS = 25
 
 
@@ -219,7 +220,7 @@ def _extract_injuries(combined_text: str, request: CrashTriggerRequest) -> list[
         ),
         (
             ("entrapment", "trapped", "pinned", "steering column", "ଫସି"),
-            "Vehicle Cabin / Steering Column Entrapment",
+            ENTRAPMENT_INJURY,
         ),
         (
             ("spinal", "cervical", "neck injury", "spine"),
@@ -441,6 +442,7 @@ def extract_paramedic_vitals(request: CrashTriggerRequest) -> ParamedicVitals:
         extraction_confidence=extraction_confidence,
         fallback_triggered=False,
         fallback_reason=None,
+        entrapment_reported=ENTRAPMENT_INJURY in suspected_injuries,
         airway_cardiac_emergency=bool(airway),
         airway_evidence=airway,
         triage_source=triage_source,

@@ -14,3 +14,4 @@ Each one needs review by a clinician or the 108 service before real use.
 | Preset hospital capabilities (CT, ICU beds, blood bank, neurosurgery) | demo data | `hospitals_tpl.json` | Illustrative values. They have not been confirmed with the hospitals. |
 | Hospitals found on the live map have unknown capabilities | always | - | They are listed but never chosen as a trauma centre. Only the airway exception can send a patient to one. |
 | Drive time without a routing service: straight line x 1.25 at 42 km/h | fixed | `geo_live.py` | Rough estimate, labelled `ESTIMATE` in the data. |
+| Heavy rescue (VEERA-type) is requested for heavy trucks or a reported entrapment, never for G-force alone | rule | - | Our rule, not an official VEERA dispatch criterion. |

@@ -344,7 +344,7 @@ def run_evaluation() -> dict[str, Any]:
             and sel.icu_beds_available > 0
         )
         vtype = req.vehicle_type.lower()
-        rule_expects_extrication = ("heavy" in vtype and "truck" in vtype) or req.peak_g_force >= 8.0
+        rule_expects_extrication = ("heavy" in vtype and "truck" in vtype) or vitals.entrapment_reported
         edar_fields = sum(1 for f in EDAR_CORE_FIELDS if _is_populated(getattr(edar, f)))
 
         records.append(
@@ -495,6 +495,8 @@ def run_evaluation() -> dict[str, Any]:
                 "Synthetic, seeded inputs evaluated against the static 6-hospital hospitals_tpl.json dataset.",
                 "Latency is in-process engine time only (no network, ASR, or WebSocket I/O); varies by machine.",
                 "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
+                "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
+                "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
                 "manual_time_saved_mins is a fixed 42-minute per-packet estimate set in edar_compiler, not a field measurement.",
             ],
         },
@@ -546,7 +548,7 @@ def print_report(results: dict[str, Any]) -> None:
     row("  Sensitivity (Cohort C dispatched)", f"{ex['sensitivity_pct']}% ({ex['true_positive']}/{ex['true_positive'] + ex['false_negative']})")
     row("  Specificity (A/B/D not dispatched)", f"{ex['specificity_pct']}% ({ex['true_negative']}/{ex['true_negative'] + ex['false_positive']})")
     row("  Overall accuracy", f"{ex['accuracy_pct']}%")
-    row("  Conformance to rule (truck OR >= 8.0G)", f"{ex['rule_conformance_pct']}%")
+    row("  Conformance to rule (truck OR reported entrapment)", f"{ex['rule_conformance_pct']}%")
     line()
     print(f"  SPEECH-BAND CLARITY FALLBACK (< {int(s['speech_clarity_fallback']['threshold_ratio'] * 100)}% 300-3400 Hz ratio)")
     ag = s["speech_clarity_fallback"]
@@ -580,7 +582,7 @@ def print_report(results: dict[str, Any]) -> None:
     if tf["under_triaged_ids"]:
         print(f"   - Under-triaged incidents: {', '.join(tf['under_triaged_ids'])}")
     if ex["false_positive_ids"]:
-        print(f"   - Precautionary extrication on non-truck >= 8.0G: {', '.join(ex['false_positive_ids'])}")
+        print(f"   - Extrication sent outside Cohort C: {', '.join(ex['false_positive_ids'])}")
     line("=")
     try:
         shown = RESULTS_PATH.relative_to(Path.cwd())

@@ -63,40 +63,22 @@ def _needs_neurosurgery(vitals: ParamedicVitals) -> bool:
     )
 
 
-def _evaluate_extrication(request: CrashTriggerRequest) -> tuple[bool, Optional[str]]:
-    vehicle_lower = request.vehicle_type.lower()
-    is_heavy_truck = (
-        "heavy-truck-collision" in vehicle_lower
-        or ("heavy" in vehicle_lower and "truck" in vehicle_lower)
-    )
-    high_g = request.peak_g_force >= 8.0
-
-    if is_heavy_truck and high_g:
-        return (
-            True,
-            (
-                f"Heavy-Truck-Collision ({request.peak_g_force:.1f}G >= 8.0G threshold): "
-                "Dispatched NHAI Hydraulic Rescue & Extrication Unit (spreaders/cutters) "
-                "in parallel with ALS 108 ambulance."
-            ),
+def _evaluate_extrication(request: CrashTriggerRequest, vitals: ParamedicVitals) -> Optional[DecisionReason]:
+    """Send heavy rescue for a heavy truck or a reported entrapment. G-force alone is not enough."""
+    vehicle = request.vehicle_type.lower()
+    if "heavy" in vehicle and "truck" in vehicle:
+        return DecisionReason(
+            code="EXTRICATION_HEAVY_TRUCK",
+            effect="INFO",
+            message=f"Heavy truck collision ({request.peak_g_force:.1f}G): VEERA-type heavy rescue unit requested.",
         )
-    if is_heavy_truck:
-        return (
-            True,
-            (
-                f"Heavy-Truck-Collision detected ({request.peak_g_force:.1f}G): "
-                "Dispatched NHAI Hydraulic Extrication Unit for commercial cabin pinning risk."
-            ),
+    if vitals.entrapment_reported:
+        return DecisionReason(
+            code="EXTRICATION_ENTRAPMENT_REPORTED",
+            effect="INFO",
+            message="Caller or paramedic reports someone trapped: VEERA-type heavy rescue unit requested.",
         )
-    if high_g:
-        return (
-            True,
-            (
-                f"Extreme deceleration telemetry ({request.peak_g_force:.1f}G >= 8.0G threshold): "
-                "Dispatched Hydraulic Extrication & Structural Rescue Unit."
-            ),
-        )
-    return False, None
+    return None
 
 
 def _build_er_prep_checklist(
@@ -182,7 +164,7 @@ def _build_er_prep_checklist(
     if extrication_dispatched:
         handoff_action = (
             f"Stage Rapid Sequence Intubation (RSI), crush-syndrome hyperkalemia kit, and "
-            f"open live telemetry bridge with NHAI Hydraulic Extrication Unit ({request.peak_g_force:.1f}G impact)."
+            f"open a radio link with the heavy rescue unit ({request.peak_g_force:.1f}G impact)."
         )
         handoff_unit = "Anesthesiology & Field Extrication Liaison"
     elif vitals.fallback_triggered:
@@ -448,11 +430,19 @@ def route_to_tpl_hospital(
     evaluated = sorted(scored.values(), key=lambda h: (_STATUS_ORDER[h.status], -h.routing_score, h.eta_minutes))
     for i, h in enumerate(evaluated):
         if h.status == "STANDBY" and not h.selection_rationale:
+            standby = DecisionReason(
+                code="LOWER_PRIORITY",
+                effect="INFO",
+                message=f"Not chosen: score {h.routing_score:.0f}, {h.eta_minutes:.0f} min away.",
+            )
             evaluated[i] = h.model_copy(
-                update={"selection_rationale": f"Standby: score {h.routing_score:.0f}, {h.eta_minutes:.0f} min away."}
+                update={"selection_rationale": standby.message, "reasons": [*h.reasons, standby]}
             )
 
-    extrication_dispatched, extrication_reason = _evaluate_extrication(request)
+    extrication = _evaluate_extrication(request, vitals)
+    extrication_dispatched = extrication is not None
+    if extrication:
+        decision_reasons.append(extrication)
     if first_stop is None:
         checklist, door_to_ct = [], None
     elif is_trauma_capable(first_stop):
@@ -472,7 +462,7 @@ def route_to_tpl_hospital(
         selected_hospital=first_stop,
         hospital_candidates=evaluated,
         extrication_unit_dispatched=extrication_dispatched,
-        extrication_reason=extrication_reason,
+        extrication_reason=extrication.message if extrication else None,
         er_prep_checklist=checklist,
         projected_door_to_ct_mins=door_to_ct,
         recommendation=recommendation,

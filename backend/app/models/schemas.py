@@ -190,6 +190,10 @@ class ParamedicVitals(BaseModel):
         default_factory=list,
         description="Phrases or icons that set airway_cardiac_emergency.",
     )
+    entrapment_reported: bool = Field(
+        default=False,
+        description="True if a transcript says someone is trapped or pinned.",
+    )
     triage_source: str = Field(
         ...,
         description="Pipeline provenance for extracted vitals.",
