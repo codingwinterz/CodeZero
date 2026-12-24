@@ -40,3 +40,11 @@ def test_every_hospital_is_explained_on_presets(make_request, make_vitals):
     for tier in ("CRITICAL", "MODERATE"):
         d = route_to_tpl_hospital(make_request(), make_vitals(tier))
         assert all(h.what_would_change for h in d.hospital_candidates)
+
+
+def test_airway_case_admits_when_nothing_would_change(make_request, make_vitals, make_hospital):
+    d = route_to_tpl_hospital(
+        make_request(), make_vitals(airway_cardiac_emergency=True, airway_evidence=["no pulse"]),
+        [make_hospital("APEX", 5), make_hospital("CLINIC", 9, capable=False)],
+    )
+    assert _explain(d)["APEX"] == "Nothing: it is also the best choice without the airway or cardiac emergency."

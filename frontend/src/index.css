@@ -80,7 +80,6 @@
 
 /* Dark Leaflet overrides */
 .leaflet-container {
-  background: #090F1D !important;
   font-family: var(--font-sans) !important;
 }
 .leaflet-popup-content-wrapper,

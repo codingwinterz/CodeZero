@@ -355,6 +355,9 @@ def _what_would_change(
     if vitals.airway_cardiac_emergency and chosen:
         normal = rerun(vitals.model_copy(update={"airway_cardiac_emergency": False}), others)
         if h.selected:
+            same = normal.recommendation == "DIRECT_TO_TRAUMA_CENTRE" and normal.selected_hospital.hospital_id == h.hospital_id
+            if same:
+                return "Nothing: it is also the best choice without the airway or cardiac emergency."
             return f"If the patient were breathing with a pulse, {_outcome(normal)}."
         return f"The nearest facility goes first in an airway or cardiac emergency; {chosen.name} is closer."
     if h.capability_source == "UNVERIFIED":

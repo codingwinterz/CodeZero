@@ -95,8 +95,8 @@ function BenchmarkBody() {
   const s = data.summary;
   const tiles = [
     { label: "Mean Engine Latency (in-process)", value: `${s.latency_end_to_end.mean_ms.toFixed(2)} ms`, sub: `p95 ${s.latency_end_to_end.p95_ms.toFixed(2)} ms`, tone: "text-cyan-300" },
-    { label: "SIMULATED TRANSFER AVOIDANCE", value: `${Math.round(s.secondary_transfer_avoidance.rate_pct)}%`, sub: `${s.secondary_transfer_avoidance.avoided}/${s.secondary_transfer_avoidance.critical_incidents} simulated critical cases`, tone: "text-emerald-300" },
-    { label: "Simulated Rescue-Dispatch Accuracy", value: `${s.extrication.accuracy_pct}%`, sub: `${s.extrication.sensitivity_pct}% Sens · ${s.extrication.specificity_pct}% Spec`, tone: "text-amber-300" },
+    { label: "Simulated Transfer Avoidance (circular)", value: `${Math.round(s.secondary_transfer_avoidance.rate_pct)}%`, sub: `${s.secondary_transfer_avoidance.avoided}/${s.secondary_transfer_avoidance.critical_incidents} simulated critical cases`, tone: "text-emerald-300" },
+    { label: "Rescue Rule Check (circular)", value: `${s.extrication.accuracy_pct}%`, sub: "Label and rule are both heavy truck", tone: "text-amber-300" },
     { label: "Simulated Clarity Fallback (<35%)", value: `${s.speech_clarity_fallback.cohort_d_fallback_rate_pct}%`, sub: `${s.speech_clarity_fallback.cohorts_abc_false_fallback_rate_pct}% false fallbacks`, tone: "text-rose-300" },
   ];
 

@@ -20,7 +20,6 @@ CORRIDOR_EDAR_CONTEXT: dict[str, dict[str, str]] = {
         "state_code": "TN",
         "police_station_jurisdiction": "Sriperumbudur Traffic & Highway Police Station (Kanchipuram District)",
         "corridor_highway_code": "NH-48 (Chennai–Bengaluru Golden Quadrilateral)",
-        "default_km_marker": "NH-48 KM 38.4, Sriperumbudur Flyover Approach",
         "highway_geometry_context": (
             "6-lane divided National Highway with grade-separated flyover merge, "
             "industrial freight access ramp, and high-speed weaving zone"
@@ -31,7 +30,6 @@ CORRIDOR_EDAR_CONTEXT: dict[str, dict[str, str]] = {
         "state_code": "OD",
         "police_station_jurisdiction": "Khordha Sadar Highway Traffic Police Station (Khordha District)",
         "corridor_highway_code": "NH-16 (Kolkata–Chennai East Coast Freight Corridor)",
-        "default_km_marker": "NH-16 KM 27.8, Khordha Bypass Blackspot",
         "highway_geometry_context": (
             "4-lane divided National Highway freight corridor with at-grade median opening, "
             "heavy commercial lay-by, and low-visibility sweeping curve"
@@ -49,7 +47,6 @@ OUTSIDE_CORRIDOR = {
     "state_code": NOT_DETERMINED,
     "police_station_jurisdiction": NOT_DETERMINED,
     "corridor_highway_code": NOT_DETERMINED,
-    "default_km_marker": NOT_DETERMINED,
     "highway_geometry_context": NOT_DETERMINED,
     "sanjaya_blackspot_id": "None on file",
 }
@@ -96,7 +93,9 @@ def compile_edar_police_report(
 
     state_code = context["state_code"]
     edar_case_id = f"eDAR-{state_code if near_corridor else 'XX'}-{now_ist.strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
-    km_marker = request.highway_km_marker or context["default_km_marker"]
+    km_marker = (
+        request.highway_km_marker or f"GPS {request.latitude:.5f}, {request.longitude:.5f} (road name unknown)"
+    )
 
     severity_label = (
         f"{SEVERITY_LABELS[vitals.iss_risk_tier]} (provisional, from triage tier {vitals.iss_risk_tier}, "
@@ -107,7 +106,6 @@ def compile_edar_police_report(
         state_code,
         context["police_station_jurisdiction"],
         context["corridor_highway_code"],
-        km_marker,
         context["highway_geometry_context"],
     ].count(NOT_DETERMINED)
 

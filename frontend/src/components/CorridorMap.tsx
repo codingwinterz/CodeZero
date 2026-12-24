@@ -248,7 +248,7 @@ export function CorridorMap({
       }`}
     >
       {/* Top-Left HUD: Road Name + Live Geo Source Badge */}
-      <div className="pointer-events-none absolute left-12 top-3 z-[1000] flex max-w-[48%] flex-wrap items-center gap-2">
+      <div className="pointer-events-none absolute left-14 right-3 top-14 z-[1000] flex flex-wrap items-center gap-2">
         <div className="pointer-events-auto flex items-center gap-2 rounded-md border border-[#1F2937] bg-[#090D16]/90 px-3 py-1.5">
           <span className="h-2 w-2 shrink-0 rounded-full bg-rose-500" />
           <span className="truncate text-xs font-bold tracking-wide text-slate-100">

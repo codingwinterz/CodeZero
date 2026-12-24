@@ -61,3 +61,8 @@ def test_receipt_hash_can_be_recomputed_and_detects_changes(make_request):
 def test_receipts_are_unique(make_request):
     a, b = (generate_good_samaritan_pass(make_request(), "CZ-TEST") for _ in range(2))
     assert a.certificate_id != b.certificate_id and a.verification_hash_sha256 != b.verification_hash_sha256
+
+
+def test_unknown_road_is_not_given_the_preset_landmark(make_request, make_vitals):
+    report = _edar(make_request(latitude=12.99, longitude=80.0), make_vitals())
+    assert report.highway_km_marker == "GPS 12.99000, 80.00000 (road name unknown)"
