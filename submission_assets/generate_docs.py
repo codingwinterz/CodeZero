@@ -1,7 +1,7 @@
 """
 Generate IIT Madras RSIC 2027 submission documents:
   1. submission_assets/generated/CodeZero_Idea_Submission.docx  (Card 01)
-  2. submission_assets/generated/CodeZero_Pitch_Deck.pptx       (Card 04, 9 slides)
+  2. submission_assets/generated/CodeZero_Pitch_Deck.pptx       (Card 04, 10 slides)
 
 Metrics come from backend/benchmarks/eval_results.json. Output goes to generated/ so the
 hand-edited files next to this script are never overwritten.
@@ -226,7 +226,7 @@ def build_docx() -> None:
     _add_heading_1(doc, "2. Problem Definition")
     _add_body(
         doc,
-        "India records 36.3 deaths per 100 road crashes on its highway and arterial corridors. Even when a crash is "
+        "India recorded 36.3 deaths per 100 road accidents in 2024 and 36.7 in 2025 (MoRTH, Road Accidents in India). Even when a crash is "
         "survived on impact, the Golden Hour is routinely lost across four uncoordinated handoff failures:",
     )
     _add_bullet(
@@ -300,7 +300,7 @@ def build_docx() -> None:
         "Q2 — 108 Ambulance, TPL Routing & Voice-to-Vitals (voice_triage.py + tpl_router.py): ",
         "Extracts structured clinical vitals (GCS, Age/Sex, BP, Bleeding, ISS Risk Tier) from hands-free speech dictation "
         "and works out what the patient needs (CT, open ICU bed, neurosurgery, blood bank), rules out hospitals that lack it, "
-        "and picks the shortest drive among the rest. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
+        "and picks the shortest drive among the rest. If none in range has it all, it uses the nearest with CT and ICU and flags the gap. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
     )
     _add_bullet(
         doc,
@@ -408,7 +408,7 @@ def build_docx() -> None:
 
 
 # =========================================================================== #
-# Part 2: PPTX — Card 04 Pitch Deck (9 Dark-Themed Tactical Slides)
+# Part 2: PPTX — Card 04 Pitch Deck (10 Dark-Themed Tactical Slides)
 # =========================================================================== #
 BG_DARK = PptRGB(0x02, 0x06, 0x17)      # slate-950
 CARD_BG = PptRGB(0x0F, 0x17, 0x2A)      # slate-900
@@ -474,7 +474,7 @@ def _new_slide(prs: Presentation, slide_num: int, tag: str, title: str, accent: 
     ftf.margin_left = 0
     fp = ftf.paragraphs[0]
     fr = fp.add_run()
-    fr.text = f"CodeZero  ·  IIT Madras RSIC 2027 (Theme 03: Emergency Care That Saves Crash Victims)  ·  Slide {slide_num}/9"
+    fr.text = f"CodeZero  ·  IIT Madras RSIC 2027 (Theme 03: Emergency Care That Saves Crash Victims)  ·  Slide {slide_num}/10"
     fr.font.name = "Calibri"
     fr.font.size = PptPt(10)
     fr.font.color.rgb = TXT_MUTED
@@ -694,7 +694,7 @@ def build_pptx() -> None:
         s3, 0.6, 1.55, 5.95, 2.5,
         "Q1 · Public & Bystander Shield",
         [
-            "Captures crash telemetry (GPS, G-force, rollover) with Dual-Mode Voice + 1-Tap Visual Emergency Icons (Tamil, Odia, Hindi, English).",
+            "Captures crash telemetry (GPS, G-force, rollover) with Dual-Mode Voice + 1-Tap Visual Emergency Icons (voice in Tamil and English; Odia and Hindi voice planned).",
             "Issues a SHA-256-hashed Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
         ],
         C_EMERALD, "CITIZEN INTAKE",
@@ -738,7 +738,7 @@ def build_pptx() -> None:
 
     _add_card(
         s4, 0.6, 3.2, 5.95, 3.55,
-        "Verified PoC Capabilities (run_eval.py, seed=2027)",
+        "What the PoC Does (run_eval.py, seed=2027)",
         [
             "Full FastAPI + SQLite + Nationwide OSM Overpass/OSRM (optional Google Maps) + React/Leaflet/Web Audio workbench.",
             f"100 simulated scenarios (synthetic inputs): {_TRIAGE['under_triaged_count']}/{_TRIAGE['ground_truth_critical_incidents']} under-triaged; {_S['edar']['fields_populated']}/{_S['edar']['fields_possible']} eDAR fields filled. {BASELINE_TEXT}",
@@ -758,10 +758,35 @@ def build_pptx() -> None:
     )
 
     # ------------------------------------------------------------------ #
-    # Slide 5: 4. Road Safety Impact
+    # Slide 5: Working prototype (screenshots of the app on preset demo data)
     # ------------------------------------------------------------------ #
-    s5 = _new_slide(prs, 5, "4. Road Safety Impact", "Addressing India's 36.3 Deaths per 100 Crashes Crisis", C_ROSE)
-    _add_kpi_tile(s5, 0.6, 1.55, 3.85, 1.45, "36.3 / 100", "India Highway Crash Fatality Rate\nTarget: Compress Golden-Hour Delays", C_ROSE)
+    sp = _new_slide(prs, 5, "Working Prototype", "Nearest Clinic Bypassed, ER Told Before Arrival", C_EMERALD)
+    for left, name, accent, badge, heading, text in (
+        (0.6, "routing.jpg", C_EMERALD, "Step 1 · Routing",
+         "Clinic ruled out, trauma centre chosen",
+         "Sriperumbudur PHC (6 min) has no CT, ICU, neurosurgery or blood bank, so it is ruled out with the reasons shown. "
+         "Saveetha (14 min) is chosen."),
+        (6.78, "phone_and_er.jpg", C_CYAN, "Step 2 · Bystander and ER",
+         "Phone and ER board stay in sync",
+         "First-aid steps in Tamil and English and the intake receipt on the phone; the ER board shows arrival times and "
+         "locks the trauma bay."),
+    ):
+        pic = sp.shapes.add_picture(str(Path(__file__).resolve().parent / "deck_images" / name), PptIn(left), PptIn(1.5), width=PptIn(5.95))
+        pic.line.color.rgb = BORDER_DIM
+        _add_card(sp, left, 5.25, 5.95, 1.4, heading, [text], accent, badge)
+    note = sp.shapes.add_textbox(PptIn(0.6), PptIn(6.7), PptIn(12.1), PptIn(0.3)).text_frame
+    note.margin_left = 0
+    run = note.paragraphs[0].add_run()
+    run.text = "Simulated crash on preset demo data. The green line is a direct line, not the road route; ambulance arrival at the scene is assumed."
+    run.font.name = "Calibri"
+    run.font.size = PptPt(11)
+    run.font.color.rgb = TXT_MUTED
+
+    # ------------------------------------------------------------------ #
+    # Slide 6: 4. Road Safety Impact
+    # ------------------------------------------------------------------ #
+    s5 = _new_slide(prs, 6, "4. Road Safety Impact", "India: 36.7 Deaths per 100 Road Accidents in 2025", C_ROSE)
+    _add_kpi_tile(s5, 0.6, 1.55, 3.85, 1.45, "36.7 / 100", "Deaths per 100 Accidents, 2025\n(MoRTH; 36.3 in 2024)", C_ROSE)
     _add_kpi_tile(s5, 4.74, 1.55, 3.85, 1.45, "Fewer Transfers", "Goal, not yet measured\nRoute first to a hospital with CT and ICU", C_EMERALD)
     _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, f"~{MANUAL_MIN} min", "Est. Manual Entry / Report\n(Assumption, not measured)", C_CYAN)
 
@@ -778,9 +803,9 @@ def build_pptx() -> None:
     )
 
     # ------------------------------------------------------------------ #
-    # Slide 6: 5. Feasibility & Adoption
+    # Slide 7: 5. Feasibility & Adoption
     # ------------------------------------------------------------------ #
-    s6 = _new_slide(prs, 6, "5. Feasibility & Adoption", "Zero Roadside Hardware · ~₹20,000/Month Two-Corridor Pilot", C_EMERALD)
+    s6 = _new_slide(prs, 7, "5. Feasibility & Adoption", "Zero Roadside Hardware · ~₹20,000/Month Two-Corridor Pilot", C_EMERALD)
     _add_card(
         s6, 0.6, 1.55, 5.95, 5.2,
         "Zero-Hardware Software Deployment",
@@ -805,9 +830,9 @@ def build_pptx() -> None:
     )
 
     # ------------------------------------------------------------------ #
-    # Slide 7: 6. Scalability
+    # Slide 8: 6. Scalability
     # ------------------------------------------------------------------ #
-    s7 = _new_slide(prs, 7, "6. Scalability", "Built to Plug Into India's National Road Safety Stack", C_CYAN)
+    s7 = _new_slide(prs, 8, "6. Scalability", "Built to Plug Into India's National Road Safety Stack", C_CYAN)
     _add_card(
         s7, 0.6, 1.55, 3.85, 5.2,
         "Hospital Capability Data",
@@ -837,9 +862,9 @@ def build_pptx() -> None:
     )
 
     # ------------------------------------------------------------------ #
-    # Slide 8: 7. Team
+    # Slide 9: 7. Team
     # ------------------------------------------------------------------ #
-    s8 = _new_slide(prs, 8, "7. Team", "Solo Engineering Execution from Architecture to Benchmark", C_AMBER)
+    s8 = _new_slide(prs, 9, "7. Team", "Solo Engineering Execution from Architecture to Benchmark", C_AMBER)
     _add_card(
         s8, 0.6, 1.55, 7.2, 5.2,
         "Avaneesh Subramaniam — Solo Developer",
@@ -856,7 +881,7 @@ def build_pptx() -> None:
         "Delivered Artifacts",
         [
             "FastAPI + SQLite + OSM Overpass / Google Maps",
-            "React + Esri Leaflet + Web Audio",
+            "React + Leaflet (OpenFreeMap) + Web Audio",
             "100-Scenario Synthetic Stress-Test (eval_results.json)",
             "CoERS Rule #02 Analysis (FAILURE_MODES.md)",
             "One-Command Launchers (run.bat / run.sh)",
@@ -865,9 +890,9 @@ def build_pptx() -> None:
     )
 
     # ------------------------------------------------------------------ #
-    # Slide 9: 8. Roadmap
+    # Slide 10: 8. Roadmap
     # ------------------------------------------------------------------ #
-    s9 = _new_slide(prs, 9, "8. Roadmap", "Closing the Gap from PoC to Highway Production", C_EMERALD)
+    s9 = _new_slide(prs, 10, "8. Roadmap", "Closing the Gap from PoC to Highway Production", C_EMERALD)
     _add_card(
         s9, 0.6, 1.55, 3.85, 5.2,
         "Phase 1 · Live Hospital Heartbeats",

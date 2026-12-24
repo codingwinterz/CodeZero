@@ -501,7 +501,7 @@ async def capture_live_ui_shots(page) -> dict[str, Path]:
     await page.get_by_role("button", name="Demo Scenarios").click()
     await page.locator("button[data-preset='SCENARIO_1_NH48_TWO_WHEELER']").click()
     await page.get_by_text("Saveetha Medical College Apex Trauma Centre").first.wait_for(state="visible", timeout=10000)
-    await asyncio.sleep(2.4)  # Let Esri dark map tiles + flyToBounds settle 100%
+    await asyncio.sleep(2.4)  # Let map tiles + flyToBounds settle 100%
     await page.evaluate("t => window.__czDemo.caption(t)", CAPTIONS["b2"])
     await snap("b2_1")
 
