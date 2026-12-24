@@ -1,5 +1,4 @@
 import type {
-  BenchmarkPayload,
   CodeZeroState,
   CorridorId,
   CrashTriggerRequest,
@@ -89,7 +88,6 @@ export const api = {
       body: JSON.stringify({ locked }),
     }),
   resetDemo: () => request<CodeZeroState>("/api/demo/reset", { method: "POST" }),
-  benchmarks: () => request<BenchmarkPayload>("/api/benchmarks"),
   geoSearch: (q: string) => request<GeoSearchResult>(`/api/geo/search?q=${encodeURIComponent(q)}`),
   triggerScenario: (key: string) =>
     request<CodeZeroState>(`/api/crash/scenario/${encodeURIComponent(key)}`, { method: "POST" }),

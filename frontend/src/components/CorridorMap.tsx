@@ -22,8 +22,8 @@ function geoBadgeMeta(source?: GeoSource): { label: string; cls: string } {
     };
   }
   return {
-    label: "OFFLINE TPL CACHE",
-    cls: "border-slate-700 bg-slate-800/80 text-slate-300",
+    label: "PRESET DATA",
+    cls: "border-slate-700 bg-slate-800 text-slate-300",
   };
 }
 
@@ -84,6 +84,7 @@ export function CorridorMap({
   onMapClickRef.current = onMapClick;
 
   const [searchText, setSearchText] = useState("");
+  const [tilesFailed, setTilesFailed] = useState(false);
 
   // Initialize Leaflet map + ResizeObserver so side panel toggles never leave grey tiles
   useEffect(() => {
@@ -96,17 +97,6 @@ export function CorridorMap({
       zoomControl: true,
       attributionControl: true,
     });
-
-    L.tileLayer(ESRI_DARK_BASE, {
-      maxZoom: 16,
-      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
-    }).addTo(map);
-
-    L.tileLayer(ESRI_DARK_LABELS, {
-      maxZoom: 16,
-      pane: "overlayPane",
-      opacity: 0.9,
-    }).addTo(map);
 
     const group = L.layerGroup().addTo(map);
     map.on("click", (e: L.LeafletMouseEvent) => {
@@ -128,6 +118,26 @@ export function CorridorMap({
       layerGroupRef.current = null;
     };
   }, []);
+
+  // Tiles load only once the backend says it is online. The grid behind them stays visible if they fail.
+  const online = state.demo_offline === false;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !online) return;
+    const base = L.tileLayer(ESRI_DARK_BASE, {
+      maxZoom: 16,
+      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
+    });
+    base.on("tileerror", () => setTilesFailed(true));
+    base.on("tileload", () => setTilesFailed(false));
+    const labels = L.tileLayer(ESRI_DARK_LABELS, { maxZoom: 16, pane: "overlayPane", opacity: 0.9 });
+    base.addTo(map);
+    labels.addTo(map);
+    return () => {
+      base.remove();
+      labels.remove();
+    };
+  }, [online]);
 
   // Re-invalidate map size cleanly after sidebar CSS transitions (200ms) or tab switches
   useEffect(() => {
@@ -250,6 +260,11 @@ export function CorridorMap({
         >
           {busy ? "DISCOVERING HOSPITALS..." : geoMeta.label}
         </span>
+        {(state.demo_offline || tilesFailed) && (
+          <span role="status" className="rounded-md border border-amber-500/50 bg-[#090D16] px-2.5 py-1.5 text-[11px] font-semibold text-amber-200">
+            Offline map: no background tiles
+          </span>
+        )}
       </div>
 
       {/* Top-Right HUD: Location Search Bar */}
@@ -287,7 +302,7 @@ export function CorridorMap({
         </span>
       </div>
 
-      <div ref={containerRef} className="h-full w-full" />
+      <div ref={containerRef} className="cz-map-grid h-full w-full" />
     </div>
   );
 }

@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { api } from "../api";
 import { formatIST, TIER_TONE } from "../lib/format";
-import type { BenchmarkPayload, IncidentSummary, StatusStage } from "../types";
+import { BENCHMARK } from "../generated/metrics";
+import type { IncidentSummary, StatusStage } from "../types";
 import { Pill } from "./ui";
 
 export function EdarLedgerView({
@@ -92,27 +91,7 @@ export function EdarLedgerView({
 }
 
 function BenchmarkBody() {
-  const [data, setData] = useState<BenchmarkPayload | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .benchmarks()
-      .then((res) => setData(res.data))
-      .catch((e) => setErr(e instanceof Error ? e.message : "Could not load benchmark results."));
-  }, []);
-
-  if (err) {
-    return (
-      <div className="rounded-xl border border-rose-500/40 bg-[#111827] p-6 text-sm text-rose-300">
-        {err} — run <code className="font-mono">backend/.venv/Scripts/python.exe backend/benchmarks/run_eval.py</code> first.
-      </div>
-    );
-  }
-  if (!data) {
-    return <div className="rounded-xl border border-[#1F2937] bg-[#111827] p-6 text-xs text-slate-400">Loading 100-dispatch benchmark telemetry...</div>;
-  }
-
+  const data = BENCHMARK;
   const s = data.summary;
   const tiles = [
     { label: "Mean Engine Latency (in-process)", value: `${s.latency_end_to_end.mean_ms.toFixed(2)} ms`, sub: `p95 ${s.latency_end_to_end.p95_ms.toFixed(2)} ms`, tone: "text-cyan-300" },
@@ -139,7 +118,7 @@ function BenchmarkBody() {
             Cohort Breakdown · Synthetic Inputs (Seed {data.meta.seed})
           </h3>
           <span className="tabular font-mono text-[11px] text-emerald-300">
-            {s.edar.fields_populated}/{s.edar.fields_possible} eDAR fields · ~40 min/crash est. manual entry saved
+            {s.edar.fields_populated}/{s.edar.fields_possible} eDAR fields · {s.edar.cumulative_constable_minutes_saved / s.total_incidents_evaluated} min/crash saved (assumed)
           </span>
         </div>
         <table className="w-full border-collapse text-left text-xs">
@@ -171,6 +150,9 @@ function BenchmarkBody() {
           </tbody>
         </table>
       </div>
+      <ul className="list-disc space-y-1 pl-5 text-xs text-slate-300">
+        {data.meta.notes.map((note) => <li key={note}>{note}</li>)}
+      </ul>
     </div>
   );
 }

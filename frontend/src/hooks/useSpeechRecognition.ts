@@ -58,12 +58,15 @@ export function normaliseClinicalSpeech(text: string): string {
 export interface SpeechRecognitionOptions {
   continuous?: boolean;
   normalizeClinical?: boolean;
+  /** Browser speech recognition sends audio to a cloud service, so offline mode turns it off. */
+  enabled?: boolean;
 }
 
 export function useSpeechRecognition(lang: string, options: SpeechRecognitionOptions = {}) {
-  const { continuous = true, normalizeClinical = true } = options;
+  const { continuous = true, normalizeClinical = true, enabled = true } = options;
 
-  const [supported] = useState(() => getRecognitionCtor() !== null);
+  const [available] = useState(() => getRecognitionCtor() !== null);
+  const supported = available && enabled;
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState<string | null>(null);

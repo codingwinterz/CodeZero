@@ -58,10 +58,12 @@ export function VoiceAudioConsole({
   const callerSpeech = useSpeechRecognition(callerLang === "Tamil" ? "ta-IN" : "en-IN", {
     continuous: false,
     normalizeClinical: false,
+    enabled: !state.demo_offline,
   });
   const paramedicSpeech = useSpeechRecognition("en-IN", {
     continuous: true,
     normalizeClinical: true,
+    enabled: !state.demo_offline,
   });
 
   useEffect(() => {
@@ -349,7 +351,10 @@ export function VoiceAudioConsole({
 
           {!callerSpeech.supported && (
             <p className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
-              SpeechRecognition unavailable in this browser (use Chrome/Edge) — 1-Tap Visual Icons &amp; 1-Click Sample remain active.
+              {state.demo_offline
+                ? "Voice input needs internet and is off in offline mode."
+                : "Voice input is not available in this browser. Use Chrome or Edge."}{" "}
+              The visual icons and the sample still work.
             </p>
           )}
           {callerSpeech.error && <p className="text-[10px] text-amber-300">{callerSpeech.error}</p>}

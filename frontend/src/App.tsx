@@ -68,8 +68,8 @@ function CenterEdarPacketView({
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-200">
             iRAD / eDAR &amp; Sanjaya Packet
           </h3>
-          <Pill tone="emerald" title="Engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch">
-            ~40 min est. manual entry saved ({edar.populated_field_count}/18 fields auto-populated)
+          <Pill tone="emerald" title="Assumed time saving, not measured">
+            {edar.populated_field_count}/18 fields filled · ~{edar.manual_time_saved_mins} min saved (assumed)
           </Pill>
           {edar.sanjaya_blackspot_flag && (
             <Pill tone="rose" dot>
@@ -87,7 +87,7 @@ function CenterEdarPacketView({
               : "bg-cyan-500 text-slate-950 hover:bg-cyan-400"
           }`}
         >
-          {filed ? "✓ Filed in SQLite & CCTNS" : "Approve & File eDAR"}
+          {filed ? "✓ Approved, saved on this server" : "Approve eDAR draft"}
         </button>
       </div>
 
@@ -535,6 +535,11 @@ function OperationsWorkbench() {
                 {state.incident_active ? (
                   <div className="min-w-0 flex-1">
                     <DecisionBanner state={state} />
+                    {state.geo_notice && (
+                      <p role="status" className="mt-1.5 text-xs font-semibold text-amber-200">
+                        {state.geo_notice}
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-slate-300">

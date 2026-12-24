@@ -1,7 +1,10 @@
 """
 Generate IIT Madras RSIC 2027 submission documents:
-  1. submission_assets/CodeZero_Idea_Submission.docx  (Card 01)
-  2. submission_assets/CodeZero_Pitch_Deck.pptx       (Card 04, 9 slides)
+  1. submission_assets/generated/CodeZero_Idea_Submission.docx  (Card 01)
+  2. submission_assets/generated/CodeZero_Pitch_Deck.pptx       (Card 04, 9 slides)
+
+Metrics come from backend/benchmarks/eval_results.json. Output goes to generated/ so the
+hand-edited files next to this script are never overwritten.
 
 Run with:
   backend/.venv/Scripts/python.exe submission_assets/generate_docs.py
@@ -9,6 +12,7 @@ Run with:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from docx import Document
@@ -24,9 +28,16 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches as PptIn
 from pptx.util import Pt as PptPt
 
-OUT_DIR = Path(__file__).resolve().parent
+OUT_DIR = Path(__file__).resolve().parent / "generated"
 DOCX_PATH = OUT_DIR / "CodeZero_Idea_Submission.docx"
 PPTX_PATH = OUT_DIR / "CodeZero_Pitch_Deck.pptx"
+
+_EVAL = Path(__file__).resolve().parents[1] / "backend" / "benchmarks" / "eval_results.json"
+_S = json.loads(_EVAL.read_text(encoding="utf-8"))["summary"]
+_LAT, _AVOID, _TRIAGE = _S["latency_end_to_end"], _S["secondary_transfer_avoidance"], _S["triage_fidelity"]
+_EXT, _CLARITY = _S["extrication"], _S["speech_clarity_fallback"]
+AVOID_TEXT = f"{_AVOID['rate_pct']}% ({_AVOID['avoided']}/{_AVOID['critical_incidents']} simulated critical cases)"
+MINUTES_SAVED = _S["edar"]["cumulative_constable_minutes_saved"] / _S["total_incidents_evaluated"]
 
 
 # =========================================================================== #
@@ -235,7 +246,7 @@ def build_docx() -> None:
     _add_bullet(
         doc,
         "Manual Police Crash Paperwork (~40 Min Est. / Crash): ",
-        "Highway traffic constables spend an estimated ~40 minutes per incident manually compiling 18-field iRAD/eDAR digital crash "
+        "Highway traffic constables spend an estimated ~42 minutes per incident manually compiling 18-field iRAD/eDAR digital crash "
         "packets, delaying highway clearance and CoERS Sanjaya blackspot correlation.",
     )
 
@@ -270,7 +281,7 @@ def build_docx() -> None:
         doc,
         "CodeZero is a software-only, WebSocket-synchronized Golden-Hour operations workbench backed by SQLite persistence "
         "and nationwide live hospital discovery (LIVE_OSM_OVERPASS + road-snapped OSRM polylines, optional GOOGLE_MAPS_API_KEY, "
-        "and GET /api/geo/search) that turns a crash event into simultaneous action packets in ~1.19 ms:",
+        "and GET /api/geo/search) that turns a crash event into simultaneous action packets:",
     )
     _add_bullet(
         doc,
@@ -336,7 +347,7 @@ def build_docx() -> None:
             [
                 "Eliminate Secondary Transfers",
                 "Critical TBI victims routed to no-CT/0-ICU PHCs",
-                "100.0% (75/75 simulated critical cases) transfer avoidance in the 100-Scenario Synthetic Stress-Test",
+                f"{AVOID_TEXT} transfer avoidance in the 100-Scenario Synthetic Stress-Test",
             ],
             [
                 "Compress Door-to-CT Time",
@@ -350,8 +361,8 @@ def build_docx() -> None:
             ],
             [
                 "Reduce Police Manual Entry",
-                "~40 min est. manual iRAD/eDAR entry per crash",
-                "~40 min est. manual entry saved (engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch)",
+                f"~{MINUTES_SAVED:.0f} min est. manual iRAD/eDAR entry per crash",
+                f"~{MINUTES_SAVED:.0f} min est. manual entry saved (engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch)",
             ],
         ],
         [1.8, 2.3, 2.9],
@@ -361,20 +372,20 @@ def build_docx() -> None:
     _add_heading_1(doc, "7. Evidence (Working PoC & Honest Failure Analysis)")
     _add_body(
         doc,
-        "Headline Outcome: Capability-matched Apex Trauma routing achieved 100.0% (75/75 simulated critical cases) "
+        f"Headline Outcome: Capability-matched Apex Trauma routing achieved {AVOID_TEXT} "
         "secondary-transfer avoidance in the reproducible 100-Scenario Synthetic Stress-Test (backend/benchmarks/run_eval.py, "
         "seed=2027). Deterministic auditable rules govern safety-critical hospital routing and eDAR generation, while "
         "speech-to-text AI operates at the bilingual voice intake layer.",
     )
-    _add_bullet(doc, "Routing & Triage Safety (Headline): ", "100.0% (75/75 simulated critical cases) transfer avoidance; 0.0% (0/75) under-triage.")
-    _add_bullet(doc, "Deterministic Rule Evaluation Time: ", "1.189 ms mean (1.387 ms p95, 1.731 ms max) across all 4 engines in-process.")
-    _add_bullet(doc, "VEERA Extrication Trigger: ", "100.0% sensitivity (25/25 heavy-truck crashes); 90.7% specificity (93.0% overall accuracy).")
-    _add_bullet(doc, "Speech-Band Clarity Fallback (< 35%): ", "100.0% fallback activation in Cohort D (low 300–3400 Hz speech clarity) with 0.0% false fallbacks in Cohorts A–C, prompting 1-Tap Visual Emergency Icons.")
+    _add_bullet(doc, "Routing & Triage Safety (Headline): ", f"{AVOID_TEXT} transfer avoidance; {_TRIAGE['under_triage_rate_pct']}% under-triage. Circular: the score and router share the CT/ICU rule.")
+    _add_bullet(doc, "Deterministic Rule Evaluation Time: ", f"{_LAT['mean_ms']:.2f} ms mean ({_LAT['p95_ms']:.2f} ms p95, {_LAT['max_ms']:.2f} ms max) across all 4 engines in-process.")
+    _add_bullet(doc, "VEERA Extrication Trigger: ", f"{_EXT['sensitivity_pct']}% sensitivity, {_EXT['specificity_pct']}% specificity. Circular: label and rule are both heavy truck.")
+    _add_bullet(doc, "Speech-Band Clarity Fallback (< 35%): ", f"{_CLARITY['cohort_d_fallback_rate_pct']}% fallback activation in Cohort D (low 300–3400 Hz speech clarity) with {_CLARITY['cohorts_abc_false_fallback_rate_pct']}% false fallbacks in Cohorts A–C, prompting 1-Tap Visual Emergency Icons.")
     _add_bullet(
         doc,
         "Honest Limitations (CoERS Rule #02, docs/FAILURE_MODES.md): ",
-        "Current eval uses synthetic transcripts and a static 6-hospital JSON without live HL7/CT heartbeats; 25/25 Cohort A "
-        "non-critical cases over-routed to TPL-1; 7/75 non-truck >=8.0G crashes triggered precautionary extrication; and live "
+        "Current eval uses synthetic transcripts and a static 6-hospital JSON without live HL7/CT heartbeats; "
+        f"{_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} non-critical cases over-routed to TPL-1; entrapment is missed if nobody reports it; and live "
         "WebSockets require a 140-byte SMS/DTMF fallback for rural 2G dead zones.",
     )
 
@@ -665,7 +676,7 @@ def build_pptx() -> None:
         "4-Sector Real-Time WebSocket Sync",
         [
             "Single crash payload broadcasts simultaneously to Citizen, 108 Paramedic, Hospital ER, and Traffic Police.",
-            "Eliminates cold ER arrivals and ~40 min est. manual eDAR entry per crash (18/18 fields auto-populated).",
+            f"Eliminates cold ER arrivals and ~{MINUTES_SAVED:.0f} min est. manual eDAR entry per crash (18/18 fields auto-populated).",
         ],
         C_AMBER, "ZERO-LATENCY ORCHESTRATION",
     )
@@ -706,7 +717,7 @@ def build_pptx() -> None:
         "Q4 · Traffic Police & CoERS Sanjaya / eDAR",
         [
             "Auto-compiles all 18 iRAD/eDAR fields with GPS pin, highway geometry, impact G-force, and Sanjaya blackspot flag.",
-            "1-tap JSON approval for CCTNS/iRAD sync — ~40 min est. manual entry saved (engineering assumption: 18/18 fields).",
+            f"1-tap JSON approval (not sent to CCTNS/iRAD) — ~{MINUTES_SAVED:.0f} min est. manual entry saved (engineering assumption: 18/18 fields).",
         ],
         C_CYAN, "ZERO-PAPERWORK eDAR",
     )
@@ -715,10 +726,10 @@ def build_pptx() -> None:
     # Slide 4: 3. Current Stage
     # ------------------------------------------------------------------ #
     s4 = _new_slide(prs, 4, "3. Current Stage", "Working Full-Stack PoC + 100-Scenario Synthetic Stress-Test", C_AMBER)
-    _add_kpi_tile(s4, 0.6, 1.55, 2.85, 1.4, "100.0%", "SIMULATED TRANSFER AVOIDANCE\n(75/75 simulated critical cases)", C_EMERALD)
-    _add_kpi_tile(s4, 3.68, 1.55, 2.85, 1.4, "1.19 ms", "In-Process Rule Evaluation\n(1.39 ms p95, deterministic)", C_CYAN)
-    _add_kpi_tile(s4, 6.76, 1.55, 2.85, 1.4, "93.0%", "Simulated VEERA Dispatch Accuracy\n(100% Sens · 90.7% Spec)", C_AMBER)
-    _add_kpi_tile(s4, 9.84, 1.55, 2.89, 1.4, "100.0%", "Simulated Clarity Fallback\n(<35% speech-band ratio)", C_ROSE)
+    _add_kpi_tile(s4, 0.6, 1.55, 2.85, 1.4, f"{_AVOID['rate_pct']}%", f"SIMULATED TRANSFER AVOIDANCE\n({_AVOID['avoided']}/{_AVOID['critical_incidents']} simulated critical cases)", C_EMERALD)
+    _add_kpi_tile(s4, 3.68, 1.55, 2.85, 1.4, f"{_LAT['mean_ms']:.2f} ms", f"In-Process Rule Evaluation\n({_LAT['p95_ms']:.2f} ms p95, deterministic)", C_CYAN)
+    _add_kpi_tile(s4, 6.76, 1.55, 2.85, 1.4, f"{_EXT['accuracy_pct']}%", "VEERA Rule Conformance\n(circular: label = rule)", C_AMBER)
+    _add_kpi_tile(s4, 9.84, 1.55, 2.89, 1.4, f"{_CLARITY['cohort_d_fallback_rate_pct']}%", "Simulated Clarity Fallback\n(<35% speech-band ratio)", C_ROSE)
 
     _add_card(
         s4, 0.6, 3.2, 5.95, 3.55,
@@ -747,7 +758,7 @@ def build_pptx() -> None:
     s5 = _new_slide(prs, 5, "4. Road Safety Impact", "Addressing India's 36.3 Deaths per 100 Crashes Crisis", C_ROSE)
     _add_kpi_tile(s5, 0.6, 1.55, 3.85, 1.45, "36.3 / 100", "India Highway Crash Fatality Rate\nTarget: Compress Golden-Hour Delays", C_ROSE)
     _add_kpi_tile(s5, 4.74, 1.55, 3.85, 1.45, "0 Transfers", "Unsafe PHC Admissions Prevented\nDirect TPL-1 / TPL-2 Trauma Routing", C_EMERALD)
-    _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, "~40 min est.", "Manual eDAR Entry Saved / Crash\n(Assumption: 18/18 auto-populated)", C_CYAN)
+    _add_kpi_tile(s5, 8.88, 1.55, 3.85, 1.45, f"~{MINUTES_SAVED:.0f} min est.", "Manual eDAR Entry Saved / Crash\n(Assumption: 18/18 auto-populated)", C_CYAN)
 
     _add_card(
         s5, 0.6, 3.25, 12.13, 3.5,
@@ -783,7 +794,7 @@ def build_pptx() -> None:
             "Target Pilot: Chennai–Sriperumbudur (NH-48) & Khordha–Bhubaneswar (NH-16) with 108 EMS & District Road Safety Committees (DRSC).",
             "Monthly Cloud & Gateway Opex (~₹20,000/mo): Managed FastAPI/WS node, encrypted audit storage, and A2P DLT SMS backup alerts.",
             "Adoption Incentive for Hospitals: Warm-arrival CT/blood prep cuts ER chaos without changing existing HMS software.",
-            "Adoption Incentive for Police: ~40 min est. manual eDAR entry saved per crash gives constables immediate shift relief.",
+            f"Adoption Incentive for Police: ~{MINUTES_SAVED:.0f} min est. manual eDAR entry saved per crash gives constables immediate shift relief.",
         ],
         C_CYAN, "PILOT BUDGET & ROLLOUT",
     )

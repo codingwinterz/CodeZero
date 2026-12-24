@@ -20,3 +20,6 @@ backend/app/data/*.db-journal
 .vscode/
 .idea/
 .DS_Store
+
+# Output of generate_docs.py
+submission_assets/generated/

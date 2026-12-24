@@ -14,7 +14,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 1. **Bystander Hesitation:** Citizens witnessing a crash often hesitate to intervene or transport victims due to fear of police interrogation, court summons, and hospital admission deposit demands—despite statutory protection under the Motor Vehicles (Amendment) Act, 2019.
 2. **Fatal Secondary Transfers:** Ambulances frequently route victims by raw shortest distance to the nearest Primary Health Centre (PHC) or clinic lacking 24/7 CT scanners, blood banks, or Trauma ICU beds. Critical traumatic brain injury (TBI) and polytrauma patients are then forced into delayed inter-hospital secondary transfers after the Golden Hour has already elapsed.
 3. **Cold ER Arrivals:** Receiving trauma bays often learn of a patient's Glasgow Coma Scale (GCS), blood pressure, or hemorrhage severity only when the ambulance reaches the ER gate, delaying CT gantry lock, blood cross-matching, and surgical team mobilization.
-4. **Manual Police Paperwork Bottlenecks:** Investigating officers spend an estimated **~40 minutes per crash** manually compiling 18-field iRAD/eDAR digital crash packets from fragmented notes, delaying road clearance and CoERS Sanjaya blackspot correlation.
+4. **Manual Police Paperwork Bottlenecks:** Investigating officers spend a long time (we assume **42 minutes per crash**) manually compiling 18-field iRAD/eDAR digital crash packets from fragmented notes, delaying road clearance and CoERS Sanjaya blackspot correlation.
 
 ---
 
@@ -22,10 +22,10 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 
 **CodeZero** is an end-to-end, real-time emergency trauma orchestration platform that unifies all four Golden-Hour stakeholders on a single synchronized state bus:
 
-- **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Automatically issues a timestamped (IST), SHA-256 tamper-evident **Good Samaritan Intake Receipt — citing statutory protection under Section 134A of the Motor Vehicles Act, 1988 (as amended in 2019) & MoRTH Good Samaritan Rules, 2020** (timestamped proof of voluntary emergency assistance; no compulsory disclosure or hospital detention), while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
-- **108 Ambulance & Paramedics (CoERS TPL Routing + VEERA Extrication + Dual-Mode Highway Triage):** Scores corridor hospitals using ETA combined with CoERS Trauma Care Preparedness Level (`TPL-1`, `TPL-2`, `PHC`) capabilities—explicitly rejecting facilities without 24/7 CT or open ICU beds for `CRITICAL` trauma. Automatically flags **VEERA heavy-extrication dispatch** for `Heavy-Truck-Collision` or `peak_g_force >= 8.0`, and provides **Dual-Mode Highway Triage**: primary bilingual voice intake (`Tamil`/`English`) paired with always-accessible **1-Tap Visual Emergency Icons** (`Trauma/Bleeding`, `Unconscious`, `Multi-Vehicle`, `Cardiac/Breathing`) plus a lightweight Web Audio **Speech-Band Clarity Check (`300–3400 Hz`)** that recommends 1-Tap Visual Icons and falls back to kinematic G-force inference when speech clarity drops below `35%`.
-- **Hospital ER ("Warm-Arrival" Board):** Streams a live ETA countdown, `CRITICAL (ISS > 15)` trauma tier alert, extracted vitals (`GCS`, `Age/Sex`, `BP`, `Bleeding`, `Suspected Injuries`), and a 4-item department readiness checklist (`Radiology & Trauma Bay`, `Blood Bank`, `Surgical Trauma`, `Emergency Triage`).
-- **Traffic Police & CoERS Sanjaya / eDAR:** Auto-populates all **18 core iRAD/eDAR fields** with GPS pin, highway geometry context, impact telemetry, Good Samaritan receipt reference, and `sanjaya_blackspot_flag = True` (**~40 min est. manual entry saved** — engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch).
+- **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Automatically issues a timestamped (IST), SHA-256 hashed **Good Samaritan Intake Receipt — citing statutory protection under Section 134A of the Motor Vehicles Act, 1988 (as amended in 2019) & MoRTH Good Samaritan Rules, 2020** (timestamped proof of voluntary emergency assistance; no compulsory disclosure or hospital detention), while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
+- **108 Ambulance & Paramedics (CoERS TPL Routing + VEERA Extrication + Dual-Mode Highway Triage):** Picks a hospital with a CT scan and an open ICU bed, scored on trauma level and drive time. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests a **VEERA rescue unit** for heavy-truck crashes or reported entrapment, never from G-force alone. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
+- **Hospital ER (`/er` wall-board):** Shows separate countdowns to scene arrival and hospital arrival, the triage tier, extracted vitals and a 4-item readiness checklist. "Acknowledge & Lock Trauma Bay" is stored on the server and appears on the dispatch console and the bystander's phone (`/bystander`).
+- **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Nothing is sent to CCTNS, iRAD or Sanjaya, and the blackspot IDs are demo values for the two preset corridors.
 
 ---
 
@@ -44,16 +44,16 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
   │  4. edar_compiler.py  ──► 18-Field iRAD/eDAR + Sanjaya Blackspot Packet │
   └─────────────────────────────────────────────────────────────────────────┘
          │
-         ▼  WebSocket Broadcast (ws://localhost:8000/ws)
+         ▼  WebSocket Broadcast (/ws, same address as the page)
   ┌──────────────────────────┬──────────────────────────┬──────────────────────────┐
   │ Left Rail + Live Queue   │ Center Decision & Map    │ Right Inspector (340px)  │
   │ SQLite Incidents + Timer │ Leaflet + TPL + Dual-Mode │ ER Prep + 134A + eDAR    │
   └──────────────────────────┴──────────────────────────┴──────────────────────────┘
 ```
 
-1. **Backend Orchestrator (`backend/app/main.py`, `db.py`, `geo_live.py`):** Accepts custom crash triggers (`POST /api/crash/trigger`), nationwide location searches (`GET /api/geo/search?q=...`), interactive map clicks (enriched via dual-mode **Zero-Key OSM Overpass + Nominatim + OSRM** road-snapped routing or optional **Google Places + Directions** when `GOOGLE_MAPS_API_KEY` is set, with automatic offline fallback), or deterministic demo scenarios (`POST /api/crash/scenario/{scenario_key}`). Persists every incident and lifecycle stage (`TRIAGED` → `AMBULANCE_EN_ROUTE` → `ER_WARM_READY` → `EDAR_SUBMITTED`) in SQLite (`backend/app/data/codezero.db`) and broadcasts 2-second WebSocket heartbeats (hospital ICU pings, ETA countdown ticks, and live queue updates) over `/ws`.
+1. **Backend Orchestrator (`backend/app/main.py`, `db.py`, `geo_live.py`):** Accepts custom crash triggers (`POST /api/crash/trigger`), nationwide location searches (`GET /api/geo/search?q=...`), interactive map clicks (enriched via dual-mode **Zero-Key OSM Overpass + Nominatim + OSRM** road-snapped routing or optional **Google Places + Directions** when `GOOGLE_MAPS_API_KEY` is set, with automatic offline fallback), or deterministic demo scenarios (`POST /api/crash/scenario/{scenario_key}`). Persists every incident and lifecycle stage (`TRIAGED` → `AMBULANCE_EN_ROUTE` → `ER_WARM_READY` → `EDAR_SUBMITTED`) in SQLite (`backend/app/data/codezero.db`) and broadcasts ETA and queue updates every 2 seconds over `/ws`. A restart begins with no active incident; earlier ones stay in SQLite.
 2. **Dual-Mode Highway Triage (`backend/app/engines/voice_triage.py`):** Pairs bilingual voice intake with always-accessible **1-Tap Visual Emergency Icons** (`Trauma/Bleeding`, `Unconscious`, `Multi-Vehicle`, `Cardiac/Breathing`). If `speech_clarity_ratio < 0.35` (`300–3400 Hz` speech band vs. broadband energy) and no visual icons are tapped yet, noisy voice parsing is suppressed (`extraction_confidence = 0.54`, `fallback_triggered = True`), 1-Tap Visual Icons are recommended, and conservative kinematic G-force inference takes over.
-3. **DisputeDesk-Style Operations Workbench (`frontend/`):** Built with React 19 + TypeScript + Tailwind CSS v4 + Leaflet (Esri World Dark Gray Base + Reference labels), featuring a 3-column master-detail layout: Left Navigation Rail + SQLite Live Incident Queue, Center Interactive Corridor Map (with India Location Search Bar, Live Geo Source HUD badge, and road-snapped ambulance polylines) + TPL Hospital Scoring Table + Live Web Audio API `AnalyserNode` Decibel Meter & SpeechRecognition console, and Right Inspector Panel for ER Warm-Arrival readiness, MV Act Sec 134A Pass, and 1-click eDAR filing.
+3. **DisputeDesk-Style Operations Workbench (`frontend/`):** Built with React 19 + TypeScript + Tailwind CSS v4 + Leaflet (Esri World Dark Gray Base + Reference labels), featuring a 3-column master-detail layout: Left Navigation Rail + SQLite Live Incident Queue, Center Interactive Corridor Map (with India Location Search Bar, Live Geo Source HUD badge, and road-snapped ambulance polylines) + Explain This Decision panel + Live Web Audio API `AnalyserNode` Decibel Meter & SpeechRecognition console, and Right Inspector Panel for ER Warm-Arrival readiness, MV Act Sec 134A Pass, and 1-click eDAR filing.
 
 ---
 
@@ -90,10 +90,23 @@ npm install
   chmod +x run.sh
   ./run.sh
   ```
-Open **`http://localhost:5173`** in your browser. (Backend API runs at `http://localhost:8000` and WebSocket at `ws://localhost:8000/ws`.)
+Open **`http://localhost:5173`** in your browser. The phone view is at `/bystander` and the ER wall-board at `/er`. The page talks only to that address; Vite passes `/api` and `/ws` to the backend on port 8000.
+
+**On several devices:** run `run.bat lan` (or `./run.sh lan`) and open `http://<this PC's Wi-Fi address>:5173/bystander` on a phone on the same network. Windows may ask you to allow Python and Node through the firewall. Phone browsers block the microphone on plain `http`, so use the icons there. There is no login, so use a network you trust.
+
+**Settings (environment variables):**
+
+| Variable | Default | Effect |
+|---|---|---|
+| `DEMO_OFFLINE` | off | `1` uses preset data only, with no network calls and a plain map background |
+| `CODEZERO_HOST` | `127.0.0.1` | `0.0.0.0` accepts other devices |
+| `CODEZERO_MAX_BYPASS_MIN` | `20` | Most extra minutes past the nearest facility |
+| `CODEZERO_SCENE_ETA_MIN` | `10` | Assumed ambulance-to-scene time |
+| `CODEZERO_ALLOWED_ORIGINS` | localhost ports 5173 and 4173 | Other web origins allowed to call the API |
+| `CODEZERO_RATE_LIMIT_PER_MIN` | `60` | State-changing requests per client address |
 
 ### 4. Reproduce the 3 Built-In Demo Scenarios
-Click the scenario buttons in the top command bar, or trigger via `curl`:
+Choose one from the Demo Scenarios menu, or trigger via `curl`:
 ```bash
 # 1. NH-48 Two-Wheeler Rollover (TPL-1 Bypass of Sriperumbudur PHC -> Saveetha Apex)
 curl -X POST http://localhost:8000/api/crash/scenario/SCENARIO_1_NH48_TWO_WHEELER
@@ -112,6 +125,15 @@ backend\.venv\Scripts\python.exe backend/benchmarks/run_eval.py
 
 # Linux / macOS (from repo root):
 backend/.venv/bin/python backend/benchmarks/run_eval.py
+```
+
+After a new run, `npm run build` (or `npm run metrics`) in `frontend/` copies the results into the UI, this README and the docs.
+
+### 6. Tests and acceptance check
+```bash
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements-dev.txt   # Linux/macOS: backend/.venv/bin/python
+cd backend && .venv/Scripts/python.exe -m pytest -q
+bash scripts/acceptance.sh    # from the repo root: fresh clone, install, build, eval, tests, live API checks
 ```
 
 ---
@@ -134,25 +156,30 @@ backend/.venv/bin/python backend/benchmarks/run_eval.py
 
 ## 6. Results
 
-**Headline Outcome — Capability-Matched Apex Trauma Routing & Secondary-Transfer Avoidance:** Across the **100-Scenario Synthetic Stress-Test** ([`backend/benchmarks/run_eval.py`](backend/benchmarks/run_eval.py), `seed=2027`, [`eval_results.json`](backend/benchmarks/eval_results.json)), CodeZero achieved **100.0% (75/75 simulated critical cases) simulated secondary-transfer avoidance**, bypassing every non-CT / zero-ICU clinic in favor of capability-matched Apex Trauma centres. Deterministic in-process rule evaluation averaged **0.68 ms** (`0.682 ms` mean). *Deterministic auditable rules govern safety-critical hospital routing and eDAR generation, while bilingual speech-to-text and 1-Tap Visual Emergency Icons operate at the Dual-Mode Highway Triage intake layer.* (These are simulated inputs, not field outcomes; live map routing uses real OSM Overpass + OSRM.)
+The routing, triage and eDAR rules are deterministic and give a reason for every decision. The table below is generated from [`eval_results.json`](backend/benchmarks/eval_results.json). Every assumption is listed in [`docs/ASSUMPTIONS.md`](docs/ASSUMPTIONS.md).
 
-| Metric | Measured Result | Notes |
+<!-- metrics:start (generated by frontend/scripts/sync-metrics.mjs) -->
+100 synthetic incidents, seed 2027. These check that the rules do what we wrote. They are not clinical or field results.
+
+| Metric | Result | What it does and does not show |
 |---|---|---|
-| Simulated transfer avoidance (`CRITICAL` trauma) | **100.0% (75/75 simulated critical cases)** | Every simulated critical case bypassed non-CT / 0-ICU clinics |
-| Under-triage rate (Cohorts B/C/D not tagged `CRITICAL`) | **0.0% (0/75)** | Zero critical cases downgraded |
-| Deterministic in-process rule evaluation time | **0.682 ms** mean · **0.668 ms** p50 · **0.821 ms** p95 · **0.938 ms** max | 4 Python engines in-process (excludes ASR & network I/O) |
-| Total simulated incidents evaluated | **100** | 25 each across Cohorts A, B, C, D |
-| VEERA heavy-entrapment extrication trigger | **93.0%** accuracy (**100.0%** sensitivity `25/25`, **90.7%** specificity `68/75`) | `100.0%` rule conformance (`truck OR >= 8.0G`) |
-| Speech-Band Clarity Fallback (`< 35%`, Cohort D) | **100.0% (25/25)** fallback triggered · **0.0% (0/75)** false fallbacks (Cohorts A–C) | Recommends 1-Tap Visual Icons; confidence pinned at `0.54` |
-| iRAD / eDAR auto-compilation | **1800/1800** fields populated (**100/100** full 18/18 packets) | **~40 min est. manual entry saved/crash** (engineering assumption: 18/18 iRAD/eDAR fields auto-populated from live dispatch) |
+| Critical cases sent to a hospital with CT and an open ICU bed | 75/75 (100.0%) | Circular: the score and the router use the same CT/ICU rule on the same 6 hospitals |
+| Critical cases tagged below CRITICAL | 0/75 (0.0%) | Test phrases use the vocabulary the rules know |
+| Non-critical cases sent to a TPL-1 centre | 25/25 | Known weakness: over-routing |
+| Extrication trigger | 100.0% sensitivity, 100.0% specificity | Circular: the label and the rule are both "heavy truck" |
+| Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
+| eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
+| Manual entry saved per crash | 42 min | Assumption, not measured |
+| Rule evaluation time | 0.99 ms mean, 1.09 ms p95 | In-process only; no network, speech or people. Varies by machine |
+<!-- metrics:end -->
 
 ### Where It Fails (Honest Failure Analysis — CoERS Rule #02)
 Full engineering analysis is documented in [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md). Key known limitations and failure modes:
 
 1. **Voice Degradation in Loud Highway Environments:** Monsoon rain and highway traffic degrade browser speech recognition; CodeZero therefore pairs voice intake with always-accessible **1-Tap Visual Emergency Icons** and a lightweight `300–3400 Hz` speech-band energy ratio check (`< 35%` clarity threshold, currently a design constant rather than a field-calibrated WER curve) rather than relying on uncalibrated microphone SPL readings.
-2. **Over-Routing of Minor Injuries to TPL-1 Apex Centres:** In Cohort A, **25/25 non-critical crashes** were routed to TPL-1 apex hospitals because capability weighting outweighs ETA even for moderate injuries—risking apex ER congestion at scale.
-3. **Precautionary Extrication Over-Dispatch:** `7/75` non-truck crashes (`>= 8.0G` two-wheelers and cars) triggered hydraulic extrication dispatch (`90.7%` specificity), which can tie up rescue units.
-4. **Static Hospital Telemetry (No Live HL7 / Heartbeat Integration Yet):** `hospitals_tpl.json` is static; there is no live hospital CT/ICU heartbeat TTL yet (if a CT scanner goes offline 10 minutes prior, the router does not yet auto-downgrade the facility).
+2. **Over-Routing of Minor Injuries to TPL-1 Apex Centres:** Every non-critical case in the test set went to a TPL-1 hospital, because capability outweighs drive time even for moderate injuries. At scale this would crowd apex ERs.
+3. **Missed Entrapment:** A rescue unit is requested only for heavy trucks or when someone reports entrapment. A car occupant who is trapped but not reported as trapped would be missed.
+4. **Static Hospital Telemetry (No Live HL7 / Heartbeat Integration Yet):** `hospitals_tpl.json` is static; its capability and ICU values are illustrative, not supplied by the hospitals. Hospitals found on the live map have unknown capabilities, so outside the two preset areas the answer is always "call 108".
 5. **Rural 2G / Cellular Dead Zones & Phone Sensor False Positives:** Live WebSocket streaming drops in dead zones (a 140-byte store-and-forward SMS/USSD fallback is designed in `docs/FAILURE_MODES.md` but not yet implemented), and single-axis smartphone accelerometer spikes (potholes/phone drops) require multi-sensor confirmation + 10s cancellation before production deployment.
 
 ---

@@ -18,3 +18,9 @@ Each one needs review by a clinician or the 108 service before real use.
 | Ambulance-to-scene time | 10 min | `CODEZERO_SCENE_ETA_MIN` | Assumed, and labelled "assumed" on every screen. If real bases are added to `ambulance_bases.json`, the nearest one is used instead. The file ships empty because we have no verified base locations. |
 | Hospital arrival = scene leg + drive to hospital | - | - | Leaves out time spent treating and loading the patient at the scene, so real arrival will be later. |
 | CT starts 6 min after arrival, or 8 after an extrication | fixed | `tpl_router.py` | Assumed handover time with a pre-alerted scanner. |
+| Time saved on police paperwork | 42 min per crash | `edar_compiler.py` | Assumed, not measured. |
+| eDAR severity wording | from triage tier | `edar_compiler.py` | Provisional labels chosen by us, not an official iRAD classification. |
+| Blackspot flag and police station | fixed per corridor | `edar_compiler.py` | Demo values used within 40 km of a preset corridor point. Elsewhere the fields say "Not determined". |
+| Map lookup cut-off | 4 s | `geo_live.py` | Slow or failed lookups fall back to preset hospitals with straight-line drive times, and the screen says so. |
+| Rate limit | 60 changes per minute | `CODEZERO_RATE_LIMIT_PER_MIN` | Per client address. Devices going through the Vite server share one address. |
+| Access control | none | - | Anyone on the same network can open every view and lock the bay. Suitable for a demo only. |

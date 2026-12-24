@@ -191,6 +191,9 @@ export interface CodeZeroState {
   live_scene_eta_seconds: number | null;
   live_eta_seconds: number | null;
   bay_locked_at_ist: string | null;
+  geo_notice: string | null;
+  /** null until the backend has answered. Map tiles load only when this is false. */
+  demo_offline: boolean | null;
   system_alerts: string[];
 }
 
@@ -220,25 +223,6 @@ export interface HeartbeatFrame {
   live_scene_eta_seconds: number | null;
   live_eta_seconds: number | null;
   incidents: IncidentSummary[];
-}
-
-export interface BenchmarkPayload {
-  meta: {
-    seed?: number;
-    generated_at_ist?: string;
-    python?: string;
-    notes?: string[];
-  };
-  summary: {
-    total_incidents_evaluated: number;
-    latency_end_to_end: { mean_ms: number; p50_ms: number; p95_ms: number; max_ms: number };
-    secondary_transfer_avoidance: { critical_incidents: number; avoided: number; rate_pct: number };
-    triage_fidelity: { under_triage_rate_pct: number; under_triaged_count: number; non_critical_routed_to_tpl1: number; non_critical_total: number };
-    extrication: { accuracy_pct: number; sensitivity_pct: number; specificity_pct: number; true_positive: number; false_positive: number };
-    speech_clarity_fallback: { threshold_ratio: number; cohort_d_fallback_rate_pct: number; cohorts_abc_false_fallback_rate_pct: number };
-    edar: { fields_populated: number; fields_possible: number; cumulative_constable_minutes_saved: number; cumulative_constable_hours_saved: number };
-    per_cohort: Record<string, { description: string; n: number; tier_distribution: Record<string, number>; fallback_triggered: number; extrication_dispatched: number; latency: { p95_ms: number } }>;
-  };
 }
 
 export const EMPTY_STATE: CodeZeroState = {
@@ -276,6 +260,8 @@ export const EMPTY_STATE: CodeZeroState = {
   live_scene_eta_seconds: null,
   live_eta_seconds: null,
   bay_locked_at_ist: null,
+  geo_notice: null,
+  demo_offline: null,
   system_alerts: [],
 };
 

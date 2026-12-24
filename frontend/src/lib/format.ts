@@ -32,21 +32,6 @@ export function formatCountdown(totalSeconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export const LANGUAGE_CODES = [
-  { code: "en", name: "English" },
-  { code: "ta", name: "Tamil" },
-  { code: "hi", name: "Hindi" },
-  { code: "or", name: "Odia" },
-] as const;
-
-export function languageCode(language: string | null | undefined): string {
-  const l = (language ?? "").toLowerCase();
-  if (l.startsWith("ta")) return "ta";
-  if (l.startsWith("hi")) return "hi";
-  if (l.startsWith("od") || l.startsWith("or")) return "or";
-  return "en";
-}
-
 export function tplShort(level: TPLLevel): "TPL-1" | "TPL-2" | "PHC" | "Unverified" {
   if (level.startsWith("TPL-1")) return "TPL-1";
   if (level.startsWith("TPL-2")) return "TPL-2";

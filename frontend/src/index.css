@@ -2,8 +2,8 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
@@ -137,4 +137,11 @@ input[type="range"].cz-range::-moz-range-thumb {
   background: #F8FAFC;
   border: 3px solid #090D16;
   cursor: pointer;
+}
+
+/* Shown wherever map tiles are missing, so an offline map is never blank. */
+.leaflet-container.cz-map-grid {
+  background-color: #111827;
+  background-image: linear-gradient(#1f2937 1px, transparent 1px), linear-gradient(90deg, #1f2937 1px, transparent 1px);
+  background-size: 48px 48px;
 }
