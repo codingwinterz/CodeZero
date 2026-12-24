@@ -10,3 +10,7 @@ Each one needs review by a clinician or the 108 service before real use.
 | Scoring weights for tier, drive time and capabilities | fixed | - | Hand-chosen. No sensitivity analysis has been done. |
 | Airway/cardiac exception: "not breathing", "no pulse" or choking sends the patient to the nearest facility, whatever its capabilities | on | - | Phrase matching, not diagnosis. The Tamil, Hindi and Odia phrases have not been checked by native-speaking clinicians. |
 | Unclear negation keeps the finding | on | - | Over-triage is treated as safer than missing an injury. |
+| Preset hospitals are only considered when they are within 40 km (straight line) of the crash | 40 km | `PRESET_RADIUS_KM` in `geo_live.py` | Stops a crash elsewhere in India being sent to a demo hospital. |
+| Preset hospital capabilities (CT, ICU beds, blood bank, neurosurgery) | demo data | `hospitals_tpl.json` | Illustrative values. They have not been confirmed with the hospitals. |
+| Hospitals found on the live map have unknown capabilities | always | - | They are listed but never chosen as a trauma centre. Only the airway exception can send a patient to one. |
+| Drive time without a routing service: straight line x 1.25 at 42 km/h | fixed | `geo_live.py` | Rough estimate, labelled `ESTIMATE` in the data. |

@@ -8,6 +8,7 @@ TPLLevel = Literal[
     "TPL-1 (Apex Trauma)",
     "TPL-2 (District Trauma)",
     "PHC / Basic Clinic",
+    "Unverified",
 ]
 
 BleedingSeverity = Literal[
@@ -19,12 +20,13 @@ BleedingSeverity = Literal[
 
 ISSRiskTier = Literal["LOW", "MODERATE", "HIGH", "CRITICAL"]
 
-HospitalStatus = Literal["SELECTED", "STABILISE_FIRST", "TRANSFER_TARGET", "STANDBY", "REJECTED"]
+HospitalStatus = Literal["SELECTED", "STABILISE_FIRST", "TRANSFER_TARGET", "STANDBY", "REJECTED", "UNVERIFIED"]
 
 Recommendation = Literal[
     "DIRECT_TO_TRAUMA_CENTRE",
     "STABILISE_THEN_TRANSFER",
     "STABILISE_FIRST",
+    "NO_CAPABLE_FACILITY",
 ]
 
 ReasonEffect = Literal["SELECT", "REJECT", "PENALTY", "INFO"]
@@ -217,10 +219,15 @@ class HospitalCandidate(BaseModel):
     distance_km: float = Field(..., ge=0.0)
     eta_minutes: float = Field(..., gt=0.0)
     tpl_level: TPLLevel
-    has_ct_scan: bool
-    has_blood_bank: bool
-    has_neurosurgery: bool
-    icu_beds_available: int = Field(..., ge=0)
+    has_ct_scan: Optional[bool] = Field(..., description="None means unknown.")
+    has_blood_bank: Optional[bool] = Field(..., description="None means unknown.")
+    has_neurosurgery: Optional[bool] = Field(..., description="None means unknown.")
+    icu_beds_available: Optional[int] = Field(..., ge=0, description="None means unknown.")
+    capability_source: Literal["PRESET_DATA", "UNVERIFIED"] = Field(
+        default="PRESET_DATA",
+        description="PRESET_DATA is the bundled demo dataset, not a live hospital feed.",
+    )
+    eta_source: Literal["PRESET_DATA", "OSRM", "GOOGLE", "ESTIMATE"] = "PRESET_DATA"
     contact_hotline: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
@@ -365,7 +372,7 @@ class IncidentSummary(BaseModel):
     road_name: str
     iss_risk_tier: ISSRiskTier
     selected_hospital_name: str
-    eta_minutes: float
+    eta_minutes: Optional[float] = None
     peak_g_force: float
     speech_clarity_ratio: float = 0.78
     fallback_triggered: bool

@@ -28,7 +28,7 @@ TPL_BASE_SCORES: dict[str, float] = {
 
 @dataclass
 class TPLRoutingDecision:
-    selected_hospital: HospitalCandidate
+    selected_hospital: Optional[HospitalCandidate]
     hospital_candidates: list[HospitalCandidate]
     extrication_unit_dispatched: bool
     extrication_reason: Optional[str]
@@ -244,7 +244,7 @@ def _build_stabilise_checklist(
 
 def is_trauma_capable(h: HospitalCandidate) -> bool:
     """Minimum bar for receiving a trauma patient directly: CT and at least one open ICU bed."""
-    return bool(h.has_ct_scan) and h.icu_beds_available > 0
+    return h.has_ct_scan is True and (h.icu_beds_available or 0) > 0
 
 
 def _score_candidate(
@@ -253,7 +253,25 @@ def _score_candidate(
     neuro_required: bool,
     any_neuro: bool,
 ) -> HospitalCandidate:
-    """Attach score components, reasons and a provisional STANDBY/REJECTED status."""
+    """Attach score components, reasons and a provisional status."""
+    if hosp.capability_source == "UNVERIFIED":
+        unknown = DecisionReason(
+            code="CAPABILITY_UNVERIFIED",
+            effect="REJECT",
+            message="CT, ICU, blood bank and neurosurgery are unknown for this facility, so it is not scored.",
+        )
+        return hosp.model_copy(
+            update={
+                "routing_score": 0.0,
+                "score_components": {},
+                "reasons": [unknown],
+                "selected": False,
+                "status": "UNVERIFIED",
+                "rejection_reason": None,
+                "selection_rationale": unknown.message,
+            }
+        )
+
     is_critical = vitals.iss_risk_tier == "CRITICAL"
     reasons: list[DecisionReason] = []
 
@@ -324,7 +342,7 @@ def _as_transfer_target(h: HospitalCandidate) -> HospitalCandidate:
     )
 
 
-_STATUS_ORDER = {"SELECTED": 0, "STABILISE_FIRST": 0, "TRANSFER_TARGET": 1, "STANDBY": 2, "REJECTED": 3}
+_STATUS_ORDER = {"SELECTED": 0, "STABILISE_FIRST": 0, "TRANSFER_TARGET": 1, "STANDBY": 2, "REJECTED": 3, "UNVERIFIED": 4}
 
 
 def route_to_tpl_hospital(
@@ -338,7 +356,8 @@ def route_to_tpl_hospital(
     1. Only hospitals with CT and an open ICU bed can receive the patient directly.
     2. Of those, only hospitals within the max bypass time of the nearest facility are considered.
     3. No breathing, no pulse or choking overrides everything: go to the nearest facility.
-    4. Otherwise the best score wins. If none is close enough, stabilise at the nearest facility
+    4. With no capable hospital, nothing is selected and the answer is "call 108".
+    5. Otherwise the best score wins. If none is close enough, stabilise at the nearest facility
        and transfer to the best capable hospital.
     """
     candidates = override_candidates if override_candidates is not None else load_corridor_hospitals(request.corridor_id)
@@ -347,7 +366,7 @@ def route_to_tpl_hospital(
     limit = max_bypass_minutes()
 
     scored = {c.hospital_id: _score_candidate(c, vitals, neuro_required, any_neuro) for c in candidates}
-    nearest = min(scored.values(), key=lambda h: h.eta_minutes)
+    nearest = min(scored.values(), key=lambda h: h.eta_minutes, default=None)
     capable = sorted(
         (h for h in scored.values() if is_trauma_capable(h)), key=lambda h: (-h.routing_score, h.eta_minutes)
     )
@@ -369,7 +388,13 @@ def route_to_tpl_hospital(
                 update={"reasons": [too_far, *h.reasons], "selection_rationale": too_far.message}
             )
 
-    if vitals.airway_cardiac_emergency:
+    no_capable = DecisionReason(
+        code="NO_CAPABLE_FACILITY",
+        effect="INFO",
+        message="No verified trauma-capable facility found, call 108.",
+    )
+    first_stop: Optional[HospitalCandidate] = None
+    if vitals.airway_cardiac_emergency and nearest is not None:
         recommendation: Recommendation = "STABILISE_FIRST"
         reason = DecisionReason(
             code="AIRWAY_CARDIAC_EMERGENCY",
@@ -382,6 +407,9 @@ def route_to_tpl_hospital(
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
         if capable and not is_trauma_capable(nearest):
             transfer_target = _as_transfer_target(scored[(within or capable)[0].hospital_id])
+    elif not capable:
+        recommendation = "NO_CAPABLE_FACILITY"
+        reason = no_capable
     elif within:
         recommendation = "DIRECT_TO_TRAUMA_CENTRE"
         winner = within[0]
@@ -410,9 +438,12 @@ def route_to_tpl_hospital(
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
         transfer_target = _as_transfer_target(best)
     decision_reasons.append(reason)
+    if not capable and reason is not no_capable:
+        decision_reasons.append(no_capable)
     if transfer_target:
         scored[transfer_target.hospital_id] = transfer_target
-    scored[first_stop.hospital_id] = first_stop
+    if first_stop:
+        scored[first_stop.hospital_id] = first_stop
 
     evaluated = sorted(scored.values(), key=lambda h: (_STATUS_ORDER[h.status], -h.routing_score, h.eta_minutes))
     for i, h in enumerate(evaluated):
@@ -422,7 +453,9 @@ def route_to_tpl_hospital(
             )
 
     extrication_dispatched, extrication_reason = _evaluate_extrication(request)
-    if is_trauma_capable(first_stop):
+    if first_stop is None:
+        checklist, door_to_ct = [], None
+    elif is_trauma_capable(first_stop):
         checklist = _build_er_prep_checklist(
             request=request,
             vitals=vitals,

@@ -11,6 +11,8 @@ from app.models.schemas import CodeZeroState, IncidentSummary, StatusStage
 
 DB_PATH = Path(os.getenv("CODEZERO_DB_PATH") or (Path(__file__).resolve().parent / "data" / "codezero.db"))
 
+NOT_ASSIGNED = "Not assigned"
+
 
 def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -59,7 +61,7 @@ def init_db() -> None:
 
 def save_incident(state: CodeZeroState) -> None:
     """Persist or update a CodeZeroState record in SQLite."""
-    if not state.incident_id or not state.crash_input or not state.paramedic_vitals or not state.selected_hospital:
+    if not state.incident_id or not state.crash_input or not state.paramedic_vitals:
         return
 
     created_epoch = state.created_at_epoch or time.time()
@@ -92,8 +94,8 @@ def save_incident(state: CodeZeroState) -> None:
                 state.corridor_id or state.crash_input.corridor_id,
                 road_name,
                 state.paramedic_vitals.iss_risk_tier,
-                state.selected_hospital.name,
-                float(state.selected_hospital.eta_minutes),
+                state.selected_hospital.name if state.selected_hospital else NOT_ASSIGNED,
+                float(state.selected_hospital.eta_minutes) if state.selected_hospital else 0.0,
                 float(state.crash_input.peak_g_force),
                 float(state.crash_input.speech_clarity_ratio),
                 1 if state.paramedic_vitals.fallback_triggered else 0,
@@ -137,7 +139,7 @@ def list_incidents(limit: int = 50) -> list[IncidentSummary]:
             road_name=r["road_name"],
             iss_risk_tier=r["iss_risk_tier"],
             selected_hospital_name=r["selected_hospital_name"],
-            eta_minutes=float(r["eta_minutes"]),
+            eta_minutes=None if r["selected_hospital_name"] == NOT_ASSIGNED else float(r["eta_minutes"]),
             peak_g_force=float(r["peak_g_force"]),
             speech_clarity_ratio=float(r["speech_clarity_ratio"]),
             fallback_triggered=bool(r["fallback_triggered"]),

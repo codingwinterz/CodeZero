@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from app.models.schemas import (
     CrashTriggerRequest,
@@ -54,7 +55,7 @@ def compile_edar_police_report(
     request: CrashTriggerRequest,
     good_samaritan_pass: GoodSamaritanPass,
     vitals: ParamedicVitals,
-    selected_hospital: HospitalCandidate,
+    selected_hospital: Optional[HospitalCandidate],
     extrication_dispatched: bool,
 ) -> EDARPoliceReport:
     """
@@ -92,7 +93,11 @@ def compile_edar_police_report(
         collision_mechanism=_classify_collision_mechanism(request),
         impact_telemetry_peak_g=request.peak_g_force,
         injury_severity_classification=severity_label,
-        receiving_trauma_centre=f"{selected_hospital.name} ({selected_hospital.tpl_level})",
+        receiving_trauma_centre=(
+            f"{selected_hospital.name} ({selected_hospital.tpl_level})"
+            if selected_hospital
+            else "Not assigned (no verified trauma-capable facility found)"
+        ),
         good_samaritan_certificate_ref=good_samaritan_pass.certificate_id,
         sanjaya_blackspot_flag=True,
         extrication_and_rescue_flag=extrication_dispatched,

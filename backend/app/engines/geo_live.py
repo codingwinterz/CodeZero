@@ -4,12 +4,13 @@ import asyncio
 import hashlib
 import math
 import os
+import re
 from dataclasses import dataclass
 from typing import Literal, Optional
 
 import httpx
 
-from app.models.schemas import CrashTriggerRequest, HospitalCandidate, TPLLevel
+from app.models.schemas import CrashTriggerRequest, HospitalCandidate
 
 GeoSourceType = Literal[
     "GOOGLE_PLACES_ROUTES",
@@ -31,7 +32,9 @@ GOOGLE_DIRECTIONS_URL = "https://maps.googleapis.com/maps/api/directions/json"
 USER_AGENT = "CodeZero-Emergency-Orchestrator/2.0 (IIT-Madras-RSIC-2027)"
 
 DISCOVERY_RADIUS_M = 15000
-OVERPASS_TIMEOUT_S = 3.2
+PRESET_RADIUS_KM = 40.0
+ROAD_DETOUR_FACTOR = 1.25
+ESTIMATE_SPEED_KMPH = 42.0
 OSRM_TIMEOUT_S = 2.0
 NOMINATIM_TIMEOUT_S = 1.8
 
@@ -105,168 +108,83 @@ def _decode_google_polyline(encoded: str) -> list[list[float]]:
     return points
 
 
-def _is_valid_medical_name(name: str) -> bool:
-    """Reject OSM entries tagged with bare street/locality names instead of actual facility names."""
-    low = name.strip().lower()
-    if len(low) < 4 or low in ("hospital", "clinic", "dispensary", "medical", "phc"):
+_FACILITY_WORDS = re.compile(
+    r"\b(?:hospitals?|medical|trauma|aiims|phc|health\s+(?:centre|center)|institute|multi-?special\w*)\b", re.IGNORECASE
+)
+# Facilities that would not normally stabilise a crash patient. Whole words only: "ent" must not match "Government".
+_NOT_EMERGENCY_WORDS = re.compile(
+    r"\b(?:clinics?|polyclinics?|dental|dentist|eye|netralaya|skin|ent|ayurved\w*|homoe?o\w*|siddha|unani|"
+    r"maternity|fertility|diagnostics?|scans?|mri|labs?|laborator\w+|pharmacy|medicals|veterinary|physiotherapy)\b",
+    re.IGNORECASE,
+)
+
+
+def is_plausible_emergency_facility(name: str) -> bool:
+    """Keep names that look like general hospitals. This says nothing about CT, ICU or surgeons."""
+    clean = name.strip()
+    if clean.lower() in ("hospital", "medical", "phc"):
         return False
-    medical_tokens = (
-        "hospital",
-        "clinic",
-        "medical",
-        "health",
-        "trauma",
-        "apollo",
-        "miot",
-        "fortis",
-        "kauvery",
-        "sims",
-        "stanley",
-        "kilpauk",
-        "rajiv gandhi",
-        "aiims",
-        "dispensary",
-        "polyclinic",
-        "nursing",
-        "care",
-        "institute",
-        "centre",
-        "center",
-        "college",
-        "memorial",
-        "phc",
-        "maternity",
-        "general",
-        "govt",
-        "government",
-        "gleneagles",
-        "narayana",
-        "manipal",
-        "kims",
-        "amri",
-    )
-    return any(tok in low for tok in medical_tokens)
+    return bool(_FACILITY_WORDS.search(clean)) and not _NOT_EMERGENCY_WORDS.search(clean)
 
 
-def classify_hospital_tpl(
+def _estimate_road(lat1: float, lon1: float, lat2: float, lon2: float) -> tuple[float, float]:
+    """Return (km, minutes) from straight-line distance when no routing service answered."""
+    km = max(0.4, _haversine_km(lat1, lon1, lat2, lon2) * ROAD_DETOUR_FACTOR)
+    return round(km, 1), round(max(3.0, km / ESTIMATE_SPEED_KMPH * 60.0), 1)
+
+
+def unverified_hospital(
+    hospital_id: str,
     name: str,
-    amenity: str = "hospital",
-    emergency_tag: Optional[str] = None,
-) -> tuple[TPLLevel, bool, bool, bool, int]:
-    """
-    Classify a real-world hospital/clinic into CoERS Trauma Care Preparedness Level (TPL)
-    capabilities: (tpl_level, has_ct_scan, has_blood_bank, has_neurosurgery, icu_beds_available).
-    """
-    low = name.lower()
-    seed = int(hashlib.md5(low.encode("utf-8")).hexdigest()[:4], 16)
-
-    phc_keywords = (
-        "phc",
-        "primary health",
-        "clinic",
-        "nursing home",
-        "dispensary",
-        "polyclinic",
-        "poly clinic",
-        "maternity",
-        "health centre",
-        "health center",
-        "first aid",
-        "sub centre",
-        "sub-centre",
-        "dental",
-        "eye",
-        "skin",
-        "ent ",
-        "ayurved",
-        "homeo",
-        "siddha",
-    )
-    apex_keywords = (
-        "aiims",
-        "medical college",
-        "apollo",
-        "miot",
-        "saveetha",
-        "fortis",
-        "manipal",
-        "narayana",
-        "medanta",
-        "kauvery",
-        "srm",
-        "cmc",
-        "jipmer",
-        "stanley",
-        "kilpauk",
-        "rajiv gandhi government",
-        "kims",
-        "sum hospital",
-        "utkal",
-        "amri",
-        "care hospital",
-        "global hospital",
-        "gleneagles",
-        "sims",
-        "mgm",
-        "apex",
-        "trauma",
-        "multi-special",
-        "multispecial",
-        "super special",
-        "superspecial",
-        "institute of medical",
-        "max super",
+    corridor_id: str,
+    lat: float,
+    lon: float,
+    crash_lat: float,
+    crash_lon: float,
+    hotline: Optional[str] = None,
+) -> HospitalCandidate:
+    """A map result: location is known, capabilities are not. Never guess them from the name."""
+    km, minutes = _estimate_road(crash_lat, crash_lon, lat, lon)
+    return HospitalCandidate(
+        hospital_id=hospital_id,
+        name=name,
+        corridor_id=corridor_id,
+        distance_km=km,
+        eta_minutes=minutes,
+        tpl_level="Unverified",
+        has_ct_scan=None,
+        has_blood_bank=None,
+        has_neurosurgery=None,
+        icu_beds_available=None,
+        capability_source="UNVERIFIED",
+        eta_source="ESTIMATE",
+        contact_hotline=hotline,
+        latitude=lat,
+        longitude=lon,
     )
 
-    if amenity == "clinic" or any(kw in low for kw in phc_keywords):
-        return ("PHC / Basic Clinic", False, False, False, 0)
 
-    if any(kw in low for kw in apex_keywords):
-        icu = 4 + (seed % 5)  # 4..8 open ICU beds
-        return ("TPL-1 (Apex Trauma)", True, True, True, icu)
-
-    # Default district / general / government hospital -> TPL-2
-    icu = 2 + (seed % 3)  # 2..4 open ICU beds
-    has_ct = True if (emergency_tag != "no") else False
-    return ("TPL-2 (District Trauma)", has_ct, True, False, icu)
-
-
-def _select_balanced_candidates(
-    raw_candidates: list[HospitalCandidate],
-    max_total: int = 5,
-) -> list[HospitalCandidate]:
-    """
-    Pick up to `max_total` nearby hospitals ensuring representation across TPL-1, TPL-2,
-    and PHC/Clinic when available so secondary-transfer bypass decisions remain visible.
-    """
+def _nearest_unique(candidates: list[HospitalCandidate], max_total: int = 5) -> list[HospitalCandidate]:
     dedup: dict[str, HospitalCandidate] = {}
-    for c in raw_candidates:
-        key = c.name.strip().lower()
-        if key not in dedup or c.distance_km < dedup[key].distance_km:
-            dedup[key] = c
+    for c in sorted(candidates, key=lambda h: h.distance_km):
+        dedup.setdefault(c.name.strip().lower(), c)
+    return list(dedup.values())[:max_total]
 
-    ordered = sorted(dedup.values(), key=lambda h: h.distance_km)
-    if len(ordered) <= max_total:
-        return ordered
 
-    chosen: list[HospitalCandidate] = []
-    chosen_ids: set[str] = set()
+def _with_estimated_eta(request: CrashTriggerRequest, h: HospitalCandidate) -> HospitalCandidate:
+    km, minutes = _estimate_road(request.latitude, request.longitude, h.latitude, h.longitude)
+    return h.model_copy(update={"distance_km": km, "eta_minutes": minutes, "eta_source": "ESTIMATE"})
 
-    for tier in ("TPL-1 (Apex Trauma)", "PHC / Basic Clinic", "TPL-2 (District Trauma)"):
-        for cand in ordered:
-            if cand.tpl_level == tier and cand.hospital_id not in chosen_ids:
-                chosen.append(cand)
-                chosen_ids.add(cand.hospital_id)
-                break
 
-    for cand in ordered:
-        if len(chosen) >= max_total:
-            break
-        if cand.hospital_id not in chosen_ids:
-            chosen.append(cand)
-            chosen_ids.add(cand.hospital_id)
-
-    return sorted(chosen, key=lambda h: h.distance_km)
+def _presets_near(request: CrashTriggerRequest, candidates: list[HospitalCandidate]) -> list[HospitalCandidate]:
+    """Preset hospitals are only usable when the crash is actually near them."""
+    return [
+        h
+        for h in candidates
+        if h.latitude is not None
+        and h.longitude is not None
+        and _haversine_km(request.latitude, request.longitude, h.latitude, h.longitude) <= PRESET_RADIUS_KM
+    ]
 
 
 # --------------------------------------------------------------------------- #
@@ -308,26 +226,15 @@ async def _discover_google_hospitals(
             h_lat, h_lon = loc.get("latitude"), loc.get("longitude")
             if not name or h_lat is None or h_lon is None:
                 continue
-            dist_km = round(max(0.5, _haversine_km(lat, lon, float(h_lat), float(h_lon)) * 1.22), 1)
-            eta_min = round(max(3.0, (dist_km / 42.0) * 60.0), 1)
-            tpl, ct, blood, neuro, icu = classify_hospital_tpl(name)
+            if not is_plausible_emergency_facility(name):
+                continue
+            digest = hashlib.md5(name.encode()).hexdigest()[:5].upper()
             out.append(
-                HospitalCandidate(
-                    hospital_id=f"GPLACE-{idx + 1:02d}-{hashlib.md5(name.encode()).hexdigest()[:5].upper()}",
-                    name=name,
-                    corridor_id=corridor_id,
-                    distance_km=dist_km,
-                    eta_minutes=eta_min,
-                    tpl_level=tpl,
-                    has_ct_scan=ct,
-                    has_blood_bank=blood,
-                    has_neurosurgery=neuro,
-                    icu_beds_available=icu,
-                    latitude=float(h_lat),
-                    longitude=float(h_lon),
+                unverified_hospital(
+                    f"GPLACE-{idx + 1:02d}-{digest}", name, corridor_id, float(h_lat), float(h_lon), lat, lon
                 )
             )
-        return _select_balanced_candidates(out, max_total=5)
+        return _nearest_unique(out)
     except Exception:
         return []
 
@@ -385,7 +292,7 @@ async def _fetch_google_route(
         if dist_m is None or dur_s is None:
             return None
         dist_km = round(max(0.4, float(dist_m) / 1000.0), 1)
-        eta_min = round(max(3.0, (float(dur_s) / 60.0) * 0.90), 1)
+        eta_min = round(max(3.0, (float(dur_s) / 60.0)), 1)
         polyline = _decode_google_polyline(poly_enc) if poly_enc else _straight_polyline(src_lat, src_lon, dst_lat, dst_lon)
         return dist_km, eta_min, polyline
     except Exception:
@@ -425,40 +332,21 @@ async def _discover_overpass_hospitals(
             for idx, el in enumerate(elements):
                 tags = el.get("tags") or {}
                 name = (tags.get("name:en") or tags.get("name") or "").strip()
-                if not _is_valid_medical_name(name):
+                if not is_plausible_emergency_facility(name):
                     continue
                 h_lat = el.get("lat") if el.get("lat") is not None else (el.get("center") or {}).get("lat")
                 h_lon = el.get("lon") if el.get("lon") is not None else (el.get("center") or {}).get("lon")
                 if h_lat is None or h_lon is None:
                     continue
-                h_lat_f, h_lon_f = float(h_lat), float(h_lon)
-                dist_km = round(max(0.4, _haversine_km(lat, lon, h_lat_f, h_lon_f) * 1.25), 1)
-                eta_min = round(max(3.0, (dist_km / 42.0) * 60.0), 1)
-                amenity = str(tags.get("amenity") or "hospital")
-                tpl, ct, blood, neuro, icu = classify_hospital_tpl(
-                    name=name,
-                    amenity=amenity,
-                    emergency_tag=tags.get("emergency"),
-                )
+                digest = hashlib.md5(name.encode()).hexdigest()[:5].upper()
                 out.append(
-                    HospitalCandidate(
-                        hospital_id=f"OSM-{idx + 1:02d}-{hashlib.md5(name.encode()).hexdigest()[:5].upper()}",
-                        name=name,
-                        corridor_id=corridor_id,
-                        distance_km=dist_km,
-                        eta_minutes=eta_min,
-                        tpl_level=tpl,
-                        has_ct_scan=ct,
-                        has_blood_bank=blood,
-                        has_neurosurgery=neuro,
-                        icu_beds_available=icu,
-                        contact_hotline=tags.get("phone") or tags.get("contact:phone"),
-                        latitude=h_lat_f,
-                        longitude=h_lon_f,
+                    unverified_hospital(
+                        f"OSM-{idx + 1:02d}-{digest}", name, corridor_id, float(h_lat), float(h_lon), lat, lon,
+                        hotline=tags.get("phone") or tags.get("contact:phone"),
                     )
                 )
             if out:
-                return _select_balanced_candidates(out, max_total=5)
+                return _nearest_unique(out)
         except Exception:
             continue
 
@@ -477,7 +365,7 @@ async def _discover_nominatim_hospitals(
     viewbox = f"{lon - delta:.5f},{lat + delta:.5f},{lon + delta:.5f},{lat - delta:.5f}"
     out: list[HospitalCandidate] = []
     try:
-        for query_term, amenity in (("hospital", "hospital"), ("clinic", "clinic")):
+        for query_term in ("hospital", "primary health centre"):
             resp = await client.get(
                 NOMINATIM_SEARCH_URL,
                 params={
@@ -496,29 +384,16 @@ async def _discover_nominatim_hospitals(
                 raw_name = str(item.get("name") or "").strip()
                 if not raw_name:
                     raw_name = str(item.get("display_name") or "").split(",")[0].strip()
-                if not _is_valid_medical_name(raw_name):
+                if not is_plausible_emergency_facility(raw_name):
                     continue
-                h_lat, h_lon = float(item["lat"]), float(item["lon"])
-                dist_km = round(max(0.4, _haversine_km(lat, lon, h_lat, h_lon) * 1.25), 1)
-                eta_min = round(max(3.0, (dist_km / 42.0) * 60.0), 1)
-                tpl, ct, blood, neuro, icu = classify_hospital_tpl(raw_name, amenity=amenity)
+                digest = hashlib.md5(raw_name.encode()).hexdigest()[:5].upper()
                 out.append(
-                    HospitalCandidate(
-                        hospital_id=f"OSM-{amenity[:1].upper()}{idx + 1:02d}-{hashlib.md5(raw_name.encode()).hexdigest()[:5].upper()}",
-                        name=raw_name,
-                        corridor_id=corridor_id,
-                        distance_km=dist_km,
-                        eta_minutes=eta_min,
-                        tpl_level=tpl,
-                        has_ct_scan=ct,
-                        has_blood_bank=blood,
-                        has_neurosurgery=neuro,
-                        icu_beds_available=icu,
-                        latitude=h_lat,
-                        longitude=h_lon,
+                    unverified_hospital(
+                        f"OSM-H{idx + 1:02d}-{digest}", raw_name, corridor_id,
+                        float(item["lat"]), float(item["lon"]), lat, lon,
                     )
                 )
-        return _select_balanced_candidates(out, max_total=5)
+        return _nearest_unique(out)
     except Exception:
         return []
 
@@ -573,7 +448,7 @@ async def _fetch_osrm_route(
             return None
         route0 = routes[0]
         dist_km = round(max(0.4, float(route0["distance"]) / 1000.0), 1)
-        eta_min = round(max(3.0, (float(route0["duration"]) / 60.0) * 0.90), 1)
+        eta_min = round(max(3.0, (float(route0["duration"]) / 60.0)), 1)
         coords = route0.get("geometry", {}).get("coordinates") or []
         polyline = [[round(float(c[1]), 6), round(float(c[0]), 6)] for c in coords if len(c) >= 2]
         return dist_km, eta_min, polyline
@@ -610,6 +485,7 @@ async def resolve_live_geo_and_routes(
             geo_source="STATIC_CORRIDOR_FALLBACK",
         )
 
+    candidates = _presets_near(request, candidates)
     google_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
     resolved_road: Optional[str] = None
     discovered: list[HospitalCandidate] = []
@@ -644,7 +520,9 @@ async def resolve_live_geo_and_routes(
                     discovered = osm_hosps
                     geo_source = "LIVE_OSM_OVERPASS"
 
-            working_candidates = discovered if discovered else candidates
+            # Preset hospitals near the crash have known capabilities; map results never do.
+            known = {h.name.strip().lower() for h in candidates}
+            working_candidates = candidates + [h for h in discovered if h.name.strip().lower() not in known]
 
             # Compute road-snapped driving routes (Google Directions if key set, else OSRM)
             route_tasks = []
@@ -665,36 +543,32 @@ async def resolve_live_geo_and_routes(
                 if isinstance(r_res, tuple) and len(r_res) == 3:
                     dist_km, eta_min, poly = r_res
                     osrm_hits += 1
-                    final_candidates.append(hosp.model_copy(update={"distance_km": dist_km, "eta_minutes": eta_min}))
+                    final_candidates.append(hosp.model_copy(update={
+                        "distance_km": dist_km,
+                        "eta_minutes": eta_min,
+                        "eta_source": "GOOGLE" if geo_source == "GOOGLE_PLACES_ROUTES" else "OSRM",
+                    }))
                     if poly:
                         polylines[hosp.hospital_id] = poly
                 else:
-                    if hosp.latitude is not None and hosp.longitude is not None:
-                        polylines[hosp.hospital_id] = _straight_polyline(
-                            request.latitude, request.longitude, hosp.latitude, hosp.longitude
-                        )
-                        if not discovered and request.scenario_id in ("MAP_CLICK", "MAP_SEARCH"):
-                            hav_km = round(max(0.8, _haversine_km(request.latitude, request.longitude, hosp.latitude, hosp.longitude) * 1.25), 1)
-                            hav_eta = round(max(3.0, (hav_km / 48.0) * 60.0), 1)
-                            final_candidates.append(hosp.model_copy(update={"distance_km": hav_km, "eta_minutes": hav_eta}))
-                        else:
-                            final_candidates.append(hosp)
-                    else:
-                        final_candidates.append(hosp)
+                    final_candidates.append(_with_estimated_eta(request, hosp))
+                    polylines[hosp.hospital_id] = _straight_polyline(
+                        request.latitude, request.longitude, hosp.latitude, hosp.longitude
+                    )
 
             if geo_source == "STATIC_CORRIDOR_FALLBACK" and (osrm_hits > 0 or resolved_road):
                 geo_source = "LIVE_OSRM_NOMINATIM"
 
             return LiveGeoEnrichment(
                 resolved_road_name=resolved_road or request.highway_km_marker,
-                updated_candidates=final_candidates if final_candidates else candidates,
+                updated_candidates=final_candidates,
                 polylines_by_hospital=polylines,
                 geo_source=geo_source,
             )
     except Exception:
         return LiveGeoEnrichment(
             resolved_road_name=request.highway_km_marker,
-            updated_candidates=candidates,
+            updated_candidates=[_with_estimated_eta(request, h) for h in candidates],
             polylines_by_hospital=polylines,
             geo_source="STATIC_CORRIDOR_FALLBACK",
         )

@@ -22,7 +22,7 @@ from app.db import (
 from app.engines.edar_compiler import compile_edar_police_report
 from app.engines.geo_live import resolve_live_geo_and_routes, search_location_india
 from app.engines.legal_shield import generate_good_samaritan_pass, get_ist_timestamp
-from app.engines.tpl_router import load_corridor_hospitals, route_to_tpl_hospital
+from app.engines.tpl_router import TPLRoutingDecision, load_corridor_hospitals, route_to_tpl_hospital
 from app.engines.voice_triage import extract_paramedic_vitals
 from app.models.schemas import (
     CodeZeroState,
@@ -221,8 +221,7 @@ def _build_system_alerts(
     request: CrashTriggerRequest,
     state_vitals_fallback: bool,
     extrication_dispatched: bool,
-    rejected_hospitals: list[str],
-    selected_hospital_name: str,
+    routing: TPLRoutingDecision,
     geo_source: str,
 ) -> list[str]:
     alerts: list[str] = [
@@ -244,11 +243,10 @@ def _build_system_alerts(
             f"HYDRAULIC EXTRICATION DISPATCHED: {request.vehicle_type} at {request.peak_g_force:.1f}G "
             "triggered parallel NHAI heavy rescue unit."
         )
-    if rejected_hospitals:
-        alerts.append(
-            f"SECONDARY TRANSFER PREVENTED: Bypassed {', '.join(rejected_hospitals)}; "
-            f"routed directly to {selected_hospital_name}."
-        )
+    alerts.extend(r.message for r in routing.decision_reasons)
+    bypassed = [h.name for h in routing.hospital_candidates if h.status == "REJECTED"]
+    if bypassed and routing.recommendation == "DIRECT_TO_TRAUMA_CENTRE" and routing.selected_hospital:
+        alerts.append(f"Bypassed {', '.join(bypassed)} (no CT or ICU bed); going to {routing.selected_hospital.name}.")
     alerts.append(
         "18-field iRAD/eDAR digital police crash packet auto-compiled (Sanjaya blackspot flagged; 42 mins saved)."
     )
@@ -308,17 +306,16 @@ async def _execute_crash_pipeline(
 
     pipeline_latency_ms = round((time.perf_counter() - pipeline_t0) * 1000.0, 3)
 
-    rejected_names = [h.name for h in routing.hospital_candidates if h.status == "REJECTED"]
     alerts = _build_system_alerts(
         request=effective_request,
         state_vitals_fallback=vitals.fallback_triggered,
         extrication_dispatched=routing.extrication_unit_dispatched,
-        rejected_hospitals=rejected_names,
-        selected_hospital_name=routing.selected_hospital.name,
+        routing=routing,
         geo_source=geo_enrichment.geo_source,
     )
 
-    route_polyline = geo_enrichment.polylines_by_hospital.get(routing.selected_hospital.hospital_id, [])
+    selected = routing.selected_hospital
+    route_polyline = geo_enrichment.polylines_by_hospital.get(selected.hospital_id, []) if selected else []
 
     new_state = CodeZeroState(
         incident_active=True,
@@ -348,7 +345,7 @@ async def _execute_crash_pipeline(
         geo_source=geo_enrichment.geo_source,
         route_polyline=route_polyline,
         heartbeat_timestamp_ist=triggered_at_ist,
-        live_eta_seconds=int(round(routing.selected_hospital.eta_minutes * 60)),
+        live_eta_seconds=int(round(selected.eta_minutes * 60)) if selected else None,
         system_alerts=alerts,
     )
 
