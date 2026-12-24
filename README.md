@@ -23,7 +23,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
 **CodeZero** is an end-to-end, real-time emergency trauma orchestration platform that unifies all four Golden-Hour stakeholders on a single synchronized state bus:
 
 - **Public & Bystanders (Good Samaritan Intake Receipt + Multilingual Intake):** Issues a timestamped (IST), SHA-256-hashed **Good Samaritan Intake Receipt**. It cites Section 134A, Motor Vehicles Act 1988 (inserted by the 2019 Amendment) for protection from civil and criminal liability, and Rules 168-169, CMVR 1989 (G.S.R. 594(E), 29 Sep 2020) for no compelled disclosure of identity and freedom to leave the hospital without paying or completing admission formalities. It is a timestamped record of voluntary assistance, not a legal instrument, and it stores no name or phone number, while accepting bilingual/multilingual crash caller transcripts (`Tamil`, `Odia`, `Hindi`, `English`).
-- **108 Ambulance & Paramedics (TPL Routing + Heavy Rescue + Dual-Mode Highway Triage):** Picks a hospital with a CT scan and an open ICU bed, scored on trauma level and drive time. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule). TPL levels are our tiers, modelled on CoERS preparedness scoring. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
+- **108 Ambulance & Paramedics (TPL Routing + Heavy Rescue + Dual-Mode Highway Triage):** Works out what the patient needs (a CT scan and an open ICU bed, plus neurosurgery or a blood bank for some injuries), rules out hospitals that lack it, and picks the shortest drive among the rest. A small bonus for TPL-1 breaks near ties. If the best one is more than 20 minutes (configurable) past the nearest facility, it recommends stabilising at the nearest facility first and then transferring. Not breathing, no pulse or choking always means nearest facility first. If no verified trauma-capable hospital is known, it says so and tells the user to call 108. It requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule). TPL levels are our tiers, modelled on CoERS preparedness scoring. Voice intake (`Tamil`/`English`) is paired with **1-Tap Visual Emergency Icons** and a **Speech-Band Clarity Check (`300–3400 Hz`)** that falls back to icons and conservative G-force inference below `35%`.
 - **Hospital ER (`/er` wall-board):** Shows separate countdowns to scene arrival and hospital arrival, the triage tier, extracted vitals and a 4-item readiness checklist. "Acknowledge & Lock Trauma Bay" is stored on the server and appears on the dispatch console and the bystander's phone (`/bystander`).
 - **Traffic Police & eDAR:** Drafts an 18-field iRAD/eDAR-style packet for an officer to review. Approved drafts are saved locally; CCTNS/iRAD submission is planned. Fields filled from demo data are marked "preset", and outside the two preset corridors the state, police station and blackspot read "Unmapped".
 
@@ -40,7 +40,7 @@ India faces an acute Golden-Hour emergency response crisis on its National Highw
   │                                                                         │
   │  1. legal_shield.py   ──► Sec. 134A Intake Receipt (IST + SHA-256)      │
   │  2. voice_triage.py   ──► Dual-Mode Voice / 1-Tap Visual Icons / FB   │
-  │  3. tpl_router.py     ──► TPL Scoring + Heavy Rescue + 4-Item ER Alert  │
+  │  3. tpl_router.py     ──► Patient Needs + Drive Time + Rescue + Alert   │
   │  4. edar_compiler.py  ──► 18-Field iRAD/eDAR + Sanjaya Blackspot Packet │
   └─────────────────────────────────────────────────────────────────────────┘
          │
@@ -163,17 +163,17 @@ The routing, triage and eDAR rules are deterministic and give a reason for every
 
 | Metric | Result | What it does and does not show |
 |---|---|---|
-| **Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed) | 75/75 (100.0%), 15.0 min mean drive | Synthetic and partly circular: the score and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence |
+| **Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed) | 75/75 (100.0%), 15.0 min mean drive | Synthetic and partly circular: the router and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence |
 | Baseline: nearest facility | 0/75 (0.0%), 5.5 min mean drive | The nearest facility in both demo corridors is a clinic with no CT |
 | Baseline: 2nd hospital in file order | 75/75 (100.0%), 15.0 min mean drive | The 2nd entry in both demo files is the apex centre, so a fixed pick does as well as the router |
 | Baseline: nearest with CT and ICU | 75/75 (100.0%), 15.0 min mean drive | Conforms by definition. This dataset cannot show the router is better |
 | Critical cases tagged below CRITICAL | 0/75 (0.0%) | Test phrases use the vocabulary the rules know |
-| Non-critical cases sent to a TPL-1 centre | 25/25 | Known weakness: over-routing |
+| Non-critical cases sent to a TPL-1 centre | 25/25 | In both demo corridors the TPL-1 centre is also the nearest hospital with CT and ICU. Minor cases still skip a nearer clinic |
 | Extrication trigger | 100.0% sensitivity, 100.0% specificity | Circular: the label and the rule are both "heavy truck" |
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 1.06 ms mean, 1.18 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 0.96 ms mean, 1.17 ms p95 | In-process only; no network, speech or people. Varies by machine |
 
 #### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
 
@@ -181,46 +181,40 @@ Locations are real. Capabilities are **illustrative, unverified**: we assigned t
 
 | Strategy | Capability match | Mean drive |
 |---|---|---|
-| **Router** | 58/64 (90.6%) | 13.1 min |
+| **Router** | 60/64 (93.8%) | 12.1 min |
 | Nearest | 27/64 (42.2%) | 8.0 min |
 | 2nd in file order | 48/64 (75.0%) | 29.2 min |
 | Nearest with CT and ICU | 43/64 (67.2%) | 11.3 min |
+| Nearest with what this patient needs | 64/64 (100.0%) | 14.0 min |
 | Random capable (exact average) | 47.8/64 (74.7%) | 23.8 min |
+
+**The router is not more accurate than the simple rule "nearest hospital with what this patient needs".** It matches 60/64 against 64/64. In the 60 cases where the router goes straight to its final hospital, it drives 12.7 min on average against 12.3 min for the simple rule. Its overall mean in the table also counts short first stops in the other 4. What the router adds is the explained decision and the bypass limit, not accuracy over that rule.
 
 Read this with care:
 
-- **Part of the match rate is built in.** We listed every TPL-1 with all services, and the router favours TPL-1.
-- **The patient's needs did not change the choice in 16 of 16 scenes.** There, all 4 patient types went to the same hospital, so the 64 cases are closer to 16 independent decisions.
-- **Case types covered:** the nearest capable hospital lacks a needed service in 21 cases, the nearest hospital is itself capable in 44, and a TPL-2 is the nearest capable hospital in 40. In those last cases the router chose a farther TPL-1 32 times (late penalty up to 17.2 points) and did not 8 times (penalty 33.8 points or more).
+- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when the bypass limit or an emergency stop sends the patient to the nearest facility first.
+- **The patient's needs changed the choice in 6 of 16 scenes.** In the others, all 4 patient types went to the same hospital.
+- **Case types covered:** the nearest hospital with CT and ICU lacks a needed service in 21 cases, and the nearest hospital of all has CT and ICU in 44. A TPL-2 is the nearest with everything needed in 28. Of those, the TPL-1 was past the bypass limit in 8. In the rest, the router chose a farther TPL-1 11 times (at most 2.3 min further) and did not 9 times (at least 3.1 min further).
 - **Stabilise first:** in 4 cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.
 
 Where the router differs:
 
-- **vs Nearest:** differs in 48 of 64 cases. It gains a match in 31 and loses one in 0. In 17 it drives longer for the same match result (6.8 min more on average), and in 0 it gets the same result with no longer drive.
-- **vs 2nd in file order:** differs in 52 of 64 cases. It gains a match in 16 and loses one in 6. In 2 it drives longer for the same match result (8.9 min more on average), and in 28 it gets the same result with no longer drive.
-- **vs Nearest with CT and ICU:** differs in 36 of 64 cases. It gains a match in 17 and loses one in 2. In 15 it drives longer for the same match result (7.1 min more on average), and in 2 it gets the same result with no longer drive.
+- **vs Nearest:** differs in 40 of 64 cases. It gains a match in 33 and loses one in 0. In 7 it drives longer for the same match result (2.1 min more on average), and in 0 it gets the same result with no longer drive.
+- **vs 2nd in file order:** differs in 54 of 64 cases. It gains a match in 16 and loses one in 4. In 0 it drives longer for the same match result, and in 34 it gets the same result with no longer drive.
+- **vs Nearest with CT and ICU:** differs in 30 of 64 cases. It gains a match in 19 and loses one in 2. In 7 it drives longer for the same match result (2.1 min more on average), and in 2 it gets the same result with no longer drive.
+- **vs Nearest with what this patient needs:** differs in 15 of 64 cases. It gains a match in 0 and loses one in 4. In 11 it drives longer for the same match result (2.1 min more on average), and in 0 it gets the same result with no longer drive.
 
-Every case where the router and **nearest with CT and ICU** differ. "No match" reflects the capabilities we made up, not the real hospital:
+Every case where the router and **nearest with what this patient needs** differ. "No match" reflects the capabilities we made up, not the real hospital:
 
-| Scene | Patients | Router | Nearest with CT and ICU |
+| Scene | Patients | Router | Nearest with what this patient needs |
 |---|---|---|---|
-| NH48-S1 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, no match |
-| NH48-S1 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 26.0 min, match | Government Hospital, Kancheepuram, TPL-2, 17.1 min, match |
-| NH48-S6 | TBI, TBI+HEMORRHAGE | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, no match |
 | NH48-S6 | HEMORRHAGE, CHEST | Saveetha Medical College Hospital, TPL-1, 7.1 min, match | Government Hospital, Poonamallee, TPL-2, 4.8 min, match |
-| NH48-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, no match |
-| NH48-S7 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 7.7 min, match | ACS Medical College and Hospital, TPL-2, 2.1 min, match |
-| NH48-S8 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, no match |
 | NH48-S8 | CHEST | Sri Ramachandra Medical Centre and Hospital, TPL-1, 11.5 min, match | ACS Medical College and Hospital, TPL-2, 9.3 min, match |
-| NH16-S1 | TBI, TBI+HEMORRHAGE | Community Health Centre, Tangi, PHC, 2.3 min, no match | Khordha District Government Hospital, TPL-2, 31.6 min, no match |
+| NH16-S1 | TBI, TBI+HEMORRHAGE | Community Health Centre, Tangi, PHC, 2.3 min, no match | Manipal Hospital, Bhubaneswar, TPL-2, 45.6 min, match |
 | NH16-S1 | HEMORRHAGE, CHEST | Community Health Centre, Tangi, PHC, 2.3 min, no match | Khordha District Government Hospital, TPL-2, 31.6 min, match |
-| NH16-S3 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, no match |
-| NH16-S3 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Khordha District Government Hospital, TPL-2, 12.5 min, match |
-| NH16-S4 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, no match |
-| NH16-S4 | HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Khordha District Government Hospital, TPL-2, 5.0 min, match |
+| NH16-S3 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 28.6 min, match | Manipal Hospital, Bhubaneswar, TPL-2, 26.6 min, match |
+| NH16-S4 | TBI, TBI+HEMORRHAGE | AIIMS Bhubaneswar, TPL-1, 20.2 min, match | Manipal Hospital, Bhubaneswar, TPL-2, 18.1 min, match |
 | NH16-S5 | TBI, HEMORRHAGE, TBI+HEMORRHAGE, CHEST | AIIMS Bhubaneswar, TPL-1, 11.9 min, match | Manipal Hospital, Bhubaneswar, TPL-2, 9.9 min, match |
-| NH16-S7 | TBI, HEMORRHAGE, TBI+HEMORRHAGE | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, no match |
-| NH16-S7 | CHEST | Apollo Hospitals, Bhubaneswar, TPL-1, 12.2 min, match | Hi-Tech Medical College, Bhubaneswar, TPL-2, 6.9 min, match |
 
 The other differences are listed in [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md).
 <!-- metrics:end -->
@@ -229,7 +223,7 @@ The other differences are listed in [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES
 Full engineering analysis is documented in [`docs/FAILURE_MODES.md`](docs/FAILURE_MODES.md). Key known limitations and failure modes:
 
 1. **Voice Degradation in Loud Highway Environments:** Monsoon rain and highway traffic degrade browser speech recognition; CodeZero therefore pairs voice intake with always-accessible **1-Tap Visual Emergency Icons** and a lightweight `300–3400 Hz` speech-band energy ratio check (`< 35%` clarity threshold, currently a design constant rather than a field-calibrated WER curve) rather than relying on uncalibrated microphone SPL readings.
-2. **Over-Routing of Minor Injuries to TPL-1 Apex Centres:** Capability outweighs drive time even for moderate injuries, so minor cases go to TPL-1 hospitals (count in the table above). At scale this would crowd apex ERs.
+2. **Minor Injuries Still Skip Nearby Clinics:** Every patient is sent to a hospital with CT and an open ICU bed, even when a clinic could treat them. At scale this would crowd larger ERs. The limits of the needs rule are in `docs/FAILURE_MODES.md` §5.
 3. **Missed Entrapment:** A rescue unit is requested only for heavy trucks or when someone reports entrapment. A car occupant who is trapped but not reported as trapped would be missed.
 4. **Static Hospital Telemetry (No Live HL7 / Heartbeat Integration Yet):** `hospitals_tpl.json` is static; its capability and ICU values are illustrative, not supplied by the hospitals. Hospitals found on the live map have unknown capabilities, so outside the two preset areas the answer is always "call 108".
 5. **Rural 2G / Cellular Dead Zones & Phone Sensor False Positives:** Live WebSocket streaming drops in dead zones (a 140-byte store-and-forward SMS/USSD fallback is designed in `docs/FAILURE_MODES.md` but not yet implemented), and single-axis smartphone accelerometer spikes (potholes/phone drops) require multi-sensor confirmation + 10s cancellation before production deployment.

@@ -36,7 +36,7 @@ def test_exactly_at_limit_is_still_direct(make_request, make_vitals, make_hospit
 def test_limit_is_applied_before_scoring(make_request, make_vitals, make_hospital):
     """A far apex centre must not hide a capable district hospital that is within the limit."""
     near_tpl2 = make_hospital("TPL2", 5, tpl_level="TPL-2 (District Trauma)", has_neurosurgery=False)
-    d = route_to_tpl_hospital(make_request(), make_vitals(), [near_tpl2, make_hospital("FAR_APEX", 120)])
+    d = route_to_tpl_hospital(make_request(), make_vitals(consciousness_gcs=14), [near_tpl2, make_hospital("FAR_APEX", 120)])
     assert d.recommendation == "DIRECT_TO_TRAUMA_CENTRE"
     assert d.selected_hospital.hospital_id == "TPL2"
 

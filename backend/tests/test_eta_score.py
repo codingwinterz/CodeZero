@@ -19,21 +19,13 @@ def test_every_extra_minute_lowers_the_score(make_request, make_vitals, make_hos
     assert scores == sorted(scores, reverse=True) and len(set(scores)) == len(scores)
 
 
-def test_penalty_grows_past_the_max_bypass_time(make_request, make_vitals, make_hospital):
-    at = {eta: _score(make_request, make_vitals, make_hospital("H", eta)) for eta in (20, 30, 40, 120)}
-    assert at[20].score_components["late"] == 0
-    assert at[30].score_components["late"] == -20 and at[40].score_components["late"] == -40
-    assert at[120].routing_score < 10
-    assert any(r.code == "LATE_ARRIVAL" for r in at[30].reasons)
+def test_one_point_is_one_minute(make_request, make_vitals, make_hospital):
+    h = _score(make_request, make_vitals, make_hospital("H", 20))
+    assert h.score_components == {"eta": 80.0, "tier": 3.0}
 
 
-def test_penalty_starts_at_the_configured_limit(make_request, make_vitals, make_hospital, monkeypatch):
-    monkeypatch.setenv("CODEZERO_MAX_BYPASS_MIN", "30")
-    assert _score(make_request, make_vitals, make_hospital("H", 30)).score_components["late"] == 0
-
-
-@pytest.mark.parametrize("gcs, expected", [(12, "DISTRICT"), (8, "APEX")])
-def test_late_apex_wins_only_if_neurosurgery_may_be_needed(make_request, make_vitals, make_hospital, gcs, expected):
+@pytest.mark.parametrize("gcs, expected", [(13, "DISTRICT"), (12, "APEX"), (8, "APEX")])
+def test_farther_apex_wins_only_if_neurosurgery_may_be_needed(make_request, make_vitals, make_hospital, gcs, expected):
     district = make_hospital("DISTRICT", 18, tpl_level="TPL-2 (District Trauma)", has_neurosurgery=False)
     vitals = make_vitals(consciousness_gcs=gcs)
     d = route_to_tpl_hospital(make_request(), vitals, [district, make_hospital("APEX", 37)])

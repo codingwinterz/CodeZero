@@ -6,8 +6,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Optional
 
-import numpy as np
-
 from app.config import max_bypass_minutes
 from app.models.schemas import (
     CrashTriggerRequest,
@@ -20,14 +18,17 @@ from app.models.schemas import (
 
 HOSPITALS_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "hospitals_tpl.json"
 
-TPL_BASE_SCORES: dict[str, float] = {
-    "TPL-1 (Apex Trauma)": 56.0,
-    "TPL-2 (District Trauma)": 34.0,
-    "PHC / Basic Clinic": 10.0,
-}
+# Minutes of drive time a TPL-1 centre is worth when hospitals are otherwise equal. Our choice, kept small so
+# it only breaks near ties.
+TPL1_BONUS_MIN = 3.0
 
-# Points lost per minute of drive time past the max bypass time. Our choice, not a clinical standard.
-LATE_PENALTY_PER_MIN = 2.0
+# A patient's possible needs: reason code, what it is called, and the message when a hospital lacks it.
+CAPABILITIES: dict[str, tuple[str, str, str]] = {
+    "ct": ("NO_CT", "a CT scan", "No CT scan."),
+    "icu": ("NO_ICU_BED", "an open ICU bed", "No open ICU bed."),
+    "neurosurgery": ("NO_NEUROSURGERY", "neurosurgery", "No neurosurgery, and this patient may need it."),
+    "blood_bank": ("NO_BLOOD_BANK", "a blood bank", "No blood bank, and this patient may need blood."),
+}
 
 
 @dataclass
@@ -60,15 +61,20 @@ def load_corridor_hospitals(corridor_id: str) -> list[HospitalCandidate]:
     return [HospitalCandidate.model_validate(item) for item in raw_catalog[corridor_id]]
 
 
-def _needs_neurosurgery(vitals: ParamedicVitals) -> bool:
-    injury_blob = " ".join(vitals.suspected_injuries).lower()
-    return (
-        vitals.consciousness_gcs <= 9
-        or "brain" in injury_blob
-        or "head" in injury_blob
-        or "tbi" in injury_blob
-        or "spinal" in injury_blob
-    )
+def required_capabilities(vitals: ParamedicVitals) -> list[str]:
+    """
+    What a hospital must have to receive this patient directly (keys of CAPABILITIES).
+
+    Chest and cardiac cases need nothing extra: the hospital data has no cath lab or cardiac field.
+    """
+    injuries = " ".join(vitals.suspected_injuries).lower()
+    needs = ["ct", "icu"]
+    if vitals.consciousness_gcs <= 12 or any(word in injuries for word in ("head", "brain", "tbi", "spinal")):
+        needs.append("neurosurgery")
+    # Triage marks a systolic BP below 90 as SEVERE or CRITICAL_SUSPECTED bleeding.
+    if vitals.bleeding_severity in ("SEVERE", "CRITICAL_SUSPECTED") or "hemorrhage" in injuries:
+        needs.append("blood_bank")
+    return needs
 
 
 def _evaluate_extrication(request: CrashTriggerRequest, vitals: ParamedicVitals) -> Optional[DecisionReason]:
@@ -147,7 +153,7 @@ def _build_er_prep_checklist(
 
     # Item 3: Specialty Surgical Team Activation
     teams: list[str] = []
-    if _needs_neurosurgery(vitals) and selected_hospital.has_neurosurgery:
+    if "neurosurgery" in required_capabilities(vitals) and selected_hospital.has_neurosurgery:
         teams.append("Neurosurgery Attending (ICP/Craniotomy OR Standby)")
     if "femur" in injury_blob or "pelvic" in injury_blob or "long-bone" in injury_blob:
         teams.append("Orthopedic Trauma Team (Pelvic Binder / Traction)")
@@ -208,7 +214,7 @@ def _build_stabilise_checklist(
     transfer_target: Optional[HospitalCandidate],
     scene_eta_min: float,
 ) -> list[ERPrepChecklistItem]:
-    """Checklist for a nearest facility that may have no CT, ICU or surgeons."""
+    """Checklist for a nearest facility that lacks something this patient needs."""
     eta_int = max(2, int(round(scene_eta_min + first_stop.eta_minutes)))
     lead = max(1, eta_int - 2)
     destination = transfer_target.name if transfer_target else "a trauma centre confirmed by 108"
@@ -239,18 +245,36 @@ def is_unverified(h: HospitalCandidate) -> bool:
 
 
 def is_trauma_capable(h: HospitalCandidate) -> bool:
-    """Minimum bar for receiving a trauma patient directly: a known tier, CT and at least one open ICU bed."""
+    """Known tier, CT and at least one open ICU bed. Each patient may need more: see required_capabilities."""
     return not is_unverified(h) and h.has_ct_scan is True and (h.icu_beds_available or 0) > 0
 
 
-def _score_candidate(
-    hosp: HospitalCandidate,
-    vitals: ParamedicVitals,
-    neuro_required: bool,
-    any_neuro: bool,
-    limit: float,
-) -> HospitalCandidate:
-    """Attach score components, reasons and a provisional status."""
+def _missing(h: HospitalCandidate, needs: list[str]) -> list[str]:
+    """Needs this hospital does not meet. An unknown value counts as missing."""
+    has = {
+        "ct": h.has_ct_scan is True,
+        "icu": (h.icu_beds_available or 0) > 0,
+        "neurosurgery": h.has_neurosurgery is True,
+        "blood_bank": h.has_blood_bank is True,
+    }
+    return [n for n in needs if not has[n]]
+
+
+def _meets_needs(h: HospitalCandidate, needs: list[str]) -> bool:
+    return not is_unverified(h) and not _missing(h, needs)
+
+
+def _name_needs(needs: list[str]) -> str:
+    names = [CAPABILITIES[n][1] for n in needs]
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+def _tier_bonus(h: HospitalCandidate) -> float:
+    return TPL1_BONUS_MIN if h.tpl_level.startswith("TPL-1") else 0.0
+
+
+def _score_candidate(hosp: HospitalCandidate, vitals: ParamedicVitals, needs: list[str]) -> HospitalCandidate:
+    """Rule out hospitals that lack something the patient needs. Score the rest: one point is one minute."""
     if is_unverified(hosp):
         unknown = DecisionReason(
             code="CAPABILITY_UNVERIFIED",
@@ -269,57 +293,23 @@ def _score_candidate(
             }
         )
 
-    is_critical = vitals.iss_risk_tier == "CRITICAL"
-    reasons: list[DecisionReason] = []
-
-    def penalise(code: str, points: float, message: str, effect: str = "PENALTY") -> float:
-        reasons.append(DecisionReason(code=code, effect=effect, message=message, points=-points))
-        return -points
-
-    penalty = 0.0
-    if not hosp.has_ct_scan:
-        penalty += penalise("NO_CT", 42.0 if is_critical else 0.0, "No CT scan.", "REJECT" if is_critical else "INFO")
-    if hosp.icu_beds_available <= 0:
-        penalty += penalise(
-            "NO_ICU_BED", 38.0 if is_critical else 0.0, "No open ICU bed.", "REJECT" if is_critical else "INFO"
-        )
-    if is_critical and not hosp.has_blood_bank:
-        penalty += penalise("NO_BLOOD_BANK", 15.0, "No blood bank.")
-    if is_critical and neuro_required and any_neuro and is_trauma_capable(hosp) and not hosp.has_neurosurgery:
-        penalty += penalise("NO_NEUROSURGERY", 14.0, "No neurosurgery, and this patient may need it.")
-
-    late = 0.0
-    if hosp.eta_minutes > limit:
-        late = penalise(
-            "LATE_ARRIVAL",
-            round((hosp.eta_minutes - limit) * LATE_PENALTY_PER_MIN, 1),
-            f"{hosp.eta_minutes:.0f} min drive is past the {limit:g} min limit.",
-        )
-
-    components = {
-        "tier": TPL_BASE_SCORES.get(hosp.tpl_level, 0.0),
-        "eta": round(float(np.clip(28.0 - hosp.eta_minutes * 0.85, 2.0, 28.0)), 1),
-        "ct": 14.0 if hosp.has_ct_scan else 0.0,
-        "blood": 8.0 if hosp.has_blood_bank else 0.0,
-        "neuro": (14.0 if neuro_required else 8.0) if hosp.has_neurosurgery else 0.0,
-        "icu": round(float(np.clip(hosp.icu_beds_available * 1.8, 0.0, 12.0)), 1),
-        "penalty": penalty,
-        "late": late,
-    }
-
-    rejected = is_critical and not is_trauma_capable(hosp)
-    missing = " ".join(r.message for r in reasons if r.effect == "REJECT")
+    reasons = [
+        DecisionReason(code=CAPABILITIES[n][0], effect="REJECT", message=CAPABILITIES[n][2])
+        for n in _missing(hosp, needs)
+    ]
+    components = {} if reasons else {"eta": round(max(0.0, 100.0 - hosp.eta_minutes), 1), "tier": _tier_bonus(hosp)}
     return hosp.model_copy(
         update={
-            "routing_score": round(max(0.0, float(sum(components.values()))), 1),
+            "routing_score": round(sum(components.values()), 1),
             "score_components": components,
             "reasons": reasons,
             "selected": False,
-            "status": "REJECTED" if rejected else "STANDBY",
+            "status": "REJECTED" if reasons else "STANDBY",
             "rejection_reason": (
-                f"{missing} A CRITICAL patient (est. ISS ~{vitals.estimated_iss_score}) taken here would "
-                f"likely need a second transfer, despite the {hosp.eta_minutes:.0f} min drive."
-                if rejected
+                f"{' '.join(r.message for r in reasons)} A {vitals.iss_risk_tier} patient "
+                f"(est. ISS ~{vitals.estimated_iss_score}) taken here may need a second transfer, "
+                f"despite the {hosp.eta_minutes:.0f} min drive."
+                if reasons
                 else None
             ),
             "selection_rationale": None,
@@ -345,6 +335,16 @@ def _as_transfer_target(h: HospitalCandidate) -> HospitalCandidate:
         h,
         "TRANSFER_TARGET",
         DecisionReason(code="TRANSFER_TARGET", effect="INFO", message="Best capable hospital for onward transfer."),
+    )
+
+
+def _why_first(winner: HospitalCandidate, within: list[HospitalCandidate]) -> str:
+    closest = min(within, key=lambda h: h.eta_minutes)
+    if winner.eta_minutes <= closest.eta_minutes:
+        return "the shortest drive of those that do"
+    return (
+        f"a drive {winner.eta_minutes - closest.eta_minutes:.1f} min longer than {closest.name}, allowed because it is "
+        f"TPL-1 (up to {TPL1_BONUS_MIN:g} min)"
     )
 
 
@@ -384,19 +384,22 @@ def _what_would_change(
     if h.status == "STABILISE_FIRST" and decision.transfer_target:
         extra = decision.transfer_target.eta_minutes - h.eta_minutes
         return f"With a bypass limit of {extra:.0f} min or more, {decision.transfer_target.name} would be chosen directly."
-    if not is_trauma_capable(h):
-        fixed = with_change(has_ct_scan=True, icu_beds_available=max(1, h.icu_beds_available or 0))
+    missing = _missing(h, required_capabilities(vitals))
+    if missing:
+        full = {"ct": {"has_ct_scan": True}, "icu": {"icu_beds_available": 1},
+                "neurosurgery": {"has_neurosurgery": True}, "blood_bank": {"has_blood_bank": True}}
+        fixed = with_change(**{field: value for n in missing for field, value in full[n].items()})
         if fixed.selected_hospital and fixed.selected_hospital.hospital_id == h.hospital_id:
-            return "It would be chosen if it had a CT scan and an open ICU bed."
-        return f"Even with a CT scan and an open ICU bed, {_outcome(fixed)}."
+            return f"It would be chosen if it had {_name_needs(missing)}."
+        return f"Even with {_name_needs(missing)}, {_outcome(fixed)}."
     too_far = next((r for r in h.reasons if r.code == "BEYOND_BYPASS_LIMIT"), None)
     if too_far:
         extra = h.eta_minutes - min(c.eta_minutes for c in others)
         return f"It is {extra:.0f} min past the nearest facility; it would be considered at {decision.max_bypass_minutes:g} min or less."
-    gap = chosen.routing_score - h.routing_score if chosen else 0.0
+    gap = (h.eta_minutes - _tier_bonus(h)) - (chosen.eta_minutes - _tier_bonus(chosen)) if chosen else 0.0
     if gap <= 0:
-        return f"Its score ties with {chosen.name}, which is closer." if chosen else "No change identified."
-    return f"It needs {gap:.0f} more points to overtake {chosen.name}."
+        return f"It ties with {chosen.name}, which is closer." if chosen else "No change identified."
+    return f"It would overtake {chosen.name} if its drive were more than {round(gap, 1):g} min shorter."
 
 
 _STATUS_ORDER = {"SELECTED": 0, "STABILISE_FIRST": 0, "TRANSFER_TARGET": 1, "STANDBY": 2, "REJECTED": 3, "UNVERIFIED": 4}
@@ -411,24 +414,24 @@ def _decide(
     """
     Choose where the ambulance goes first.
 
-    1. Only hospitals with CT and an open ICU bed can receive the patient directly.
+    1. Work out what the patient needs. Only hospitals with all of it can receive them directly.
     2. Of those, only hospitals within the max bypass time of the nearest facility are considered.
     3. No breathing, no pulse or choking overrides everything: go to the nearest facility.
-    4. With no capable hospital, nothing is selected and the answer is "call 108".
-    5. Otherwise the best score wins. If none is close enough, stabilise at the nearest facility
-       and transfer to the best capable hospital.
+    4. With no hospital that meets the needs, nothing is selected and the answer is "call 108".
+    5. Otherwise the shortest drive wins, with a small bonus for TPL-1. If none is close enough, stabilise
+       at the nearest facility and transfer to the best hospital that meets the needs.
 
     scene_eta_min (ambulance to crash) is the same for every hospital, so it shifts arrival times
     but never affects the choice.
     """
-    neuro_required = _needs_neurosurgery(vitals)
-    any_neuro = any(c.has_neurosurgery and is_trauma_capable(c) for c in candidates)
+    needs = required_capabilities(vitals)
     limit = max_bypass_minutes()
 
-    scored = {c.hospital_id: _score_candidate(c, vitals, neuro_required, any_neuro, limit) for c in candidates}
+    scored = {c.hospital_id: _score_candidate(c, vitals, needs) for c in candidates}
     nearest = min(scored.values(), key=lambda h: h.eta_minutes, default=None)
     capable = sorted(
-        (h for h in scored.values() if is_trauma_capable(h)), key=lambda h: (-h.routing_score, h.eta_minutes)
+        (h for h in scored.values() if _meets_needs(h, needs)),
+        key=lambda h: (h.eta_minutes - _tier_bonus(h), h.eta_minutes),
     )
     within = [h for h in capable if h.eta_minutes - nearest.eta_minutes <= limit]
 
@@ -465,7 +468,7 @@ def _decide(
             ),
         )
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
-        if capable and not is_trauma_capable(nearest):
+        if capable and not _meets_needs(nearest, needs):
             transfer_target = _as_transfer_target(scored[(within or capable)[0].hospital_id])
     elif not capable:
         recommendation = "NO_CAPABLE_FACILITY"
@@ -478,7 +481,7 @@ def _decide(
             code="BEST_CAPABLE_WITHIN_LIMIT",
             effect="SELECT",
             message=(
-                f"Best score ({winner.routing_score:.0f}). CT available per hospital data (preset demo data), "
+                f"Has what this patient needs, with {_why_first(winner, within)}. CT available per hospital data (preset demo data), "
                 f"{winner.icu_beds_available} ICU beds in the simulated snapshot; "
                 f"{extra:.0f} min beyond the nearest facility (limit {limit:g} min)."
             ),
@@ -499,6 +502,11 @@ def _decide(
         first_stop = _mark(nearest, "STABILISE_FIRST", reason)
         transfer_target = _as_transfer_target(best)
     decision_reasons.append(reason)
+    decision_reasons.append(
+        DecisionReason(
+            code="REQUIRED_CAPABILITIES", effect="INFO", message=f"This patient needs {_name_needs(needs)}."
+        )
+    )
     if not capable and reason is not no_capable:
         decision_reasons.append(no_capable)
     if transfer_target:
@@ -512,7 +520,7 @@ def _decide(
             standby = DecisionReason(
                 code="LOWER_PRIORITY",
                 effect="INFO",
-                message=f"Not chosen: score {h.routing_score:.0f}, {h.eta_minutes:.0f} min away.",
+                message=f"Has what this patient needs, but {h.eta_minutes:.0f} min away.",
             )
             evaluated[i] = h.model_copy(
                 update={"selection_rationale": standby.message, "reasons": [*h.reasons, standby]}
@@ -524,7 +532,7 @@ def _decide(
         decision_reasons.append(extrication)
     if first_stop is None:
         checklist, door_to_ct = [], None
-    elif is_trauma_capable(first_stop):
+    elif _meets_needs(first_stop, needs):
         checklist = _build_er_prep_checklist(
             request=request,
             vitals=vitals,

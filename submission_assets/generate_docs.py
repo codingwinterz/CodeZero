@@ -299,8 +299,8 @@ def build_docx() -> None:
         doc,
         "Q2 — 108 Ambulance, TPL Routing & Voice-to-Vitals (voice_triage.py + tpl_router.py): ",
         "Extracts structured clinical vitals (GCS, Age/Sex, BP, Bleeding, ISS Risk Tier) from hands-free speech dictation "
-        "and scores corridor hospitals by drive time and trauma tier, explicitly rejecting clinics without CT or open "
-        "ICU beds on CRITICAL trauma. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
+        "and works out what the patient needs (CT, open ICU bed, neurosurgery, blood bank), rules out hospitals that lack it, "
+        "and picks the shortest drive among the rest. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
     )
     _add_bullet(
         doc,
@@ -319,9 +319,9 @@ def build_docx() -> None:
     _add_heading_1(doc, "5. Novelty")
     _add_bullet(
         doc,
-        "Tier-Weighted Routing Over Shortest-ETA: ",
-        "Replaces blind distance-based dispatch with capability-gated TPL scoring (our tiers, modelled on CoERS preparedness scoring) and "
-        "explicit secondary-transfer rejection reasons.",
+        "Patient-Needs Routing: ",
+        "Replaces blind distance-based dispatch with a check of what this patient needs, then drive time, and "
+        "a stated reason for every hospital that is ruled out.",
     )
     _add_bullet(
         doc,
@@ -390,7 +390,7 @@ def build_docx() -> None:
         doc,
         "Honest Limitations (CoERS Rule #02, docs/FAILURE_MODES.md): ",
         "Current eval uses synthetic transcripts and a static 6-hospital JSON without live HL7/CT heartbeats; "
-        f"{_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} non-critical cases over-routed to TPL-1; entrapment is missed if nobody reports it; and live "
+        f"{_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} non-critical cases sent to a TPL-1 centre past a nearer clinic; entrapment is missed if nobody reports it; and live "
         "WebSockets require a 140-byte SMS/DTMF fallback for rural 2G dead zones.",
     )
 
@@ -651,10 +651,10 @@ def build_pptx() -> None:
     s2 = _new_slide(prs, 2, "1. Novelty", "Four Engineering Breakthroughs Built for Indian Highways", C_CYAN)
     _add_card(
         s2, 0.6, 1.55, 5.95, 2.5,
-        "Tier-Weighted Trauma Routing",
+        "Patient-Needs Trauma Routing",
         [
-            "Replaces blind shortest-distance dispatch with TPL level (our tiers, modelled on CoERS preparedness scoring) and drive time.",
-            "Explicitly rejects no-CT / 0-ICU clinics on CRITICAL trauma with transparent secondary-transfer risk rationale.",
+            "Replaces blind shortest-distance dispatch with what this patient needs (CT, ICU, neurosurgery, blood bank), then drive time.",
+            "Rules out hospitals that lack a needed service and says why for each one.",
         ],
         C_EMERALD, "CAPABILITY FIRST",
     )
@@ -704,7 +704,7 @@ def build_pptx() -> None:
         "Q2 · 108 Ambulance & Heavy Rescue",
         [
             "Dual-Mode Voice + 1-Tap Visual Emergency Icons with 300–3400 Hz speech-band clarity fallback.",
-            "Scores corridor hospitals. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
+            "Matches hospitals to patient needs. Requests VEERA-type heavy rescue for heavy trucks or reported entrapment, never G-force alone (our rule).",
         ],
         C_AMBER, "EMS & RESCUE",
     )
@@ -750,7 +750,7 @@ def build_pptx() -> None:
         s4, 6.78, 3.2, 5.95, 3.55,
         "Honest Failure Trade-Offs (CoERS Rule #02)",
         [
-            f"Over-routing minor trauma: {_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} Cohort A non-critical cases routed to TPL-1; needs capability cap for minor tiers.",
+            f"Minor trauma skips nearer clinics: {_TRIAGE['non_critical_routed_to_tpl1']}/{_TRIAGE['non_critical_total']} Cohort A non-critical cases went to TPL-1; needs a lower bar for minor tiers.",
             "Missed entrapment: a trapped car occupant is missed if nobody reports it, because rescue never fires on G-force alone.",
             "Static 6-hospital JSON & regex transcript parser today; live CT/ICU heartbeats and ASR WER calibration are next.",
         ],
@@ -874,7 +874,7 @@ def build_pptx() -> None:
         [
             "Replace static hospitals_tpl.json with HL7/FHIR & 1-tap nurse availability pings.",
             "15-minute heartbeat TTL auto-downgrades hospitals if CT or ICU goes offline, plus paramedic 1-tap divert override.",
-            "Cap TPL-1 score for minor injuries to prevent apex ER crowding.",
+            "Set a clinician-approved lower bar for minor injuries to prevent ER crowding.",
         ],
         C_EMERALD, "Q1–Q2 POST-HACKATHON",
     )

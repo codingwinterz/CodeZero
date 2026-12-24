@@ -6,9 +6,8 @@ Each one needs review by a clinician or the 108 service before real use.
 | Assumption | Default | Setting | Why |
 |---|---|---|---|
 | Max bypass time: most extra driving minutes past the nearest facility to reach a trauma-capable hospital | 20 min | `CODEZERO_MAX_BYPASS_MIN` | Past this, the app recommends stabilising at the nearest facility, then transferring. The number is ours and has not been clinically validated. |
-| "Trauma-capable" means a CT scan and at least one open ICU bed | fixed rule | - | A missing blood bank or neurosurgery lowers the score but does not rule a hospital out. |
-| Late-arrival penalty | 2 points per minute of drive time past the max bypass time | `LATE_PENALTY_PER_MIN` in `tpl_router.py` | Hand-chosen, so that a long drive outweighs a higher trauma tier. |
-| Scoring weights for tier, drive time and capabilities | fixed | - | Hand-chosen. No sensitivity analysis has been done. |
+| What a patient needs: always a CT scan and an open ICU bed. GCS 12 or less, or a head, brain or spinal injury, adds neurosurgery. Severe bleeding, suspected hemorrhage or systolic BP below 90 adds a blood bank | fixed rule | `required_capabilities` in `tpl_router.py` | Our rule, not a clinical standard. A hospital missing any of these is ruled out. Chest and cardiac cases add nothing, because the hospital data has no cath lab or cardiac field. |
+| TPL-1 bonus | worth 3 min of drive time | `TPL1_BONUS_MIN` in `tpl_router.py` | Hand-chosen, so that trauma tier only breaks near ties. |
 | Airway/cardiac exception: "not breathing", "no pulse" or choking sends the patient to the nearest facility, whatever its capabilities | on | - | Phrase matching, not diagnosis. The Tamil, Hindi and Odia phrases have not been checked by native-speaking clinicians. |
 | Unclear negation keeps the finding | on | - | Over-triage is treated as safer than missing an injury. |
 | Preset hospitals are only considered when they are within 40 km (straight line) of the crash | 40 km | `PRESET_RADIUS_KM` in `geo_live.py` | Stops a crash elsewhere in India being sent to a demo hospital. |

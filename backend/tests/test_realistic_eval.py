@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from app.engines.tpl_router import TPL1_BONUS_MIN
 from app.engines.voice_triage import extract_paramedic_vitals
 
 BENCH = Path(__file__).resolve().parents[1] / "benchmarks"
@@ -38,7 +39,7 @@ def test_hospitals_are_real_places_with_unverified_capabilities(data):
 def test_required_case_types_are_present(result):
     coverage = result["summary"]["case_coverage"]
     assert coverage["nearest_capable_lacks_a_needed_service"] > 0
-    assert coverage["nearest_capable_is_tpl2_with_a_farther_tpl1"] > 0
+    assert coverage["nearest_match_is_tpl2_with_a_farther_tpl1"] > 0
     assert coverage["nearest_hospital_is_capable"] > 0
 
 
@@ -51,10 +52,10 @@ def test_patient_needs_and_tiers_are_as_labelled():
     assert tiers == {"TBI": "CRITICAL", "HEMORRHAGE": "CRITICAL", "TBI+HEMORRHAGE": "CRITICAL", "CHEST": "HIGH"}
 
 
-def test_farther_tpl1_wins_only_while_its_late_penalty_is_small(result):
+def test_farther_tpl1_wins_only_within_the_tier_bonus(result):
     t = result["summary"]["farther_tpl1"]
     assert t["chosen"] > 0 and t["not_chosen"] > 0
-    assert t["largest_penalty_when_chosen"] < t["smallest_penalty_when_not_chosen"]
+    assert t["largest_extra_min_when_chosen"] <= TPL1_BONUS_MIN <= t["smallest_extra_min_when_not_chosen"]
 
 
 def test_reports_when_the_router_ignores_the_patient(result):
@@ -77,7 +78,7 @@ def test_eval_and_docs_publish_the_comparison(result):
         assert "illustrative, unverified" in block
         for r in result["summary"]["strategies"].values():
             assert f"{r['match_rate_pct']:.1f}%" in block and f"{r['mean_drive_min']:.1f} min" in block
-        for scene in {i.split("/")[0] for ids in result["summary"]["router_differs_from"]["nearest_with_ct_and_icu"].values()
+        for scene in {i.split("/")[0] for ids in result["summary"]["router_differs_from"]["nearest_with_what_patient_needs"].values()
                       if isinstance(ids, list) for i in ids}:
             assert scene in block
 
@@ -85,7 +86,8 @@ def test_eval_and_docs_publish_the_comparison(result):
 def test_all_strategies_report_match_and_drive_time(result):
     s = result["summary"]
     assert set(s["strategies"]) == {
-        "router", "nearest", "second_in_file_order", "nearest_with_ct_and_icu", "random_capable"
+        "router", "nearest", "second_in_file_order", "nearest_with_ct_and_icu",
+        "nearest_with_what_patient_needs", "random_capable"
     }
     for r in s["strategies"].values():
         assert 0 <= r["match_rate_pct"] <= 100 and r["mean_drive_min"] > 0
@@ -94,7 +96,7 @@ def test_all_strategies_report_match_and_drive_time(result):
 def test_totals_agree_with_the_published_cases(result):
     cases, s = result["cases"], result["summary"]
     assert len(cases) == s["cases"] == 64
-    for name in ("router", "nearest", "second_in_file_order", "nearest_with_ct_and_icu"):
+    for name in cases[0]["picks"]:
         picks = [c["picks"][name] for c in cases]
         assert s["strategies"][name]["matched"] == sum(p["match"] for p in picks)
         assert s["strategies"][name]["mean_drive_min"] == pytest.approx(sum(p["drive_min"] for p in picks) / 64, abs=0.06)
@@ -102,6 +104,19 @@ def test_totals_agree_with_the_published_cases(result):
         ids = [c["case_id"] for c in cases if c["picks"]["router"]["hospital_id"] != c["picks"][name]["hospital_id"]]
         parts = [d["match_gained"], d["match_lost"], d["same_match_longer_drive"], d["same_match_not_longer"]]
         assert sorted(sum(parts, [])) == sorted(ids)
+
+
+def test_best_simple_rule_is_published_and_never_beaten(result):
+    s = result["summary"]["strategies"]
+    best = s["nearest_with_what_patient_needs"]
+    assert best["matched"] == result["summary"]["cases"] >= s["router"]["matched"]
+    direct = [c["picks"] for c in result["cases"] if c["router_recommendation"] == "DIRECT_TO_TRAUMA_CENTRE"]
+    like = result["summary"]["direct_cases"]
+    assert like["cases"] == len(direct)
+    for name in ("router", "nearest_with_what_patient_needs"):
+        assert like[name] == pytest.approx(sum(p[name]["drive_min"] for p in direct) / len(direct), abs=0.06)
+    text = (BENCH.parents[1] / "README.md").read_text(encoding="utf-8")
+    assert "not more accurate than" in text and "explained decision" in text
 
 
 def test_result_is_repeatable(result):

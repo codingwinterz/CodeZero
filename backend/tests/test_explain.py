@@ -11,13 +11,13 @@ def test_direct_case(make_request, make_vitals, make_hospital):
     d = route_to_tpl_hospital(make_request(), make_vitals(), [
         make_hospital("CLINIC", 6, capable=False),
         make_hospital("APEX", 14),
-        make_hospital("TPL2", 21, tpl_level="TPL-2 (District Trauma)", has_neurosurgery=False),
+        make_hospital("TPL2", 21, tpl_level="TPL-2 (District Trauma)"),
         make_hospital("FAR", 60),
     ])
     e = _explain(d)
     assert "Hospital TPL2 would be chosen" in e["APEX"]
     assert "CT" in e["CLINIC"] and "ICU" in e["CLINIC"]
-    assert "more points" in e["TPL2"] and "Hospital APEX" in e["TPL2"]
+    assert "10 min shorter" in e["TPL2"] and "Hospital APEX" in e["TPL2"]
     assert "54 min" in e["FAR"] and "20 min" in e["FAR"]
 
 

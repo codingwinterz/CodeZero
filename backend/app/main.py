@@ -243,7 +243,7 @@ def _build_system_alerts(
     alerts.extend(r.message for r in routing.decision_reasons)
     bypassed = [h.name for h in routing.hospital_candidates if h.status == "REJECTED"]
     if bypassed and routing.recommendation == "DIRECT_TO_TRAUMA_CENTRE" and routing.selected_hospital:
-        alerts.append(f"Bypassed {', '.join(bypassed)} (no CT or ICU bed); going to {routing.selected_hospital.name}.")
+        alerts.append(f"Bypassed {', '.join(bypassed)} (missing something this patient needs); going to {routing.selected_hospital.name}.")
     alerts.append("Draft eDAR police packet compiled for review. Nothing has been sent to police systems.")
     return alerts
 

@@ -19,12 +19,12 @@ const ext = s.extrication;
 const clarity = s.speech_clarity_fallback;
 
 const rows = [
-  ["**Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed)", share(conf.strategies.router), "Synthetic and partly circular: the score and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence"],
+  ["**Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed)", share(conf.strategies.router), "Synthetic and partly circular: the router and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence"],
   ["Baseline: nearest facility", share(nearest), "The nearest facility in both demo corridors is a clinic with no CT"],
   ["Baseline: 2nd hospital in file order", share(second), "The 2nd entry in both demo files is the apex centre, so a fixed pick does as well as the router"],
   ["Baseline: nearest with CT and ICU", share(nearestCapable), "Conforms by definition. This dataset cannot show the router is better"],
   ["Critical cases tagged below CRITICAL", `${triage.under_triaged_count}/${triage.ground_truth_critical_incidents} (${pct(triage.under_triage_rate_pct)})`, "Test phrases use the vocabulary the rules know"],
-  ["Non-critical cases sent to a TPL-1 centre", `${triage.non_critical_routed_to_tpl1}/${triage.non_critical_total}`, "Known weakness: over-routing"],
+  ["Non-critical cases sent to a TPL-1 centre", `${triage.non_critical_routed_to_tpl1}/${triage.non_critical_total}`, "In both demo corridors the TPL-1 centre is also the nearest hospital with CT and ICU. Minor cases still skip a nearer clinic"],
   ["Extrication trigger", `${pct(ext.sensitivity_pct)} sensitivity, ${pct(ext.specificity_pct)} specificity`, "Circular: the label and the rule are both \"heavy truck\""],
   [`Low-clarity fallback (below ${clarity.threshold_ratio * 100}%)`, `${pct(clarity.cohort_d_fallback_rate_pct)} triggered, ${pct(clarity.cohorts_abc_false_fallback_rate_pct)} false`, "Shows the threshold is wired correctly, not that it is the right threshold"],
   ["eDAR fields filled", `${s.edar.fields_populated}/${s.edar.fields_possible}`, "Filled, not checked for accuracy"],
@@ -45,6 +45,7 @@ const NAMES = {
   nearest: "Nearest",
   second_in_file_order: "2nd in file order",
   nearest_with_ct_and_icu: "Nearest with CT and ICU",
+  nearest_with_what_patient_needs: "Nearest with what this patient needs",
   random_capable: "Random capable (exact average)",
 };
 const PATIENTS = Object.keys(real.by_patient);
@@ -70,9 +71,13 @@ function differenceSummary(baseline) {
   const d = real.router_differs_from[baseline];
   const n = d.match_gained.length + d.match_lost.length + d.same_match_longer_drive.length + d.same_match_not_longer.length;
   if (n === 0) return `- **vs ${NAMES[baseline]}:** the router tied, picking the same hospital in every case.`;
-  return `- **vs ${NAMES[baseline]}:** differs in ${n} of ${real.cases} cases. It gains a match in ${d.match_gained.length} and loses one in ${d.match_lost.length}. In ${d.same_match_longer_drive.length} it drives longer for the same match result (${min(d.mean_extra_min_when_longer_for_same_match)} more on average), and in ${d.same_match_not_longer.length} it gets the same result with no longer drive.`;
+  return `- **vs ${NAMES[baseline]}:** differs in ${n} of ${real.cases} cases. It gains a match in ${d.match_gained.length} and loses one in ${d.match_lost.length}. In ${d.same_match_longer_drive.length} it drives longer for the same match result${d.same_match_longer_drive.length ? ` (${min(d.mean_extra_min_when_longer_for_same_match)} more on average)` : ""}, and in ${d.same_match_not_longer.length} it gets the same result with no longer drive.`;
 }
 
+const simple = real.strategies.nearest_with_what_patient_needs;
+const router = real.strategies.router;
+const direct = real.direct_cases;
+const verdict = `**The router is not more accurate than the simple rule "nearest hospital with what this patient needs".** It matches ${router.matched}/${real.cases} against ${simple.matched}/${real.cases}. In the ${direct.cases} cases where the router goes straight to its final hospital, it drives ${min(direct.router)} on average against ${min(direct.nearest_with_what_patient_needs)} for the simple rule. Its overall mean in the table also counts short first stops in the other ${real.cases - direct.cases}. What the router adds is the explained decision and the bypass limit, not accuracy over that rule.`;
 const cover = real.case_coverage;
 const tpl1 = real.farther_tpl1;
 const realistic = (full) => [
@@ -85,22 +90,24 @@ const realistic = (full) => [
   "|---|---|---|",
   ...Object.entries(real.strategies).map(([k, r]) => `| ${NAMES[k]} | ${r.matched}/${real.cases} (${pct(r.match_rate_pct)}) | ${min(r.mean_drive_min)} |`),
   "",
+  verdict,
+  "",
   "Read this with care:",
   "",
-  "- **Part of the match rate is built in.** We listed every TPL-1 with all services, and the router favours TPL-1.",
-  `- **The patient's needs did not change the choice in ${real.scenes_with_one_router_pick_for_all_patients} of ${real.scenes} scenes.** There, all ${PATIENTS.length} patient types went to the same hospital, so the ${real.cases} cases are closer to ${real.scenes} independent decisions.`,
-  `- **Case types covered:** the nearest capable hospital lacks a needed service in ${cover.nearest_capable_lacks_a_needed_service} cases, the nearest hospital is itself capable in ${cover.nearest_hospital_is_capable}, and a TPL-2 is the nearest capable hospital in ${cover.nearest_capable_is_tpl2_with_a_farther_tpl1}. In those last cases the router chose a farther TPL-1 ${tpl1.chosen} times (late penalty up to ${tpl1.largest_penalty_when_chosen} points) and did not ${tpl1.not_chosen} times (penalty ${tpl1.smallest_penalty_when_not_chosen} points or more).`,
+  "- **The match rate is mostly built in.** The router rules out hospitals using the same listed capabilities this check reads. It can only miss when the bypass limit or an emergency stop sends the patient to the nearest facility first.",
+  `- **The patient's needs changed the choice in ${real.scenes - real.scenes_with_one_router_pick_for_all_patients} of ${real.scenes} scenes.** In the others, all ${PATIENTS.length} patient types went to the same hospital.`,
+  `- **Case types covered:** the nearest hospital with CT and ICU lacks a needed service in ${cover.nearest_capable_lacks_a_needed_service} cases, and the nearest hospital of all has CT and ICU in ${cover.nearest_hospital_is_capable}. A TPL-2 is the nearest with everything needed in ${cover.nearest_match_is_tpl2_with_a_farther_tpl1}. Of those, the TPL-1 was past the bypass limit in ${tpl1.beyond_limit}. In the rest, the router chose a farther TPL-1 ${tpl1.chosen} times (at most ${min(tpl1.largest_extra_min_when_chosen ?? 0)} further) and did not ${tpl1.not_chosen} times (at least ${min(tpl1.smallest_extra_min_when_not_chosen ?? 0)} further).`,
   `- **Stabilise first:** in ${real.router_stabilise_first} cases the router stops at the nearest facility and then transfers. Only that first stop is scored here.`,
   "",
   "Where the router differs:",
   "",
   ...Object.keys(real.router_differs_from).map(differenceSummary),
   "",
-  "Every case where the router and **nearest with CT and ICU** differ. \"No match\" reflects the capabilities we made up, not the real hospital:",
+  'Every case where the router and **nearest with what this patient needs** differ. "No match" reflects the capabilities we made up, not the real hospital:',
   "",
-  "| Scene | Patients | Router | Nearest with CT and ICU |",
+  `| Scene | Patients | Router | ${NAMES.nearest_with_what_patient_needs} |`,
   "|---|---|---|---|",
-  ...differenceRows("nearest_with_ct_and_icu"),
+  ...differenceRows("nearest_with_what_patient_needs"),
   ...(full
     ? [
         "",
@@ -109,9 +116,9 @@ const realistic = (full) => [
         `| Strategy | ${PATIENTS.join(" | ")} |`,
         `|---|${PATIENTS.map(() => "---|").join("")}`,
         ...Object.keys(real.strategies).map((k) => `| ${NAMES[k]} | ${PATIENTS.map((p) => pct(real.by_patient[p][k].match_rate_pct)).join(" | ")} |`),
-        ...["nearest", "second_in_file_order"].flatMap((b) => [
+        ...["nearest_with_ct_and_icu", "nearest", "second_in_file_order"].flatMap((b) => [
           "",
-          `Every case where the router and **${NAMES[b].toLowerCase()}** differ:`,
+          `Every case where the router and **${NAMES[b]}** differ:`,
           "",
           `| Scene | Patients | Router | ${NAMES[b]} |`,
           "|---|---|---|---|",
