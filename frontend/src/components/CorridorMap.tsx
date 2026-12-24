@@ -101,6 +101,8 @@ export function CorridorMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  // What the view was last fitted to. Cleared once the user moves the map.
+  const fitRef = useRef<{ bounds: L.LatLngBounds; options: L.FitBoundsOptions } | null>(null);
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
 
@@ -127,14 +129,23 @@ export function CorridorMap({
 
     const ro = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
+      // The decision banner above resizes the map just after a new incident, so fit again.
+      if (fitRef.current) map.fitBounds(fitRef.current.bounds, { ...fitRef.current.options, animate: false });
     });
     ro.observe(el);
+    const userMoved = () => {
+      fitRef.current = null;
+    };
+    el.addEventListener("pointerdown", userMoved);
+    el.addEventListener("wheel", userMoved, { passive: true });
 
     mapRef.current = map;
     layerGroupRef.current = group;
 
     return () => {
       ro.disconnect();
+      el.removeEventListener("pointerdown", userMoved);
+      el.removeEventListener("wheel", userMoved);
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -219,6 +230,7 @@ export function CorridorMap({
     if (!map || !group) return;
 
     group.clearLayers();
+    fitRef.current = null;
     if (!state.incident_active || !state.crash_input) return;
 
     const crashPos: [number, number] = [state.crash_input.latitude, state.crash_input.longitude];
@@ -289,12 +301,13 @@ export function CorridorMap({
     });
 
     // Room for the search box and road name above, the legend below, and labels at the sides.
-    map.flyToBounds(bounds, {
+    const options: L.FitBoundsOptions = {
       paddingTopLeft: [100, 150],
-      paddingBottomRight: [100, 90],
+      paddingBottomRight: [100, 100],
       maxZoom: selectedHosp ? 14 : 11,
-      duration: 0.8,
-    });
+    };
+    fitRef.current = { bounds, options };
+    map.flyToBounds(bounds, { ...options, duration: 0.8 });
   }, [
     state.incident_id,
     state.crash_input,
