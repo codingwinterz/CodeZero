@@ -39,9 +39,7 @@ def _over_limit(client: str) -> bool:
 
 
 def _changes_state(request: Request) -> bool:
-    if request.method in ("GET", "HEAD"):
-        return request.url.path.startswith("/api/incidents/") and "activate" in request.query_params
-    return request.method != "OPTIONS"
+    return request.method not in ("GET", "HEAD", "OPTIONS")
 
 
 def refuse(request: Request) -> Optional[JSONResponse]:

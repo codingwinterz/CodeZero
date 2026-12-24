@@ -386,16 +386,12 @@ async def get_incidents_queue(limit: int = 50) -> list[IncidentSummary]:
 
 
 @app.get("/api/incidents/{incident_id}", response_model=CodeZeroState)
-async def get_incident_by_id(incident_id: str, activate: bool = False) -> CodeZeroState:
-    """Retrieve a persisted incident by ID and optionally make it the active workbench incident."""
-    global current_state
+async def get_incident_by_id(incident_id: str) -> CodeZeroState:
+    """Read one stored incident. Never changes the active incident or what other screens show."""
     init_db()
     state = get_incident(incident_id)
     if state is None:
         raise HTTPException(status_code=404, detail=f"Incident '{incident_id}' not found.")
-    if activate:
-        current_state = state
-        await manager.broadcast_state(current_state)
     return _with_live_etas(state)
 
 

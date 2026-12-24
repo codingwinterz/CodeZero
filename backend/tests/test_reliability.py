@@ -8,6 +8,7 @@ import httpx
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+from app import config
 from app.engines import geo_live
 from app.engines.voice_triage import extract_paramedic_vitals
 from app.models.schemas import CrashTriggerRequest
@@ -102,21 +103,40 @@ def test_oversized_lists_and_queries_are_rejected(client):
 def test_rate_limit_covers_every_state_change_but_not_reads(client, monkeypatch):
     monkeypatch.setenv("CODEZERO_RATE_LIMIT_PER_MIN", "3")
     iid = client.post(PRESET).json()["incident_id"]
-    client.post("/api/demo/reset"), client.get(f"/api/incidents/{iid}?activate=true")
+    client.post("/api/demo/reset"), client.post(f"/api/incidents/{iid}/bay-lock", json={"locked": True})
     assert client.post(PRESET).status_code == 429
-    assert client.get(f"/api/incidents/{iid}?activate=true").status_code == 429
+    assert client.get(f"/api/incidents/{iid}").status_code == 200
     assert client.get("/api/state").status_code == 200
 
 
 def test_only_demo_origins_may_change_state(client, monkeypatch):
     iid = client.post(PRESET).json()["incident_id"]
     assert client.post(PRESET, headers=EVIL).status_code == 403
-    assert client.get(f"/api/incidents/{iid}?activate=true", headers=EVIL).status_code == 403
     assert "access-control-allow-origin" not in client.get("/api/state", headers=EVIL).headers
     ok = client.post(PRESET, headers={"Origin": "http://localhost:5173"})
     assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == "http://localhost:5173"
     lan = {"Origin": "http://192.168.1.20:5173", "Host": "192.168.1.20:5173"}
     assert client.post(PRESET, headers=lan).status_code == 200
+
+
+def test_opening_an_incident_changes_nothing_for_other_screens(client):
+    old = client.post(PRESET).json()["incident_id"]
+    current = client.post("/api/crash/scenario/SCENARIO_2_NH16_TRUCK_ENTRAPMENT").json()["incident_id"]
+    with client.websocket_connect("/ws") as ws:
+        assert ws.receive_json()["incident_id"] == current
+        assert client.get(f"/api/incidents/{old}?activate=true").json()["incident_id"] == old
+        frame = ws.receive_json()
+        assert frame["type"] == "heartbeat" and frame["active_incident_id"] == current
+    assert client.get("/api/state").json()["incident_id"] == current
+
+
+def test_cors_never_uses_a_wildcard_or_credentials(client, monkeypatch):
+    ok = client.get("/api/state", headers={"Origin": "http://localhost:5173"}).headers
+    assert ok["access-control-allow-origin"] == "http://localhost:5173"
+    assert "access-control-allow-credentials" not in ok
+    assert "*" not in config.allowed_origins()
+    monkeypatch.setenv("CODEZERO_ALLOWED_ORIGINS", "https://demo.example")
+    assert config.allowed_origins() == ["https://demo.example"]
 
 
 def test_websocket_checks_the_origin(client):

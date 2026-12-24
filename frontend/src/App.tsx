@@ -431,8 +431,9 @@ function OperationsWorkbench() {
 
   const handleSelectIncident = async (incidentId: string) => {
     try {
-      const { data } = await api.getIncident(incidentId, true);
+      const { data } = await api.getIncident(incidentId);
       applyState(data);
+      toast(`Showing ${incidentId} on this screen only.`, "info");
       if (activeTab === "edar") {
         setActiveTab("workbench");
         setInspectorOpen(true);

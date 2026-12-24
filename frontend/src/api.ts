@@ -75,8 +75,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<TimedResult
 export const api = {
   state: () => request<CodeZeroState>("/api/state"),
   incidents: (limit = 50) => request<IncidentSummary[]>(`/api/incidents?limit=${limit}`),
-  getIncident: (incidentId: string, activate = true) =>
-    request<CodeZeroState>(`/api/incidents/${encodeURIComponent(incidentId)}?activate=${activate ? "true" : "false"}`),
+  getIncident: (incidentId: string) =>
+    request<CodeZeroState>(`/api/incidents/${encodeURIComponent(incidentId)}`),
   updateStage: (incidentId: string, status_stage: StatusStage) =>
     request<CodeZeroState>(`/api/incidents/${encodeURIComponent(incidentId)}/stage`, {
       method: "PATCH",
