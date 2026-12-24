@@ -34,9 +34,14 @@ PPTX_PATH = OUT_DIR / "CodeZero_Pitch_Deck.pptx"
 
 _EVAL = Path(__file__).resolve().parents[1] / "backend" / "benchmarks" / "eval_results.json"
 _S = json.loads(_EVAL.read_text(encoding="utf-8"))["summary"]
-_LAT, _AVOID, _TRIAGE = _S["latency_end_to_end"], _S["secondary_transfer_avoidance"], _S["triage_fidelity"]
+_LAT, _CONF, _TRIAGE = _S["latency_end_to_end"], _S["rule_conformance"], _S["triage_fidelity"]
 _EXT, _CLARITY = _S["extrication"], _S["speech_clarity_fallback"]
-AVOID_TEXT = f"{_AVOID['rate_pct']}% ({_AVOID['avoided']}/{_AVOID['critical_incidents']} simulated critical cases)"
+CONF_TEXT = f"{_CONF['rate_pct']}% ({_CONF['conforming']}/{_CONF['critical_incidents']} simulated critical cases)"
+_BASE = _CONF["strategies"]
+BASELINE_TEXT = (
+    f"Baselines: nearest facility {_BASE['nearest']['rate_pct']}%, 2nd in file order "
+    f"{_BASE['second_in_file_order']['rate_pct']}%, nearest with CT and ICU {_BASE['nearest_with_ct_and_icu']['rate_pct']}%."
+)
 MANUAL_MIN = _S["edar"]["assumed_manual_entry_min"]
 
 
@@ -347,7 +352,7 @@ def build_docx() -> None:
             [
                 "Fewer Secondary Transfers",
                 "Critical TBI victims routed to no-CT/0-ICU PHCs",
-                f"{AVOID_TEXT} transfer avoidance in the 100-Scenario Synthetic Stress-Test",
+                f"Rule-conformance {CONF_TEXT}. Synthetic check, not clinical evidence",
             ],
             [
                 "Compress Door-to-CT Time",
@@ -372,12 +377,12 @@ def build_docx() -> None:
     _add_heading_1(doc, "7. Evidence (Working PoC & Honest Failure Analysis)")
     _add_body(
         doc,
-        f"Headline Outcome: Capability-matched Apex Trauma routing achieved {AVOID_TEXT} "
-        "secondary-transfer avoidance in the reproducible 100-Scenario Synthetic Stress-Test (backend/benchmarks/run_eval.py, "
-        "seed=2027). Deterministic auditable rules govern safety-critical hospital routing and eDAR generation, while "
+        f"Rule-conformance: {CONF_TEXT} in the reproducible 100-scenario synthetic test (backend/benchmarks/run_eval.py, "
+        f"seed=2027). This is a synthetic, partly circular check, not clinical evidence. {BASELINE_TEXT} "
+        "Deterministic auditable rules govern safety-critical hospital routing and eDAR generation, while "
         "speech-to-text AI operates at the bilingual voice intake layer.",
     )
-    _add_bullet(doc, "Routing & Triage Safety (Headline): ", f"{AVOID_TEXT} transfer avoidance; {_TRIAGE['under_triage_rate_pct']}% under-triage. Circular: the score and router share the CT/ICU rule.")
+    _add_bullet(doc, "Rule-Conformance: ", f"{CONF_TEXT}; {_TRIAGE['under_triage_rate_pct']}% under-triage on phrases the rules know. {BASELINE_TEXT} The test cannot show the router is better than the last two.")
     _add_bullet(doc, "Deterministic Rule Evaluation Time: ", f"{_LAT['mean_ms']:.2f} ms mean ({_LAT['p95_ms']:.2f} ms p95, {_LAT['max_ms']:.2f} ms max) across all 4 engines in-process.")
     _add_bullet(doc, "VEERA Extrication Trigger: ", f"{_EXT['sensitivity_pct']}% sensitivity, {_EXT['specificity_pct']}% specificity. Circular: label and rule are both heavy truck.")
     _add_bullet(doc, "Speech-Band Clarity Fallback (< 35%): ", f"{_CLARITY['cohort_d_fallback_rate_pct']}% fallback activation in Cohort D (low 300–3400 Hz speech clarity) with {_CLARITY['cohorts_abc_false_fallback_rate_pct']}% false fallbacks in Cohorts A–C, prompting 1-Tap Visual Emergency Icons.")
@@ -726,7 +731,7 @@ def build_pptx() -> None:
     # Slide 4: 3. Current Stage
     # ------------------------------------------------------------------ #
     s4 = _new_slide(prs, 4, "3. Current Stage", "Working Full-Stack PoC + 100-Scenario Synthetic Stress-Test", C_AMBER)
-    _add_kpi_tile(s4, 0.6, 1.55, 2.85, 1.4, f"{_AVOID['rate_pct']}%", f"SIMULATED TRANSFER AVOIDANCE\n({_AVOID['avoided']}/{_AVOID['critical_incidents']} simulated critical cases)", C_EMERALD)
+    _add_kpi_tile(s4, 0.6, 1.55, 2.85, 1.4, f"{_CONF['rate_pct']}%", f"RULE-CONFORMANCE (partly circular)\n({_CONF['conforming']}/{_CONF['critical_incidents']} simulated critical cases)", C_EMERALD)
     _add_kpi_tile(s4, 3.68, 1.55, 2.85, 1.4, f"{_LAT['mean_ms']:.2f} ms", f"In-Process Rule Evaluation\n({_LAT['p95_ms']:.2f} ms p95, deterministic)", C_CYAN)
     _add_kpi_tile(s4, 6.76, 1.55, 2.85, 1.4, f"{_EXT['accuracy_pct']}%", "VEERA Rule Conformance\n(circular: label = rule)", C_AMBER)
     _add_kpi_tile(s4, 9.84, 1.55, 2.89, 1.4, f"{_CLARITY['cohort_d_fallback_rate_pct']}%", "Simulated Clarity Fallback\n(<35% speech-band ratio)", C_ROSE)
@@ -764,7 +769,7 @@ def build_pptx() -> None:
         s5, 0.6, 3.25, 12.13, 3.5,
         "Measurable Golden-Hour KPIs Across the Emergency Chain",
         [
-            "Pre-Hospital Triage: Eliminate 'blind' 108 handoffs by converting voice notes into structured ISS/GCS alerts in < 2 ms.",
+            "Pre-Hospital Triage: Turn voice notes into structured ISS/GCS alerts so the 108 handoff is not blind.",
             "Door-to-CT Compression: Ask the ER to hold the CT scanner, O-Negative Massive Transfusion Protocol, and Neurosurgery before ambulance arrival.",
             "Citizen Participation: Timestamped Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
             "Data-Driven Blackspot Enforcement: Every crash automatically enriches Sanjaya blackspot corridors with impact G-force telemetry.",

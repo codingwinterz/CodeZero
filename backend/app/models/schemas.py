@@ -235,7 +235,7 @@ class HospitalCandidate(BaseModel):
     contact_hotline: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
-    routing_score: float = Field(default=0.0, description="Composite CoERS TPL + ETA score.")
+    routing_score: float = Field(default=0.0, description="Sum of score_components, never below 0. Only comparable within one incident.")
     selected: bool = Field(default=False)
     status: HospitalStatus = Field(default="STANDBY")
     rejection_reason: Optional[str] = Field(
@@ -248,7 +248,7 @@ class HospitalCandidate(BaseModel):
     )
     score_components: dict[str, float] = Field(
         default_factory=dict,
-        description="Points per scoring component; they sum to the unclipped routing score.",
+        description="Points per scoring component; they sum to the routing score unless that would be below 0.",
     )
     reasons: list[DecisionReason] = Field(default_factory=list)
     what_would_change: Optional[str] = Field(

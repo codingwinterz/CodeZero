@@ -26,6 +26,9 @@ TPL_BASE_SCORES: dict[str, float] = {
     "PHC / Basic Clinic": 10.0,
 }
 
+# Points lost per minute of drive time past the max bypass time. Our choice, not a clinical standard.
+LATE_PENALTY_PER_MIN = 2.0
+
 
 @dataclass
 class TPLRoutingDecision:
@@ -245,6 +248,7 @@ def _score_candidate(
     vitals: ParamedicVitals,
     neuro_required: bool,
     any_neuro: bool,
+    limit: float,
 ) -> HospitalCandidate:
     """Attach score components, reasons and a provisional status."""
     if is_unverified(hosp):
@@ -284,6 +288,14 @@ def _score_candidate(
     if is_critical and neuro_required and any_neuro and is_trauma_capable(hosp) and not hosp.has_neurosurgery:
         penalty += penalise("NO_NEUROSURGERY", 14.0, "No neurosurgery, and this patient may need it.")
 
+    late = 0.0
+    if hosp.eta_minutes > limit:
+        late = penalise(
+            "LATE_ARRIVAL",
+            round((hosp.eta_minutes - limit) * LATE_PENALTY_PER_MIN, 1),
+            f"{hosp.eta_minutes:.0f} min drive is past the {limit:g} min limit.",
+        )
+
     components = {
         "tier": TPL_BASE_SCORES.get(hosp.tpl_level, 0.0),
         "eta": round(float(np.clip(28.0 - hosp.eta_minutes * 0.85, 2.0, 28.0)), 1),
@@ -292,13 +304,14 @@ def _score_candidate(
         "neuro": (14.0 if neuro_required else 8.0) if hosp.has_neurosurgery else 0.0,
         "icu": round(float(np.clip(hosp.icu_beds_available * 1.8, 0.0, 12.0)), 1),
         "penalty": penalty,
+        "late": late,
     }
 
     rejected = is_critical and not is_trauma_capable(hosp)
     missing = " ".join(r.message for r in reasons if r.effect == "REJECT")
     return hosp.model_copy(
         update={
-            "routing_score": round(float(np.clip(sum(components.values()), 0.0, 100.0)), 1),
+            "routing_score": round(max(0.0, float(sum(components.values()))), 1),
             "score_components": components,
             "reasons": reasons,
             "selected": False,
@@ -412,7 +425,7 @@ def _decide(
     any_neuro = any(c.has_neurosurgery and is_trauma_capable(c) for c in candidates)
     limit = max_bypass_minutes()
 
-    scored = {c.hospital_id: _score_candidate(c, vitals, neuro_required, any_neuro) for c in candidates}
+    scored = {c.hospital_id: _score_candidate(c, vitals, neuro_required, any_neuro, limit) for c in candidates}
     nearest = min(scored.values(), key=lambda h: h.eta_minutes, default=None)
     capable = sorted(
         (h for h in scored.values() if is_trauma_capable(h)), key=lambda h: (-h.routing_score, h.eta_minutes)

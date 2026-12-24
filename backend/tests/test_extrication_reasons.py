@@ -46,4 +46,4 @@ def test_every_hospital_and_decision_has_reasons(make_request):
 def test_score_components_add_up_to_the_score(make_request):
     d = _route(make_request(caller_transcript="unconscious, severe bleeding"))
     for h in d.hospital_candidates:
-        assert h.routing_score == pytest.approx(min(100, max(0, sum(h.score_components.values()))), abs=0.11)
+        assert h.routing_score == pytest.approx(max(0, sum(h.score_components.values())), abs=0.11)

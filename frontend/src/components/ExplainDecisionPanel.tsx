@@ -19,6 +19,7 @@ const COMPONENT_LABELS: [string, string][] = [
   ["blood", "Blood"],
   ["neuro", "Neuro"],
   ["penalty", "Penalties"],
+  ["late", "Late arrival"],
 ];
 
 const EFFECT_CLASS: Record<DecisionReason["effect"], string> = {
@@ -113,7 +114,7 @@ export function ExplainDecisionPanel({ state }: { state: CodeZeroState }) {
       {hasPresets && (
         <p className="mt-2 text-[11px] leading-snug text-slate-400">
           ICU snapshot (simulated). CT, ICU, blood bank and neurosurgery values are preset demo data, not a hospital feed.
-          Scores are capped at 0 to 100.
+          Scores only compare hospitals within one incident.
         </p>
       )}
     </div>

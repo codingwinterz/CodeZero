@@ -83,10 +83,11 @@ tail -1 "$WORK/run_tests.log"
 "$PY" - <<'PY'
 import json
 s = json.load(open("backend/benchmarks/eval_results.json", encoding="utf-8"))["summary"]
-a, t = s["secondary_transfer_avoidance"], s["triage_fidelity"]
-assert a["avoided"] == a["critical_incidents"] > 0, a
+c, t = s["rule_conformance"], s["triage_fidelity"]
+assert c["conforming"] == c["critical_incidents"] > 0, c
+assert len(c["strategies"]) == 4, c
 assert t["under_triaged_count"] == 0, t
-print(f"eval: {a['avoided']}/{a['critical_incidents']} critical cases to a capable hospital, 0 under-triaged")
+print(f"eval: rule-conformance {c['conforming']}/{c['critical_incidents']}, 0 under-triaged")
 PY
 
 step "Live checks"

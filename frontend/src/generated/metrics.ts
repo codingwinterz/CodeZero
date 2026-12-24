@@ -3,7 +3,7 @@ export const BENCHMARK = {
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T15:41:26+05:30",
+    "generated_at_ist": "2026-12-24T15:43:07+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -12,28 +12,56 @@ export const BENCHMARK = {
       "Latency is in-process engine time only (no network, ASR, or WebSocket I/O); varies by machine.",
       "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
       "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
-      "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
+      "Rule-conformance: Share of CRITICAL cases sent to a hospital listed with CT and an open ICU bed. A synthetic, partly circular check that the router follows its own rule on 6 demo hospitals. It is not clinical evidence.",
+      "Baselines: picking the nearest hospital with CT and ICU conforms by definition, and the 2nd hospital in each demo file is always the apex centre. This dataset cannot show the router is better than either.",
       "Manual entry time is an assumption (40 min per report), not a measurement or a saving shown by this test."
     ]
   },
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 1.043,
-      "p50_ms": 1.062,
-      "p95_ms": 1.232,
-      "max_ms": 1.298
+      "mean_ms": 1.103,
+      "p50_ms": 1.067,
+      "p95_ms": 1.316,
+      "max_ms": 1.653
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.041,
-      "voice_triage": 0.35,
-      "tpl_router": 0.594,
-      "edar_compiler": 0.058
+      "legal_shield": 0.046,
+      "voice_triage": 0.374,
+      "tpl_router": 0.618,
+      "edar_compiler": 0.066
     },
-    "secondary_transfer_avoidance": {
+    "rule_conformance": {
       "critical_incidents": 75,
-      "avoided": 75,
-      "rate_pct": 100
+      "conforming": 75,
+      "rate_pct": 100,
+      "strategies": {
+        "router": {
+          "conforming": 75,
+          "rate_pct": 100,
+          "mean_drive_min": 15,
+          "sent_to_tpl1": 75
+        },
+        "nearest": {
+          "conforming": 0,
+          "rate_pct": 0,
+          "mean_drive_min": 5.5,
+          "sent_to_tpl1": 0
+        },
+        "second_in_file_order": {
+          "conforming": 75,
+          "rate_pct": 100,
+          "mean_drive_min": 15,
+          "sent_to_tpl1": 75
+        },
+        "nearest_with_ct_and_icu": {
+          "conforming": 75,
+          "rate_pct": 100,
+          "mean_drive_min": 15,
+          "sent_to_tpl1": 75
+        }
+      },
+      "note": "Share of CRITICAL cases sent to a hospital listed with CT and an open ICU bed. A synthetic, partly circular check that the router follows its own rule on 6 demo hospitals. It is not clinical evidence."
     },
     "triage_fidelity": {
       "ground_truth_critical_incidents": 75,
@@ -95,10 +123,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.051,
-          "p50_ms": 1.025,
-          "p95_ms": 1.173,
-          "max_ms": 1.19
+          "mean_ms": 1.069,
+          "p50_ms": 1.039,
+          "p95_ms": 1.217,
+          "max_ms": 1.3
         }
       },
       "B": {
@@ -110,10 +138,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.112,
-          "p50_ms": 1.074,
-          "p95_ms": 1.259,
-          "max_ms": 1.298
+          "mean_ms": 1.104,
+          "p50_ms": 1.063,
+          "p95_ms": 1.274,
+          "max_ms": 1.357
         }
       },
       "C": {
@@ -125,10 +153,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.136,
-          "p50_ms": 1.105,
-          "p95_ms": 1.237,
-          "max_ms": 1.245
+          "mean_ms": 1.131,
+          "p50_ms": 1.091,
+          "p95_ms": 1.28,
+          "max_ms": 1.315
         }
       },
       "D": {
@@ -140,10 +168,10 @@ export const BENCHMARK = {
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 0.874,
-          "p50_ms": 0.857,
-          "p95_ms": 0.962,
-          "max_ms": 1.009
+          "mean_ms": 1.11,
+          "p50_ms": 1.038,
+          "p95_ms": 1.526,
+          "max_ms": 1.653
         }
       }
     }

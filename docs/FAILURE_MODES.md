@@ -280,14 +280,17 @@ also pattern-based, and unclear cases keep the finding.
 
 | Metric | Result | What it does and does not show |
 |---|---|---|
-| Critical cases sent to a hospital with CT and an open ICU bed | 75/75 (100.0%) | Circular: the score and the router use the same CT/ICU rule on the same 6 hospitals |
+| **Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed) | 75/75 (100.0%), 15.0 min mean drive | Synthetic and partly circular: the score and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence |
+| Baseline: nearest facility | 0/75 (0.0%), 5.5 min mean drive | The nearest facility in both demo corridors is a clinic with no CT |
+| Baseline: 2nd hospital in file order | 75/75 (100.0%), 15.0 min mean drive | The 2nd entry in both demo files is the apex centre, so a fixed pick does as well as the router |
+| Baseline: nearest with CT and ICU | 75/75 (100.0%), 15.0 min mean drive | Conforms by definition. This dataset cannot show the router is better |
 | Critical cases tagged below CRITICAL | 0/75 (0.0%) | Test phrases use the vocabulary the rules know |
 | Non-critical cases sent to a TPL-1 centre | 25/25 | Known weakness: over-routing |
 | Extrication trigger | 100.0% sensitivity, 100.0% specificity | Circular: the label and the rule are both "heavy truck" |
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 1.04 ms mean, 1.23 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 1.10 ms mean, 1.32 ms p95 | In-process only; no network, speech or people. Varies by machine |
 <!-- metrics:end -->
 
 Reproduce: `python backend/benchmarks/run_eval.py` (seed `2027`; all non-latency

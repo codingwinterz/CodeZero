@@ -9,13 +9,18 @@ const { meta, summary: s } = JSON.parse(readFileSync(resolve(root, "backend/benc
 
 const pct = (n) => `${n.toFixed(1)}%`;
 const lat = s.latency_end_to_end;
-const avoid = s.secondary_transfer_avoidance;
+const conf = s.rule_conformance;
+const { nearest, second_in_file_order: second, nearest_with_ct_and_icu: nearestCapable } = conf.strategies;
+const share = (r) => `${r.conforming}/${conf.critical_incidents} (${pct(r.rate_pct)}), ${r.mean_drive_min.toFixed(1)} min mean drive`;
 const triage = s.triage_fidelity;
 const ext = s.extrication;
 const clarity = s.speech_clarity_fallback;
 
 const rows = [
-  ["Critical cases sent to a hospital with CT and an open ICU bed", `${avoid.avoided}/${avoid.critical_incidents} (${pct(avoid.rate_pct)})`, "Circular: the score and the router use the same CT/ICU rule on the same 6 hospitals"],
+  ["**Rule-conformance: router** (critical cases sent to a hospital listed with CT and an open ICU bed)", share(conf.strategies.router), "Synthetic and partly circular: the score and the check share the CT/ICU rule on the same 6 hospitals. Not clinical evidence"],
+  ["Baseline: nearest facility", share(nearest), "The nearest facility in both demo corridors is a clinic with no CT"],
+  ["Baseline: 2nd hospital in file order", share(second), "The 2nd entry in both demo files is the apex centre, so a fixed pick does as well as the router"],
+  ["Baseline: nearest with CT and ICU", share(nearestCapable), "Conforms by definition. This dataset cannot show the router is better"],
   ["Critical cases tagged below CRITICAL", `${triage.under_triaged_count}/${triage.ground_truth_critical_incidents} (${pct(triage.under_triage_rate_pct)})`, "Test phrases use the vocabulary the rules know"],
   ["Non-critical cases sent to a TPL-1 centre", `${triage.non_critical_routed_to_tpl1}/${triage.non_critical_total}`, "Known weakness: over-routing"],
   ["Extrication trigger", `${pct(ext.sensitivity_pct)} sensitivity, ${pct(ext.specificity_pct)} specificity`, "Circular: the label and the rule are both \"heavy truck\""],

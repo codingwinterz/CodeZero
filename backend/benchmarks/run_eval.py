@@ -38,13 +38,13 @@ try:
     import numpy as np
 
     from app.engines.edar_compiler import (
-    ASSUMED_MANUAL_ENTRY_MIN,
-    NOT_RECORDED,
-    UNMAPPED,
-    compile_edar_police_report,
-)
+        ASSUMED_MANUAL_ENTRY_MIN,
+        NOT_RECORDED,
+        UNMAPPED,
+        compile_edar_police_report,
+    )
     from app.engines.legal_shield import generate_good_samaritan_pass
-    from app.engines.tpl_router import route_to_tpl_hospital
+    from app.engines.tpl_router import is_trauma_capable, load_corridor_hospitals, route_to_tpl_hospital
     from app.engines.voice_triage import (
         FALLBACK_EXTRACTION_CONFIDENCE,
         SPEECH_CLARITY_THRESHOLD,
@@ -303,6 +303,29 @@ def _is_unsafe_for_critical(h: Any) -> bool:
     return (not h.has_ct_scan) or h.icu_beds_available <= 0
 
 
+RULE_CONFORMANCE_NOTE = (
+    "Share of CRITICAL cases sent to a hospital listed with CT and an open ICU bed. A synthetic, partly circular "
+    "check that the router follows its own rule on 6 demo hospitals. It is not clinical evidence."
+)
+
+# Simple strategies to compare with the router. Each picks one hospital from a corridor's list.
+BASELINES = {
+    "nearest": lambda hs: min(hs, key=lambda h: h.eta_minutes),
+    "second_in_file_order": lambda hs: hs[1],
+    "nearest_with_ct_and_icu": lambda hs: min(filter(is_trauma_capable, hs), key=lambda h: h.eta_minutes),
+}
+
+
+def _strategy_result(chosen: list[Any]) -> dict[str, Any]:
+    ok = sum(1 for h in chosen if is_trauma_capable(h))
+    return {
+        "conforming": ok,
+        "rate_pct": _pct(ok, len(chosen)),
+        "mean_drive_min": round(float(np.mean([h.eta_minutes for h in chosen])), 1),
+        "sent_to_tpl1": sum(1 for h in chosen if h.tpl_level == "TPL-1 (Apex Trauma)"),
+    }
+
+
 def _pct(num: int, den: int) -> float | None:
     return round(100.0 * num / den, 1) if den else None
 
@@ -327,6 +350,7 @@ def run_evaluation() -> dict[str, Any]:
     execute_pipeline(dataset[0][1])
 
     records: list[dict[str, Any]] = []
+    chosen: dict[str, list[Any]] = {"router": [], **{name: [] for name in BASELINES}}
     totals: list[float] = []
     stage_samples: dict[str, list[float]] = {
         "legal_shield": [], "voice_triage": [], "tpl_router": [], "edar_compiler": []
@@ -348,6 +372,11 @@ def run_evaluation() -> dict[str, Any]:
             and sel.has_ct_scan
             and sel.icu_beds_available > 0
         )
+        if vitals.iss_risk_tier == "CRITICAL":
+            chosen["router"].append(sel)
+            corridor_hospitals = load_corridor_hospitals(req.corridor_id)
+            for name, pick in BASELINES.items():
+                chosen[name].append(pick(corridor_hospitals))
         vtype = req.vehicle_type.lower()
         rule_expects_extrication = ("heavy" in vtype and "truck" in vtype) or vitals.entrapment_reported
         edar_fields = sum(1 for f in EDAR_CORE_FIELDS if _is_populated(getattr(edar, f)))
@@ -384,9 +413,8 @@ def run_evaluation() -> dict[str, Any]:
 
     n = len(records)
 
-    # --- Secondary-transfer avoidance on CRITICAL trauma (engine-classified) ---
-    critical = [r for r in records if r["pred_iss_risk_tier"] == "CRITICAL"]
-    avoided = [r for r in critical if r["unsafe_facilities_bypassed"] and r["selected_is_safe_trauma_centre"]]
+    # --- Rule-conformance on CRITICAL trauma (engine-classified), with baselines ---
+    strategies = {name: _strategy_result(hospitals) for name, hospitals in chosen.items()}
 
     # --- Triage tier fidelity vs cohort ground truth ---
     gt_crit = [r for r in records if r["gt_critical"]]
@@ -444,10 +472,12 @@ def run_evaluation() -> dict[str, Any]:
         "total_incidents_evaluated": n,
         "latency_end_to_end": _latency_stats(totals),
         "latency_per_stage_mean_ms": {k: round(float(np.mean(v)), 3) for k, v in stage_samples.items()},
-        "secondary_transfer_avoidance": {
-            "critical_incidents": len(critical),
-            "avoided": len(avoided),
-            "rate_pct": _pct(len(avoided), len(critical)),
+        "rule_conformance": {
+            "critical_incidents": len(chosen["router"]),
+            "conforming": strategies["router"]["conforming"],
+            "rate_pct": strategies["router"]["rate_pct"],
+            "strategies": strategies,
+            "note": RULE_CONFORMANCE_NOTE,
         },
         "triage_fidelity": {
             "ground_truth_critical_incidents": len(gt_crit),
@@ -498,7 +528,9 @@ def run_evaluation() -> dict[str, Any]:
                 "Latency is in-process engine time only (no network, ASR, or WebSocket I/O); varies by machine.",
                 "Ground-truth labels are cohort-derived (B/C/D = critical, C = heavy entrapment), not clinical outcomes.",
                 "Extrication accuracy is circular: every Cohort C case is a heavy truck and the rule checks for heavy trucks.",
-                "Transfer avoidance is circular: the scorer and the router use the same CT/ICU rule on the same 6 hospitals.",
+                f"Rule-conformance: {RULE_CONFORMANCE_NOTE}",
+                "Baselines: picking the nearest hospital with CT and ICU conforms by definition, and the 2nd hospital in "
+                "each demo file is always the apex centre. This dataset cannot show the router is better than either.",
                 f"Manual entry time is an assumption ({ASSUMED_MANUAL_ENTRY_MIN} min per report), not a measurement or a saving shown by this test.",
             ],
         },
@@ -535,9 +567,10 @@ def print_report(results: dict[str, Any]) -> None:
     for k, v in s["latency_per_stage_mean_ms"].items():
         row(f"  stage mean: {k}", f"{v:.3f} ms")
     line()
-    print("  ROUTING SAFETY (CRITICAL trauma, engine-classified)")
-    st = s["secondary_transfer_avoidance"]
-    row("  Secondary-transfer avoidance rate", f"{st['rate_pct']}% ({st['avoided']}/{st['critical_incidents']})")
+    print("  RULE-CONFORMANCE (CRITICAL cases; synthetic, partly circular, not clinical evidence)")
+    rc = s["rule_conformance"]
+    for name, r in rc["strategies"].items():
+        row(f"  {name}", f"{r['rate_pct']}% ({r['conforming']}/{rc['critical_incidents']}), {r['mean_drive_min']} min")
     tf = s["triage_fidelity"]
     row("  Under-triage (B/C/D not tagged CRITICAL)",
         f"{tf['under_triage_rate_pct']}% ({tf['under_triaged_count']}/{tf['ground_truth_critical_incidents']})")
