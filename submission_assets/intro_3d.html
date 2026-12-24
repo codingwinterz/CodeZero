@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CodeZero — Stylized 3D Cinematic Intro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px; height: 1080px; overflow: hidden;
+      background: #050914;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #F8FAFC;
+    }
+    #stage { position: fixed; inset: 0; width: 1920px; height: 1080px; display: block; }
+    #vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      background: radial-gradient(ellipse at center, rgba(5,9,20,0) 56%, rgba(5,9,20,0.68) 100%);
+    }
+    #hud-top {
+      position: fixed; top: 32px; left: 44px; right: 44px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; z-index: 20;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 14px;
+      background: rgba(9, 15, 29, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px; padding: 10px 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, #F43F5E, #E11D48);
+      display: flex; align-items: center; justify-content: center;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.5);
+    }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: #38BDF8; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .telemetry-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: rgba(9, 15, 29, 0.88);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      border-radius: 999px; padding: 10px 20px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 14px; font-weight: 700; color: #FDA4AF;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 999px;
+      background: #F43F5E; box-shadow: 0 0 12px #F43F5E;
+    }
+    #caption {
+      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      max-width: 1680px; padding: 11px 28px; border-radius: 999px;
+      background: rgba(9, 15, 29, 0.92);
+      border: 1.5px solid #38BDF8;
+      color: #F8FAFC; font-size: 19px; font-weight: 700; text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65); z-index: 30; white-space: nowrap;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <div id="vignette"></div>
+  <div id="hud-top">
+    <div class="brand">
+      <div class="logo">C0</div>
+      <div>
+        <div class="brand-title">CodeZero</div>
+        <div class="brand-sub">IIT Madras RSIC 2027 · Theme 03</div>
+      </div>
+    </div>
+    <div class="telemetry-pill" id="status-pill">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">NH-48 NIGHT CORRIDOR · HAZARD ZONE</span>
+    </div>
+  </div>
+  <div id="caption">Golden-Hour Crisis: Bystander Fear, 94.5 dB Noise &amp; Clinics Lacking Trauma Care</div>
+
+  <script>
+    const canvas = document.getElementById("stage");
+    const statusTextEl = document.getElementById("status-text");
+    const statusPillEl = document.getElementById("status-pill");
+    const statusDotEl = document.getElementById("status-dot");
+    const captionEl = document.getElementById("caption");
+
+    // -------------------------------------------------------------------------
+    // Renderer, Scene & Atmospheric Night Fog
+    // -------------------------------------------------------------------------
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true,
+    });
+    renderer.setSize(1920, 1080, false);
+    renderer.setPixelRatio(1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setClearColor(0x060b16, 1);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060b16);
+    scene.fog = new THREE.FogExp2(0x070e1c, 0.0125);
+
+    const camera = new THREE.PerspectiveCamera(42, 1920 / 1080, 0.2, 280);
+
+    // -------------------------------------------------------------------------
+    // Procedural Textures (Wet Asphalt, Glow Sprites, Crisp 3D HUD Badges)
+    // -------------------------------------------------------------------------
+    function makeRadialGlowTexture(innerRGBA, midRGBA, outerRGBA) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);
+      g.addColorStop(0.0, innerRGBA);
+      g.addColorStop(0.35, midRGBA);
+      g.addColorStop(1.0, outerRGBA);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function makeWetAsphaltTextures() {
+      // Diffuse map
+      const cDiff = document.createElement("canvas");
+      cDiff.width = 512; cDiff.height = 512;
+      const ctxD = cDiff.getContext("2d");
+      ctxD.fillStyle = "#101828";
+      ctxD.fillRect(0, 0, 512, 512);
+      // Subtle wheel tracks + grain
+      ctxD.fillStyle = "rgba(8, 12, 22, 0.45)";
+      ctxD.fillRect(108, 0, 74, 512);
+      ctxD.fillRect(330, 0, 74, 512);
+      for (let i = 0; i < 4500; i++) {
+        const x = (i * 73) % 512;
+        const y = (i * 197 + Math.floor(i / 7)) % 512;
+        const v = 16 + (i % 18);
+        ctxD.fillStyle = `rgb(${v}, ${v + 6}, ${v + 16})`;
+        ctxD.fillRect(x, y, 2, 2);
+      }
+      // Subtle shoulder edge lines baked into asphalt
+      ctxD.fillStyle = "rgba(56, 189, 248, 0.72)";
+      ctxD.fillRect(18, 0, 8, 512);
+      ctxD.fillRect(486, 0, 8, 512);
+      // Dashed center lane line
+      ctxD.fillStyle = "rgba(226, 232, 240, 0.85)";
+      ctxD.fillRect(252, 40, 8, 175);
+      ctxD.fillRect(252, 295, 8, 175);
+
+      const diffTex = new THREE.CanvasTexture(cDiff);
+      diffTex.wrapS = THREE.RepeatWrapping;
+      diffTex.wrapT = THREE.RepeatWrapping;
+      diffTex.repeat.set(1, 18);
+      diffTex.colorSpace = THREE.SRGBColorSpace;
+
+      // Roughness map (darker = glossier wet puddles for rain-slicked reflections)
+      const cRough = document.createElement("canvas");
+      cRough.width = 512; cRough.height = 512;
+      const ctxR = cRough.getContext("2d");
+      ctxR.fillStyle = "#626262";
+      ctxR.fillRect(0, 0, 512, 512);
+      // Glossy rain-slicked wheel tracks
+      const g1 = ctxR.createLinearGradient(90, 0, 200, 0);
+      g1.addColorStop(0, "#555"); g1.addColorStop(0.5, "#1a1a1a"); g1.addColorStop(1, "#555");
+      ctxR.fillStyle = g1;
+      ctxR.fillRect(90, 0, 110, 512);
+      const g2 = ctxR.createLinearGradient(310, 0, 420, 0);
+      g2.addColorStop(0, "#555"); g2.addColorStop(0.5, "#1a1a1a"); g2.addColorStop(1, "#555");
+      ctxR.fillStyle = g2;
+      ctxR.fillRect(310, 0, 110, 512);
+      // Organic puddle patches
+      for (let i = 0; i < 28; i++) {
+        const px = ((i * 137) % 440) + 36;
+        const py = ((i * 211) % 480) + 16;
+        const rad = 28 + (i % 4) * 14;
+        const pg = ctxR.createRadialGradient(px, py, 2, px, py, rad);
+        pg.addColorStop(0, "rgba(14,14,14,0.85)");
+        pg.addColorStop(1, "rgba(96,96,96,0)");
+        ctxR.fillStyle = pg;
+        ctxR.beginPath(); ctxR.arc(px, py, rad, 0, Math.PI * 2); ctxR.fill();
+      }
+      const roughTex = new THREE.CanvasTexture(cRough);
+      roughTex.wrapS = THREE.RepeatWrapping;
+      roughTex.wrapT = THREE.RepeatWrapping;
+      roughTex.repeat.set(1, 18);
+
+      return { diffTex, roughTex };
+    }
+
+    function makeHudBadgeSprite(title, subtitle, accentHex, bgRGBA, scaleW = 11.5, scaleH = 3.1) {
+      const c = document.createElement("canvas");
+      c.width = 1024; c.height = 280;
+      const ctx = c.getContext("2d");
+
+      // Rounded pill card
+      const r = 34;
+      ctx.beginPath();
+      ctx.roundRect(14, 14, 996, 252, r);
+      ctx.fillStyle = bgRGBA;
+      ctx.fill();
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = accentHex;
+      ctx.stroke();
+
+      // Top accent bar
+      ctx.fillStyle = accentHex;
+      ctx.beginPath();
+      ctx.roundRect(42, 38, 14, 204, 7);
+      ctx.fill();
+
+      // Title
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 54px Inter, 'Segoe UI', system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(title, 82, 108);
+
+      // Subtitle
+      ctx.fillStyle = accentHex;
+      ctx.font = "700 34px 'JetBrains Mono', Consolas, monospace";
+      ctx.fillText(subtitle, 82, 186);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(scaleW, scaleH, 1);
+      sp.renderOrder = 20;
+      return sp;
+    }
+
+    const glowAmber = makeRadialGlowTexture("rgba(254,240,138,0.95)", "rgba(251,146,60,0.38)", "rgba(251,146,60,0)");
+    const glowRed = makeRadialGlowTexture("rgba(255,228,230,0.95)", "rgba(244,63,94,0.48)", "rgba(244,63,94,0)");
+    const glowCyan = makeRadialGlowTexture("rgba(224,242,254,0.95)", "rgba(56,189,248,0.45)", "rgba(56,189,248,0)");
+    const glowEmerald = makeRadialGlowTexture("rgba(209,250,229,0.95)", "rgba(16,185,129,0.42)", "rgba(16,185,129,0)");
+
+    // -------------------------------------------------------------------------
+    // Atmospheric Night Sky Dome
+    // -------------------------------------------------------------------------
+    {
+      const skyC = document.createElement("canvas");
+      skyC.width = 64; skyC.height = 512;
+      const sctx = skyC.getContext("2d");
+      const sg = sctx.createLinearGradient(0, 0, 0, 512);
+      sg.addColorStop(0.0, "#040812");
+      sg.addColorStop(0.45, "#091326");
+      sg.addColorStop(0.72, "#13223e");
+      sg.addColorStop(0.84, "#1e293b");
+      sg.addColorStop(1.0, "#070c17");
+      sctx.fillStyle = sg;
+      sctx.fillRect(0, 0, 64, 512);
+      const skyTex = new THREE.CanvasTexture(skyC);
+      skyTex.colorSpace = THREE.SRGBColorSpace;
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(220, 24, 16),
+        new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+      );
+      scene.add(skyDome);
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Lighting (Moonlight + Hemisphere + Rim Lights)
+    // -------------------------------------------------------------------------
+    const hemi = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.72);
+    scene.add(hemi);
+
+    const moon = new THREE.DirectionalLight(0x93c5fd, 1.35);
+    moon.position.set(24, 38, 22);
+    moon.castShadow = true;
+    moon.shadow.mapSize.set(1024, 1024);
+    moon.shadow.camera.near = 5;
+    moon.shadow.camera.far = 140;
+    moon.shadow.camera.left = -35;
+    moon.shadow.camera.right = 35;
+    moon.shadow.camera.top = 35;
+    moon.shadow.camera.bottom = -35;
+    moon.shadow.bias = -0.0005;
+    scene.add(moon);
+
+    // Cool cyan rim light from behind-left to give crisp stylized silhouettes
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
+    rimLight.position.set(-18, 10, -18);
+    scene.add(rimLight);
+
+    // -------------------------------------------------------------------------
+    // NH-48 Rain-Slicked Highway, Curbs, Guardrails & Sodium Streetlights
+    // -------------------------------------------------------------------------
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(320, 320),
+      new THREE.MeshStandardMaterial({ color: 0x070d19, roughness: 0.92, metalness: 0.05 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.04;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const { diffTex, roughTex } = makeWetAsphaltTextures();
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(15.2, 220),
+      new THREE.MeshStandardMaterial({
+        map: diffTex,
+        roughnessMap: roughTex,
+        roughness: 0.58,
+        metalness: 0.28,
+      })
+    );
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0, -40);
+    road.receiveShadow = true;
+    scene.add(road);
+
+    // Paved shoulders + metallic W-beam guardrails
+    const shoulderMeshMat = new THREE.MeshStandardMaterial({ color: 0x111a2c, roughness: 0.72, metalness: 0.15 });
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.38, metalness: 0.72 });
+    for (const sx of [-8.4, 8.4]) {
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 220), shoulderMeshMat);
+      sh.position.set(sx, -0.01, -40);
+      sh.receiveShadow = true;
+      scene.add(sh);
+
+      // Guardrail (leave clean gap on left for PHC entrance and right for Trauma Center)
+      const railSegments = sx < 0
+        ? [[-130, -48], [-22, 65]]
+        : [[-130, -96], [-64, 65]];
+      for (const [z0, z1] of railSegments) {
+        const len = z1 - z0;
+        const zMid = (z0 + z1) / 2;
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, len), railMat);
+        beam.position.set(sx + (sx < 0 ? -0.9 : 0.9), 0.72, zMid);
+        scene.add(beam);
+        for (let zp = z0 + 2; zp <= z1 - 2; zp += 6) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.85, 8), railMat);
+          post.position.set(sx + (sx < 0 ? -0.9 : 0.9), 0.42, zp);
+          scene.add(post);
+        }
+      }
+    }
+
+    // Overhead Sodium Streetlights (warm amber pools on wet asphalt!)
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.34 });
+    const lampFixtureMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.4 });
+    const sodiumBulbMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+
+    const lampZs = [24, 10, -10, -28, -46, -64, -82];
+    lampZs.forEach((z, idx) => {
+      for (const side of [-9.4, 9.4]) {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 8.2, 10), poleMat);
+        pole.position.set(0, 4.1, 0);
+        g.add(pole);
+
+        const dir = side < 0 ? 1 : -1;
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 2.8, 8), poleMat);
+        arm.rotation.z = dir * Math.PI * 0.44;
+        arm.position.set(dir * 1.25, 8.15, 0);
+        g.add(arm);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.38), lampFixtureMat);
+        head.position.set(dir * 2.55, 8.35, 0);
+        g.add(head);
+
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.09, 0.28), sodiumBulbMat);
+        bulb.position.set(dir * 2.55, 8.24, 0);
+        g.add(bulb);
+
+        // Volumetric sodium glow sprite
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: glowAmber, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        halo.scale.set(4.8, 4.8, 1);
+        halo.position.set(dir * 2.55, 8.05, 0);
+        g.add(halo);
+
+        // Real PointLight on key foreground/midground poles for wet asphalt specular pools
+        if (idx <= 4 && ((idx % 2 === 0 && side < 0) || (idx % 2 === 1 && side > 0))) {
+          const pl = new THREE.PointLight(0xffb454, 48, 28, 1.8);
+          pl.position.set(dir * 2.55, 7.6, 0);
+          g.add(pl);
+        }
+
+        g.position.set(side, 0, z);
+        scene.add(g);
+      }
+    });
+
+    // Stylized Highway Sign Gantry ("NH-48 CHENNAI CORRIDOR") in background
+    {
+      const gantry = new THREE.Group();
+      for (const gx of [-9.0, 9.0]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 8.5, 10), poleMat);
+        leg.position.set(gx, 4.25, 0);
+        gantry.add(leg);
+      }
+      const truss = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.45, 0.45), poleMat);
+      truss.position.set(0, 8.2, 0);
+      gantry.add(truss);
+
+      const signC = document.createElement("canvas");
+      signC.width = 512; signC.height = 128;
+      const sc = signC.getContext("2d");
+      sc.fillStyle = "#064e3b";
+      sc.fillRect(0, 0, 512, 128);
+      sc.strokeStyle = "#e2e8f0";
+      sc.lineWidth = 6;
+      sc.strokeRect(6, 6, 500, 116);
+      sc.fillStyle = "#ffffff";
+      sc.font = "800 30px Inter, sans-serif";
+      sc.textAlign = "center";
+      sc.fillText("NH-48 · CHENNAI CORRIDOR", 256, 74);
+      const signTex = new THREE.CanvasTexture(signC);
+      signTex.colorSpace = THREE.SRGBColorSpace;
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 1.8, 0.16),
+        new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45, metalness: 0.1, emissive: 0x064e3b, emissiveIntensity: 0.35 })
+      );
+      board.position.set(0, 8.2, 0.3);
+      gantry.add(board);
+      gantry.position.set(0, 0, -25);
+      scene.add(gantry);
+      window.__gantry = gantry;
+    }
+
+    // -------------------------------------------------------------------------
+    // Helper: Wheel Assembly (seated cleanly on y = 0)
+    // -------------------------------------------------------------------------
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.82, metalness: 0.1 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.82 });
+    function makeWheel(radius, width) {
+      const w = new THREE.Group();
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 20), tireMat);
+      tire.rotation.z = Math.PI / 2;
+      tire.castShadow = true;
+      w.add(tire);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, width + 0.03, 14), rimMat);
+      rim.rotation.z = Math.PI / 2;
+      w.add(rim);
+      return w;
+    }
+
+    // -------------------------------------------------------------------------
+    // SHOT 1 HERO ASSETS: Stylized Truck + Stylized Motorcycle (Zero Clipping!)
+    // -------------------------------------------------------------------------
+    const truck = new THREE.Group();
+    {
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 0.35, 8.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.4 })
+      );
+      chassis.position.set(0, 0.72, 0);
+      truck.add(chassis);
+
+      // Cargo container with side ribs & reflective strip
+      const cargo = new THREE.Mesh(
+        new THREE.BoxGeometry(2.65, 2.75, 5.9),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.25 })
+      );
+      cargo.position.set(0, 2.25, -1.25);
+      cargo.castShadow = true;
+      cargo.receiveShadow = true;
+      truck.add(cargo);
+
+      const cargoAccent = new THREE.Mesh(
+        new THREE.BoxGeometry(2.69, 0.18, 5.85),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      cargoAccent.position.set(0, 1.15, -1.25);
+      truck.add(cargoAccent);
+
+      // Stylized Cab
+      const cabMain = new THREE.Mesh(
+        new THREE.BoxGeometry(2.48, 2.15, 2.1),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.35 })
+      );
+      cabMain.position.set(0, 1.95, 2.95);
+      cabMain.castShadow = true;
+      truck.add(cabMain);
+
+      const cabHood = new THREE.Mesh(
+        new THREE.BoxGeometry(2.35, 1.15, 1.05),
+        new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.4 })
+      );
+      cabHood.position.set(0, 1.45, 4.35);
+      truck.add(cabHood);
+
+      const windshield = new THREE.Mesh(
+        new THREE.BoxGeometry(2.18, 0.85, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.9 })
+      );
+      windshield.position.set(0, 2.38, 4.02);
+      windshield.rotation.x = -0.18;
+      truck.add(windshield);
+
+      // 6 Wheels touching y = 0 cleanly (radius 0.56)
+      for (const wz of [-3.1, -1.5, 3.2]) {
+        for (const wx of [-1.22, 1.22]) {
+          const wh = makeWheel(0.56, 0.34);
+          wh.position.set(wx, 0.56, wz);
+          truck.add(wh);
+        }
+      }
+
+      // Headlights + volumetric cones + glow sprites
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+      for (const hx of [-0.82, 0.82]) {
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), hlMat);
+        hl.position.set(hx, 1.15, 4.9);
+        truck.add(hl);
+
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowAmber, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.scale.set(2.4, 2.4, 1);
+        sp.position.set(hx, 1.15, 5.02);
+        truck.add(sp);
+
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(1.85, 9.5, 20, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.085, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        cone.rotation.x = -Math.PI / 2;
+        cone.position.set(hx, 1.0, 9.7);
+        truck.add(cone);
+      }
+
+      // Rear hazard lights (blinking)
+      const truckHazardSprites = [];
+      for (const rx of [-1.05, 1.05]) {
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.08), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        tl.position.set(rx, 1.05, -4.22);
+        truck.add(tl);
+        const tsp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowRed, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        tsp.scale.set(1.8, 1.8, 1);
+        tsp.position.set(rx, 1.05, -4.35);
+        truck.add(tsp);
+        truckHazardSprites.push(tsp);
+      }
+      truck.userData.hazardSprites = truckHazardSprites;
+    }
+    // Positioned cleanly in left lane, angled slightly onto hazard shoulder
+    truck.position.set(-2.9, 0, -2.6);
+    truck.rotation.y = 0.06;
+    scene.add(truck);
+
+    // Stylized Motorcycle stopped/tilted safely in right-center hazard zone (no clipping with truck!)
+    const bikeGroup = new THREE.Group();
+    {
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25, metalness: 0.65 });
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.7 });
+
+      // Wheels (radius 0.36)
+      for (const wz of [-0.72, 0.72]) {
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.1, 12, 24), tireMat);
+        tire.rotation.y = Math.PI / 2;
+        tire.position.set(0, 0.38, wz);
+        bikeGroup.add(tire);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), rimMat);
+        hub.rotation.z = Math.PI / 2;
+        hub.position.set(0, 0.38, wz);
+        bikeGroup.add(hub);
+      }
+
+      // Engine block + tubular chassis
+      const engine = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.62), darkMetal);
+      engine.position.set(0, 0.56, -0.05);
+      bikeGroup.add(engine);
+
+      // Sculpted teardrop tank (CapsuleGeometry!)
+      const tank = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.46, 10, 16), frameMat);
+      tank.rotation.x = Math.PI / 2 - 0.18;
+      tank.position.set(0, 0.92, 0.16);
+      bikeGroup.add(tank);
+
+      // Seat
+      const seat = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.52, 8, 12), tireMat);
+      seat.rotation.x = Math.PI / 2 + 0.08;
+      seat.position.set(0, 0.84, -0.45);
+      bikeGroup.add(seat);
+
+      // Front fork + Handlebars
+      const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.82, 10), rimMat);
+      fork.position.set(0, 0.76, 0.62);
+      fork.rotation.x = -0.35;
+      bikeGroup.add(fork);
+
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.88, 10), darkMetal);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 1.12, 0.48);
+      bikeGroup.add(bar);
+
+      // Bike headlight + glow
+      const bhl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      bhl.position.set(0, 0.98, 0.72);
+      bikeGroup.add(bhl);
+      const bGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowCyan, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+      bGlow.scale.set(1.8, 1.8, 1);
+      bGlow.position.set(0, 0.98, 0.82);
+      bikeGroup.add(bGlow);
+    }
+    // Rests cleanly on its side on the asphalt (y = 0.24 so tires & bar kiss the ground without sinking)
+    bikeGroup.position.set(2.3, 0.24, 1.9);
+    bikeGroup.rotation.set(0.0, -0.75, Math.PI * 0.42);
+    scene.add(bikeGroup);
+
+    // Glossy Helmet resting safely nearby
+    const helmet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 18, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.2, metalness: 0.25 })
+    );
+    helmet.position.set(1.15, 0.23, 3.15);
+    scene.add(helmet);
+
+    // Glowing Hazard Zone Cones & Ground Pulse Ring around motorcycle/truck scene
+    const hazardRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 2.85, 48),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    hazardRing.rotation.x = -Math.PI / 2;
+    hazardRing.position.set(2.1, 0.03, 2.1);
+    scene.add(hazardRing);
+
+    const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, emissive: 0x9a3412, emissiveIntensity: 0.35 });
+    const conePositions = [[3.9, 3.8], [0.2, 4.4], [-0.4, 1.6], [4.2, 0.3]];
+    for (const [cx, cz] of conePositions) {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.42), tireMat);
+      base.position.set(cx, 0.025, cz);
+      scene.add(base);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.56, 12), coneMat);
+      cone.position.set(cx, 0.31, cz);
+      scene.add(cone);
+    }
+
+    const hazardLight = new THREE.PointLight(0xf43f5e, 18, 16, 1.8);
+    hazardLight.position.set(2.1, 1.6, 2.1);
+    scene.add(hazardLight);
+
+    // -------------------------------------------------------------------------
+    // SHOT 2 HERO ASSET: Articulated Stylized 3D Stick-Figure Bystander
+    // Smooth Capsule Limbs, Expressive Head Tilt, Rim-Lit Silhouette + Phone
+    // -------------------------------------------------------------------------
+    const bystander = new THREE.Group();
+    const limbMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.28,
+      roughness: 0.32,
+      metalness: 0.15,
+    });
+    const jointMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0ea5e9,
+      emissiveIntensity: 0.55,
+      roughness: 0.25,
+      metalness: 0.3,
+    });
+
+    // Pelvis & Legs (planted cleanly at y = 0)
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 14), jointMat);
+    pelvis.position.set(0, 0.96, 0);
+    bystander.add(pelvis);
+
+    for (const side of [-1, 1]) {
+      const hipX = side * 0.14;
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.36, 10, 14), limbMat);
+      thigh.position.set(hipX, 0.72, side < 0 ? 0.04 : -0.03);
+      thigh.rotation.z = side * -0.06;
+      thigh.rotation.x = side < 0 ? -0.08 : 0.06;
+      bystander.add(thigh);
+
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), jointMat);
+      knee.position.set(hipX + side * 0.02, 0.48, side < 0 ? 0.07 : -0.05);
+      bystander.add(knee);
+
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.36, 10, 14), limbMat);
+      shin.position.set(hipX + side * 0.03, 0.24, side < 0 ? 0.05 : -0.04);
+      bystander.add(shin);
+
+      const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.14, 8, 12), jointMat);
+      foot.rotation.x = Math.PI / 2;
+      foot.position.set(hipX + side * 0.03, 0.065, side < 0 ? 0.12 : 0.03);
+      bystander.add(foot);
+    }
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.44, 12, 18), limbMat);
+    torso.position.set(0, 1.34, 0);
+    torso.castShadow = true;
+    bystander.add(torso);
+
+    // Head Pivot (expressive head tilt)
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 1.72, 0);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.14, 12), jointMat);
+    neck.position.y = 0.05;
+    headPivot.add(neck);
+    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 22, 20), limbMat);
+    headMesh.position.y = 0.24;
+    headMesh.castShadow = true;
+    headPivot.add(headMesh);
+    // Subtle stylized visor band so head orientation/tilt reads clearly in silhouette
+    const visor = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.045, 0.18, 8, 12),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    visor.rotation.z = Math.PI / 2;
+    visor.position.set(0, 0.25, 0.19);
+    headPivot.add(visor);
+    bystander.add(headPivot);
+
+    // Left Arm (raised hesitantly near chest/chin)
+    const leftShoulder = new THREE.Group();
+    leftShoulder.position.set(-0.22, 1.56, 0);
+    const lUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.28, 8, 12), limbMat);
+    lUpper.position.set(-0.07, -0.15, 0.08);
+    lUpper.rotation.z = -0.35;
+    lUpper.rotation.x = -0.45;
+    leftShoulder.add(lUpper);
+    const lFore = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.26, 8, 12), limbMat);
+    lFore.position.set(-0.04, -0.22, 0.28);
+    lFore.rotation.x = -1.25;
+    lFore.rotation.z = 0.35;
+    leftShoulder.add(lFore);
+    bystander.add(leftShoulder);
+
+    // Right Arm Pivot holding glowing smartphone
+    const rightShoulder = new THREE.Group();
+    rightShoulder.position.set(0.22, 1.56, 0);
+    const rJoint = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), jointMat);
+    rightShoulder.add(rJoint);
+    const rUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.28, 8, 12), limbMat);
+    rUpper.position.set(0.06, -0.14, 0.12);
+    rUpper.rotation.x = -0.7;
+    rUpper.rotation.z = 0.22;
+    rightShoulder.add(rUpper);
+    const rFore = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.28, 8, 12), limbMat);
+    rFore.position.set(0.04, -0.18, 0.36);
+    rFore.rotation.x = -1.35;
+    rFore.rotation.z = -0.15;
+    rightShoulder.add(rFore);
+
+    // Glowing Smartphone
+    const phoneBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.28, 0.025),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.8 })
+    );
+    phoneBody.position.set(0.02, -0.12, 0.54);
+    phoneBody.rotation.x = -0.38;
+    phoneBody.rotation.y = -0.25;
+    rightShoulder.add(phoneBody);
+
+    const phoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.135, 0.24),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+    );
+    phoneScreen.position.set(0.02, -0.12, 0.525);
+    phoneScreen.rotation.y = Math.PI - 0.25;
+    phoneScreen.rotation.x = 0.38;
+    rightShoulder.add(phoneScreen);
+
+    const phoneGlowSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: glowCyan, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    phoneGlowSprite.scale.set(1.2, 1.2, 1);
+    phoneGlowSprite.position.set(0.02, -0.12, 0.52);
+    rightShoulder.add(phoneGlowSprite);
+
+    const phoneLight = new THREE.PointLight(0x38bdf8, 6.5, 6.5, 1.8);
+    phoneLight.position.set(0.02, -0.08, 0.45);
+    rightShoulder.add(phoneLight);
+    bystander.add(rightShoulder);
+
+    bystander.position.set(6.7, 0.03, 1.8);
+    bystander.rotation.y = -Math.PI * 0.58;
+    scene.add(bystander);
+
+    // Dedicated Rim SpotLight for Shot 2 Bystander
+    const bystanderRim = new THREE.PointLight(0x38bdf8, 22, 12, 1.6);
+    bystanderRim.position.set(5.4, 2.8, 0.4);
+    scene.add(bystanderRim);
+
+    // Translucent 94.5 dB Acoustic Wave Rings + Crisp 3D Floating Badge
+    const noiseRings = [];
+    for (let i = 0; i < 4; i++) {
+      const torus = new THREE.Mesh(
+        new THREE.TorusGeometry(1.0, 0.045, 12, 64),
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xf43f5e : 0xfb7185,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      torus.rotation.x = Math.PI / 2;
+      torus.position.set(2.4, 0.25 + i * 0.14, 1.8);
+      scene.add(torus);
+      noiseRings.push(torus);
+    }
+
+    const noiseBadge = makeHudBadgeSprite(
+      "94.5 dB HIGHWAY NOISE",
+      "BYSTANDER HESITATION · >88 dB GATE",
+      "#F43F5E",
+      "rgba(15, 23, 42, 0.92)",
+      1.62,
+      0.44
+    );
+    noiseBadge.position.set(6.55, 2.42, 1.8);
+    noiseBadge.material.opacity = 0;
+    scene.add(noiseBadge);
+
+    // -------------------------------------------------------------------------
+    // SHOT 3 HERO ASSETS: Ambulance, Red-Lit PHC Clinic, Emerald Spline, Apex Trauma TPL-1
+    // -------------------------------------------------------------------------
+
+    // 1. Small Red-Lit PHC Clinic (Bypassed)
+    const phcGroup = new THREE.Group();
+    {
+      const phcWall = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 3.6, 6.0),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.15 })
+      );
+      phcWall.position.set(0, 1.8, 0);
+      phcWall.castShadow = true;
+      phcWall.receiveShadow = true;
+      phcGroup.add(phcWall);
+
+      const phcRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 0.35, 6.6),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.25 })
+      );
+      phcRoof.position.set(0, 3.72, 0);
+      phcGroup.add(phcRoof);
+
+      // Dim red clinic awning & warning light
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.22, 1.4),
+        new THREE.MeshStandardMaterial({ color: 0x881337, emissive: 0xf43f5e, emissiveIntensity: 0.55 })
+      );
+      awning.position.set(3.8, 2.4, 0);
+      phcGroup.add(awning);
+
+      // Windows
+      const dimWinMat = new THREE.MeshBasicMaterial({ color: 0xfda4af, transparent: true, opacity: 0.45 });
+      for (const wz of [-1.6, 1.6]) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), dimWinMat);
+        win.rotation.y = Math.PI / 2;
+        win.position.set(3.62, 1.9, wz);
+        phcGroup.add(win);
+      }
+
+      // Red-lit perimeter warning glow ring
+      const phcHalo = new THREE.Mesh(
+        new THREE.RingGeometry(4.4, 5.1, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      );
+      phcHalo.rotation.x = -Math.PI / 2;
+      phcHalo.position.set(0, 0.05, 0);
+      phcGroup.add(phcHalo);
+
+      const phcLight = new THREE.PointLight(0xf43f5e, 55, 22, 1.8);
+      phcLight.position.set(4.2, 3.2, 0);
+      phcGroup.add(phcLight);
+    }
+    phcGroup.position.set(-12.2, 0, -42);
+    scene.add(phcGroup);
+
+    const phcBadge = makeHudBadgeSprite(
+      "NO 24/7 CT · NO TRAUMA ICU",
+      "PHC CLINIC · BYPASSED BY CODEZERO",
+      "#F43F5E",
+      "rgba(45, 10, 24, 0.94)",
+      10.6,
+      2.85
+    );
+    phcBadge.position.set(-12.0, 7.2, -42);
+    scene.add(phcBadge);
+
+    // 2. Modern Lit Apex Trauma Center (TPL-1)
+    const traumaGroup = new THREE.Group();
+    {
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0x0f2942,
+        emissive: 0x0d9488,
+        emissiveIntensity: 0.35,
+        roughness: 0.16,
+        metalness: 0.78,
+      });
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.25 });
+      const emeraldTrim = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+      const litWinMat = new THREE.MeshBasicMaterial({ color: 0x99f6e4, transparent: true, opacity: 0.85 });
+
+      // Main multi-story tower
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(11.5, 10.5, 9.0), glassMat);
+      tower.position.set(0, 5.25, 0);
+      tower.castShadow = true;
+      traumaGroup.add(tower);
+
+      // Architectural floor slabs, lit hospital windows & emerald roofline
+      for (const fy of [2.6, 5.2, 7.8, 10.45]) {
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(11.9, 0.28, 9.4), concreteMat);
+        slab.position.set(0, fy, 0);
+        traumaGroup.add(slab);
+      }
+      for (const wy of [3.9, 6.5, 9.1]) {
+        for (const wx of [-3.6, -1.2, 1.2, 3.6]) {
+          const wFront = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.15), litWinMat);
+          wFront.position.set(wx, wy, 4.54);
+          traumaGroup.add(wFront);
+        }
+        for (const wz of [-2.4, 0, 2.4]) {
+          const wSide = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.15), litWinMat);
+          wSide.rotation.y = -Math.PI / 2;
+          wSide.position.set(-5.78, wy, wz);
+          traumaGroup.add(wSide);
+        }
+      }
+      const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.22, 9.5), emeraldTrim);
+      roofTrim.position.set(0, 10.7, 0);
+      traumaGroup.add(roofTrim);
+
+      // Glowing Emerald Medical Cross on Hospital Facade
+      const hCrossV = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.2, 0.16), emeraldTrim);
+      hCrossV.position.set(0, 12.1, 4.4);
+      traumaGroup.add(hCrossV);
+      const hCrossH = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.65, 0.16), emeraldTrim);
+      hCrossH.position.set(0, 12.1, 4.4);
+      traumaGroup.add(hCrossH);
+
+      // Cantilevered Emergency Bay Canopy
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 4.6), concreteMat);
+      canopy.position.set(-7.6, 3.3, 0.6);
+      traumaGroup.add(canopy);
+      const canopyEdge = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.16, 4.7), emeraldTrim);
+      canopyEdge.position.set(-7.6, 3.54, 0.6);
+      traumaGroup.add(canopyEdge);
+
+      // Glowing Trauma Bay Light
+      const erLight = new THREE.PointLight(0x10b981, 95, 36, 1.5);
+      erLight.position.set(-7.2, 4.2, 1.2);
+      traumaGroup.add(erLight);
+
+      // Emerald arrival beacon sprite
+      const hGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: glowEmerald, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      hGlow.scale.set(9.5, 9.5, 1);
+      hGlow.position.set(0, 11.8, 0);
+      traumaGroup.add(hGlow);
+    }
+    traumaGroup.position.set(13.8, 0, -72);
+    scene.add(traumaGroup);
+
+    const traumaBadge = makeHudBadgeSprite(
+      "APEX TRAUMA TPL-1",
+      "24/7 CT · TRAUMA ICU · BLOOD BANK",
+      "#10B981",
+      "rgba(6, 42, 34, 0.94)",
+      12.4,
+      3.35
+    );
+    traumaBadge.position.set(13.5, 16.0, -72);
+    scene.add(traumaBadge);
+
+    // 3. Glowing Emerald Highway Spline (bypasses PHC on left -> sweeps to Apex Trauma TPL-1)
+    const routeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(2.8, 0.12, -16),
+      new THREE.Vector3(2.8, 0.12, -30),
+      new THREE.Vector3(3.4, 0.12, -44),
+      new THREE.Vector3(4.8, 0.12, -56),
+      new THREE.Vector3(7.4, 0.12, -66),
+      new THREE.Vector3(8.8, 0.12, -71),
+    ]);
+
+    const splineCore = new THREE.Mesh(
+      new THREE.TubeGeometry(routeCurve, 80, 0.22, 10, false),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    scene.add(splineCore);
+
+    const splineAura = new THREE.Mesh(
+      new THREE.TubeGeometry(routeCurve, 80, 0.62, 12, false),
+      new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    scene.add(splineAura);
+
+    // Animated directional pulse orbs moving along emerald spline
+    const splinePulses = [];
+    for (let i = 0; i < 6; i++) {
+      const orb = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: glowEmerald, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      orb.scale.set(2.4, 2.4, 1);
+      scene.add(orb);
+      splinePulses.push(orb);
+    }
+
+    // 4. Properly Proportioned Stylized 3D Ambulance with Rotating Red/Blue Beacons
+    const ambulance = new THREE.Group();
+    {
+      const bodyWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
+      const glassDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.88 });
+      const redAccent = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.35, roughness: 0.3 });
+      const emAccent = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.4, roughness: 0.3 });
+
+      // Rear medical box (oriented facing +Z locally; lookAt aligns +Z along travel tangent!)
+      const medBox = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.95, 3.45), bodyWhite);
+      medBox.position.set(0, 1.48, -0.82);
+      medBox.castShadow = true;
+      ambulance.add(medBox);
+
+      // Front cab + sloped hood
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.62, 1.35), bodyWhite);
+      cab.position.set(0, 1.32, 1.52);
+      cab.castShadow = true;
+      ambulance.add(cab);
+
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.92, 0.95), bodyWhite);
+      hood.position.set(0, 0.98, 2.52);
+      ambulance.add(hood);
+
+      // Windshield
+      const ws = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.72, 0.12), glassDark);
+      ws.position.set(0, 1.68, 2.22);
+      ws.rotation.x = -0.28;
+      ambulance.add(ws);
+
+      // Emergency livery stripes (Red + Emerald)
+      const stripeR = new THREE.Mesh(new THREE.BoxGeometry(2.30, 0.24, 3.50), redAccent);
+      stripeR.position.set(0, 1.15, -0.82);
+      ambulance.add(stripeR);
+      const stripeE = new THREE.Mesh(new THREE.BoxGeometry(2.29, 0.12, 3.48), emAccent);
+      stripeE.position.set(0, 1.38, -0.82);
+      ambulance.add(stripeE);
+
+      // Red Medical Cross on both sides
+      for (const sx of [-1.14, 1.14]) {
+        const cV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, 0.18), redAccent);
+        cV.position.set(sx, 1.88, -0.82);
+        ambulance.add(cV);
+        const cH = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.18, 0.62), redAccent);
+        cH.position.set(sx, 1.88, -0.82);
+        ambulance.add(cH);
+      }
+
+      // 4 Wheels cleanly seated at y = 0 (radius 0.44)
+      for (const wz of [-1.6, 1.85]) {
+        for (const wx of [-1.08, 1.08]) {
+          const wh = makeWheel(0.44, 0.26);
+          wh.position.set(wx, 0.44, wz);
+          ambulance.add(wh);
+        }
+      }
+
+      // Headlights + volumetric beams
+      for (const hx of [-0.72, 0.72]) {
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+        hl.position.set(hx, 0.92, 3.02);
+        ambulance.add(hl);
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(1.5, 8.2, 18, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.11, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        cone.rotation.x = -Math.PI / 2;
+        cone.position.set(hx, 0.85, 7.1);
+        ambulance.add(cone);
+      }
+
+      // Rotating Red/Blue Roof Lightbar
+      const lightbarPivot = new THREE.Group();
+      lightbarPivot.position.set(0, 2.54, 1.15);
+      const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.1, 0.34), tireMat);
+      lightbarPivot.add(barBase);
+
+      const beaconR = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.32, 8, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      beaconR.rotation.z = Math.PI / 2;
+      beaconR.position.set(-0.42, 0.12, 0);
+      lightbarPivot.add(beaconR);
+
+      const beaconB = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.32, 8, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      beaconB.rotation.z = Math.PI / 2;
+      beaconB.position.set(0.42, 0.12, 0);
+      lightbarPivot.add(beaconB);
+
+      const flareR = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowRed, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+      flareR.scale.set(3.2, 3.2, 1);
+      flareR.position.set(-0.45, 0.16, 0);
+      lightbarPivot.add(flareR);
+
+      const flareB = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowCyan, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+      flareB.scale.set(3.2, 3.2, 1);
+      flareB.position.set(0.45, 0.16, 0);
+      lightbarPivot.add(flareB);
+
+      const rotLightR = new THREE.PointLight(0xf43f5e, 45, 22, 1.7);
+      rotLightR.position.set(-0.6, 0.5, 0);
+      lightbarPivot.add(rotLightR);
+
+      const rotLightB = new THREE.PointLight(0x38bdf8, 45, 22, 1.7);
+      rotLightB.position.set(0.6, 0.5, 0);
+      lightbarPivot.add(rotLightB);
+
+      ambulance.add(lightbarPivot);
+      ambulance.userData = { flareR, flareB, rotLightR, rotLightB };
+    }
+    scene.add(ambulance);
+
+    // -------------------------------------------------------------------------
+    // Math Helpers
+    // -------------------------------------------------------------------------
+    function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+    function smoothstep(x) { const c = clamp01(x); return c * c * (3 - 2 * c); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    // -------------------------------------------------------------------------
+    // Deterministic 30 FPS Frame Stepper (0.0s -> 14.0s+, 420+ frames)
+    // -------------------------------------------------------------------------
+    window.renderAtTime = function(t) {
+      // Subtle ambient hazard blink
+      const blink = 0.55 + 0.45 * Math.sin(t * 10.0);
+      truck.userData.hazardSprites.forEach((sp) => { sp.material.opacity = 0.35 + blink * 0.65; });
+      hazardLight.intensity = 14 + blink * 14;
+      hazardRing.material.opacity = 0.32 + blink * 0.35;
+
+      // Animate emerald spline pulses
+      splinePulses.forEach((orb, idx) => {
+        const u = ((t * 0.32 + idx / splinePulses.length) % 1.0);
+        const pt = routeCurve.getPointAt(u);
+        orb.position.set(pt.x, 0.32, pt.z);
+        orb.material.opacity = t >= 9.0 ? 0.85 : 0.0;
+      });
+      splineCore.visible = t >= 8.9;
+      splineAura.visible = t >= 8.9;
+      phcBadge.visible = t >= 9.0;
+      traumaBadge.visible = t >= 9.0;
+      ambulance.visible = t >= 8.9;
+      if (window.__gantry) window.__gantry.visible = t < 8.9;
+
+      // =======================================================================
+      // SHOT 1 (0.0s - 5.0s): M03 Pull-Back on NH-48 Night Hazard Zone
+      // =======================================================================
+      if (t < 5.0) {
+        const u = smoothstep(t / 5.0);
+        noiseRings.forEach((r) => { r.material.opacity = 0; });
+        noiseBadge.material.opacity = 0;
+        if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix(); }
+
+        // M03 Pull-Back: start low & intimate over motorcycle/truck, pull smoothly back & up
+        camera.position.set(
+          lerp(4.6, 8.6, u),
+          lerp(2.05, 4.75, u),
+          lerp(7.6, 17.8, u)
+        );
+        camera.lookAt(
+          lerp(0.5, -0.3, u),
+          lerp(1.05, 1.65, u),
+          lerp(0.6, -2.2, u)
+        );
+
+        statusTextEl.textContent = "NH-48 NIGHT CORRIDOR · ROADSIDE HAZARD ZONE";
+        statusPillEl.style.borderColor = "rgba(244, 63, 94, 0.6)";
+        statusPillEl.style.color = "#FDA4AF";
+        statusDotEl.style.background = "#F43F5E";
+        captionEl.textContent = "Golden-Hour Crisis: Severe Highway Crashes Leave Minutes to Save a Life";
+      }
+
+      // =======================================================================
+      // SHOT 2 (5.0s - 9.0s): M01 Orbit Around Rim-Lit Stylized Bystander + 94.5 dB Waves
+      // =======================================================================
+      else if (t < 9.0) {
+        const rawU = (t - 5.0) / 4.0;
+        const u = smoothstep(rawU);
+        if (camera.fov !== 40) { camera.fov = 40; camera.updateProjectionMatrix(); }
+
+        // Expressive head tilt: glances at glowing phone, then worriedly toward highway
+        headPivot.rotation.x = 0.24 - Math.sin(rawU * Math.PI) * 0.26;
+        headPivot.rotation.y = Math.sin(rawU * Math.PI * 1.3) * 0.32;
+        headPivot.rotation.z = Math.sin(rawU * Math.PI) * 0.14;
+        rightShoulder.rotation.x = Math.sin(t * 3.5) * 0.08;
+
+        // Translucent 94.5 dB acoustic wave rings pulsing outward
+        noiseRings.forEach((ring, idx) => {
+          const phase = ((t * 0.72 + idx * 0.25) % 1.0);
+          const sc = 0.8 + phase * 6.8;
+          ring.scale.set(sc, sc, 1);
+          ring.material.opacity = (1.0 - phase) * 0.62;
+        });
+        noiseBadge.material.opacity = smoothstep(rawU * 2.5);
+
+        // M01 Smooth Front-3/4 Orbit around bystander (clear of all poles, showing face + glowing phone + crash waves!)
+        const angle = lerp(2.05, 3.05, u);
+        const radius = lerp(4.35, 4.1, u);
+        const cx = 6.7, cz = 1.8;
+        camera.position.set(
+          cx + Math.cos(angle) * radius,
+          lerp(1.75, 2.05, u),
+          cz + Math.sin(angle) * radius
+        );
+        camera.lookAt(6.15, 1.32, 1.75);
+
+        statusTextEl.textContent = "AMBIENT NOISE 94.5 dB · BYSTANDER LEGAL HESITATION";
+        statusPillEl.style.borderColor = "rgba(56, 189, 248, 0.65)";
+        statusPillEl.style.color = "#BAE6FD";
+        statusDotEl.style.background = "#38BDF8";
+        captionEl.textContent = "94.5 dB Highway Noise & Bystander Fear Delay Critical 108 Dispatch";
+      }
+
+      // =======================================================================
+      // SHOT 3 (9.0s - 14.0s+): M07 Crane Up & Forward — Ambulance Bypasses PHC -> Apex Trauma TPL-1
+      // =======================================================================
+      else {
+        const rawU = clamp01((t - 9.0) / 5.0);
+        const u = smoothstep(rawU);
+        const extra = Math.max(0, t - 14.0) * 0.05;
+        if (camera.fov !== 50) { camera.fov = 50; camera.updateProjectionMatrix(); }
+
+        noiseRings.forEach((r) => { r.material.opacity = 0; });
+        noiseBadge.material.opacity = 0;
+
+        // Ambulance accelerates cleanly along the glowing emerald spline
+        const splineU = clamp01(lerp(0.05, 0.85, u) + extra * 0.5);
+        const pos = routeCurve.getPointAt(splineU);
+        const tangent = routeCurve.getTangentAt(splineU);
+        ambulance.position.set(pos.x, 0.0, pos.z);
+        ambulance.lookAt(pos.x + tangent.x * 5, 0.0, pos.z + tangent.z * 5);
+
+        // Rotating red/blue beacons + asphalt glow
+        const phase = Math.sin(t * 16.0);
+        const rOn = phase > 0 ? 1.0 : 0.2;
+        const bOn = phase <= 0 ? 1.0 : 0.2;
+        ambulance.userData.flareR.material.opacity = rOn * 0.95;
+        ambulance.userData.flareB.material.opacity = bOn * 0.95;
+        ambulance.userData.rotLightR.intensity = rOn * 55;
+        ambulance.userData.rotLightB.intensity = bOn * 55;
+
+        // M07 Crane Up & Forward: frames BOTH red-lit PHC clinic (left) AND Apex Trauma TPL-1 (right) with emerald spline!
+        camera.position.set(
+          lerp(6.8, 0.5, u),
+          lerp(4.4, 14.2, u) + extra * 1.2,
+          lerp(-9.5, -18.5, u) - extra * 2.0
+        );
+        camera.lookAt(
+          lerp(-0.8, 0.4, u),
+          lerp(2.6, 4.2, u),
+          lerp(-42.0, -56.0, u)
+        );
+
+        statusTextEl.textContent = "BYPASSING PHC CLINIC → ROUTING TO APEX TRAUMA (TPL-1)";
+        statusPillEl.style.borderColor = "rgba(16, 185, 129, 0.65)";
+        statusPillEl.style.color = "#A7F3D0";
+        statusDotEl.style.background = "#10B981";
+        captionEl.textContent = "CodeZero Bypasses Under-Equipped Clinics & Routes Directly to Apex Trauma (TPL-1)";
+      }
+
+      renderer.render(scene, camera);
+    };
+
+    window.renderAtTime(0);
+  </script>
+</body>
+</html>

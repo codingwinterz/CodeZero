@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CodeZero Impact Outro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px; height: 1080px; overflow: hidden;
+      background: #090F1D;
+      background-image: radial-gradient(ellipse 75% 50% at 50% 0%, rgba(16, 185, 129, 0.14), transparent 70%),
+                        radial-gradient(ellipse 65% 45% at 50% 100%, rgba(56, 189, 248, 0.12), transparent 70%);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif; color: #F8FAFC;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 64px 96px 120px;
+    }
+    .header { text-align: center; margin-bottom: 48px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 12px;
+      background: rgba(16, 25, 45, 0.95); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px; padding: 10px 24px; margin-bottom: 22px;
+      font-size: 16px; font-weight: 700; color: #7DD3FC; letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    h1 { font-size: 56px; font-weight: 800; letter-spacing: -0.03em; color: #FFFFFF; margin-bottom: 12px; }
+    .sub { font-size: 22px; color: #94A3B8; font-weight: 500; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; width: 100%; max-width: 1640px; }
+    .card {
+      background: rgba(16, 25, 45, 0.95); border-radius: 22px; padding: 36px 32px;
+      border: 1.5px solid rgba(51, 65, 85, 0.7); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      opacity: 0; transform: translateY(28px);
+    }
+    .card.emerald { border-color: rgba(16, 185, 129, 0.55); }
+    .card.sky { border-color: rgba(56, 189, 248, 0.55); }
+    .card.amber { border-color: rgba(245, 158, 11, 0.55); }
+    .tag {
+      font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px;
+    }
+    .emerald .tag { color: #34D399; }
+    .sky .tag { color: #38BDF8; }
+    .amber .tag { color: #FBBF24; }
+    .val { font-family: "JetBrains Mono", Consolas, monospace; font-size: 54px; font-weight: 800; line-height: 1.05; margin-bottom: 12px; }
+    .emerald .val { color: #6EE7B7; }
+    .sky .val { color: #7DD3FC; }
+    .amber .val { color: #FDE68A; }
+    .title { font-size: 22px; font-weight: 700; color: #F1F5F9; margin-bottom: 10px; line-height: 1.25; }
+    .desc { font-size: 16px; color: #94A3B8; line-height: 1.45; }
+    .footer-bar {
+      margin-top: 44px; padding: 18px 34px; border-radius: 16px;
+      background: rgba(16, 25, 45, 0.9); border: 1px solid rgba(16, 185, 129, 0.4);
+      font-size: 19px; font-weight: 600; color: #E2E8F0; text-align: center;
+      opacity: 0; transform: translateY(16px);
+    }
+    .footer-bar strong { color: #34D399; }
+    #caption {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+      max-width: 1640px; padding: 12px 30px; border-radius: 999px;
+      background: rgba(9, 15, 29, 0.94); border: 1.5px solid #38BDF8;
+      color: #F8FAFC; font-size: 20px; font-weight: 700; text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="header" id="hdr">
+    <div class="badge">CodeZero · IIT Madras RSIC 2027 · Theme 03</div>
+    <h1>~40 MIN SAVED IN GOLDEN-HOUR DISPATCH</h1>
+    <div class="sub">Deterministic Auditable Routing + Dual-Mode Highway Triage (Voice &amp; 1-Tap Visual Icons)</div>
+  </div>
+
+  <div class="grid">
+    <div class="card sky" id="c1">
+      <div class="tag">Golden-Hour Workflow Impact</div>
+      <div class="val">~40 MIN</div>
+      <div class="title">Saved in Golden-Hour Dispatch</div>
+      <div class="desc">18/18 iRAD / eDAR fields auto-populated from live dispatch telemetry + CoERS Sanjaya blackspot tagging.</div>
+    </div>
+
+    <div class="card emerald" id="c2">
+      <div class="tag">Synthetic Stress-Test · Seed 2027</div>
+      <div class="val">100%</div>
+      <div class="title">Simulated Secondary-Transfer Avoidance</div>
+      <div class="desc">75/75 simulated critical cases bypassed no-CT/0-ICU clinics in 0.68 ms mean deterministic rule evaluation.</div>
+    </div>
+
+    <div class="card amber" id="c3">
+      <div class="tag">Deployment Readiness</div>
+      <div class="val">₹0 HW</div>
+      <div class="title">Zero-License OSM / OSRM Stack</div>
+      <div class="desc">Zero new roadside hardware required. Ready for live hospital heartbeats and a 50-km CoERS NH-48 corridor pilot.</div>
+    </div>
+  </div>
+
+  <div class="footer-bar" id="ftr">
+    <strong>CodeZero Golden-Hour OS</strong> · Section 134A MV Act Intake Receipt · CoERS TPL Routing · 300–3400 Hz Speech-Clarity Gate &amp; 1-Tap Visual Icons · Live ER Mirror
+  </div>
+
+  <div id="caption">~40 Min Saved in Golden-Hour Dispatch · 100% Simulated Transfer Avoidance · Ready for CoERS NH-48 Pilot</div>
+
+  <script>
+    function easeOut(x) { const c = Math.max(0, Math.min(1, x)); return 1 - Math.pow(1 - c, 3); }
+    window.renderAtTime = function(t) {
+      const cards = [
+        [document.getElementById("c1"), 0.15],
+        [document.getElementById("c2"), 0.55],
+        [document.getElementById("c3"), 0.95],
+      ];
+      for (const [el, delay] of cards) {
+        const p = easeOut((t - delay) / 0.65);
+        el.style.opacity = String(p);
+        el.style.transform = `translateY(${(1 - p) * 28}px)`;
+      }
+      const fp = easeOut((t - 1.45) / 0.65);
+      const ftr = document.getElementById("ftr");
+      ftr.style.opacity = String(fp);
+      ftr.style.transform = `translateY(${(1 - fp) * 16}px)`;
+    };
+    window.renderAtTime(0);
+  </script>
+</body>
+</html>

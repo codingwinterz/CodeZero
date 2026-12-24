@@ -1,0 +1,96 @@
+{
+  "NH-48_CHENNAI": [
+    {
+      "hospital_id": "NH48-HOSP-01",
+      "name": "Sriperumbudur Block PHC",
+      "corridor_id": "NH-48_CHENNAI",
+      "distance_km": 3.2,
+      "eta_minutes": 6.0,
+      "tpl_level": "PHC / Basic Clinic",
+      "has_ct_scan": false,
+      "has_blood_bank": false,
+      "has_neurosurgery": false,
+      "icu_beds_available": 0,
+      "contact_hotline": "+91-44-2716-2204",
+      "latitude": 12.9671,
+      "longitude": 79.9482
+    },
+    {
+      "hospital_id": "NH48-HOSP-02",
+      "name": "Saveetha Medical College Apex Trauma Centre",
+      "corridor_id": "NH-48_CHENNAI",
+      "distance_km": 11.4,
+      "eta_minutes": 14.0,
+      "tpl_level": "TPL-1 (Apex Trauma)",
+      "has_ct_scan": true,
+      "has_blood_bank": true,
+      "has_neurosurgery": true,
+      "icu_beds_available": 6,
+      "contact_hotline": "+91-44-6672-6611",
+      "latitude": 13.0258,
+      "longitude": 80.0169
+    },
+    {
+      "hospital_id": "NH48-HOSP-03",
+      "name": "Poonamallee District Hospital",
+      "corridor_id": "NH-48_CHENNAI",
+      "distance_km": 15.8,
+      "eta_minutes": 21.0,
+      "tpl_level": "TPL-2 (District Trauma)",
+      "has_ct_scan": true,
+      "has_blood_bank": true,
+      "has_neurosurgery": false,
+      "icu_beds_available": 2,
+      "contact_hotline": "+91-44-2627-2440",
+      "latitude": 13.0472,
+      "longitude": 80.0945
+    }
+  ],
+  "NH-16_ODISHA": [
+    {
+      "hospital_id": "NH16-HOSP-01",
+      "name": "Khordha First-Aid Clinic",
+      "corridor_id": "NH-16_ODISHA",
+      "distance_km": 2.8,
+      "eta_minutes": 5.0,
+      "tpl_level": "PHC / Basic Clinic",
+      "has_ct_scan": false,
+      "has_blood_bank": false,
+      "has_neurosurgery": false,
+      "icu_beds_available": 0,
+      "contact_hotline": "+91-6755-220-108",
+      "latitude": 20.1842,
+      "longitude": 85.6228
+    },
+    {
+      "hospital_id": "NH16-HOSP-02",
+      "name": "AIIMS Bhubaneswar Apex Trauma Wing",
+      "corridor_id": "NH-16_ODISHA",
+      "distance_km": 13.6,
+      "eta_minutes": 16.0,
+      "tpl_level": "TPL-1 (Apex Trauma)",
+      "has_ct_scan": true,
+      "has_blood_bank": true,
+      "has_neurosurgery": true,
+      "icu_beds_available": 8,
+      "contact_hotline": "+91-674-247-6789",
+      "latitude": 20.2314,
+      "longitude": 85.7749
+    },
+    {
+      "hospital_id": "NH16-HOSP-03",
+      "name": "Capital Hospital Trauma Unit",
+      "corridor_id": "NH-16_ODISHA",
+      "distance_km": 17.5,
+      "eta_minutes": 23.0,
+      "tpl_level": "TPL-2 (District Trauma)",
+      "has_ct_scan": true,
+      "has_blood_bank": true,
+      "has_neurosurgery": false,
+      "icu_beds_available": 2,
+      "contact_hotline": "+91-674-239-1983",
+      "latitude": 20.2602,
+      "longitude": 85.8256
+    }
+  ]
+}

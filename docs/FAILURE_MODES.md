@@ -1,0 +1,289 @@
+# CodeZero — Failure Modes & Degradation Analysis
+
+> **IIT Madras CoERS Rule #02 — Honest Failure Reporting.**
+> This document lists where CodeZero fails, degrades, or depends on things we have
+> not yet proven in the field. Every item is tagged with its **implementation status**
+> so that judges, clinicians and reviewers can tell what the current code actually does
+> apart from what we plan to build.
+
+| Status tag | Meaning |
+|---|---|
+| ✅ **Implemented** | Present in `backend/app/` and exercised by `backend/benchmarks/run_eval.py` |
+| 🟡 **Partial** | Some logic exists; key parts are missing or simulated |
+| 🔴 **Planned** | Design only. **No code in this repository yet** |
+
+---
+
+## 0. Scope of the current prototype (read this first)
+
+Before the individual failure modes, here are the limits of the prototype as a whole:
+
+| Area | What the code does today | What it does **not** do |
+|---|---|---|
+| Voice triage | Regex/keyword extraction over **text transcripts** passed in the request (`voice_triage.py`) | No real ASR model, no audio processing, no measured word-error-rate (WER) |
+| Speech clarity | `speech_clarity_ratio` (300–3400 Hz energy ratio, 0.0–1.0) + 1-Tap Visual Icons | Does not claim calibrated microphone dB SPL |
+| Hospital data | Static `hospitals_tpl.json` (6 hospitals, 2 corridors) | No live bed or CT telemetry, no heartbeat, no real traffic ETA |
+| Sanjaya blackspot | `sanjaya_blackspot_flag` is **hard-coded `True`** with a fixed ID per corridor | No geospatial lookup against a real blackspot registry |
+| Paperwork saved | `manual_time_saved_mins = 42` is a **fixed per-packet estimate** | Not measured against real constable workflows |
+| Transport | REST + WebSocket only | No SMS, USSD or offline mode |
+
+The benchmark's headline numbers (100% secondary-transfer avoidance, 100% fallback
+trigger rate, 18/18 eDAR fields) show that the **engines follow their rules on synthetic
+inputs**. They are **not** clinical or field-validation results. See §6.
+
+---
+
+## 1. Loud Highway Environments (Monsoon Rain, Air Horns, Engine Roar)
+
+**Status:** ✅ Dual-Mode Input (Voice + 1-Tap Visual Emergency Icons) + Speech-Band Clarity Fallback (`< 35%`) · 🔴 Offline IVR/SMS keypad triage
+
+### 1.1 The problem
+Indian highway crash scenes are loud. Heavy rain on vehicle bodies, idling diesel trucks,
+two-stroke autos, and multi-tone **air horns** can easily mask human speech at a roadside
+phone microphone. Consumer smartphone microphones are uncalibrated (AGC varies wildly by
+device), so relying on a claimed calibrated dB SPL threshold is fragile. Worse, when
+background noise masks speech:
+
+- **ASR systems substitute plausible words.** Under heavy masking, speech recognisers
+  tend to produce fluent but wrong text rather than blanks.
+- **Unguarded LLM post-processing makes it worse.** An LLM asked to extract vitals from a
+  corrupted transcript can **invent normal vitals**, risking a dangerous downgrade to a PHC.
+
+### 1.2 What CodeZero does (implemented)
+In [`voice_triage.py`](../backend/app/engines/voice_triage.py) and [`useSpeechClarityMonitor.ts`](../frontend/src/hooks/useSpeechClarityMonitor.ts):
+
+```
+SPEECH_CLARITY_THRESHOLD       = 0.35   # 300-3400 Hz speech band vs. broadband ratio
+FALLBACK_EXTRACTION_CONFIDENCE = 0.54
+```
+
+- **Always-Accessible 1-Tap Visual Emergency Icons:** Bystanders and paramedics can tap
+  deterministic icons (`Trauma/Bleeding`, `Unconscious`, `Multi-Vehicle`, `Cardiac/Breathing`)
+  at any time with zero voice input required.
+- **Lightweight Speech-Band Clarity Check:** Using standard Web Audio `AnalyserNode`
+  frequency bins (`300–3400 Hz` vs. broadband energy), if `speech_clarity_ratio < 0.35` and
+  no visual icons are selected yet, **the noisy transcript is not parsed**.
+- `extraction_confidence` is pinned at **0.54**, `fallback_triggered = True`, the UI
+  prompts the user to tap **1-Tap Visual Emergency Icons**, and vitals default to
+  conservative **kinematic G-force inference** (`peak_g_force`, `rollover_detected`,
+  vehicle class) so critical cases still bypass PHCs.
+- The ER checklist item `ER-CHK-04` tells the receiving team to **manually re-verify
+  GCS/BP at the door**.
+
+**Benchmark evidence** (`run_eval.py`, Cohort D, clarity `10–32%`, n = 25): fallback rate
+100%, confidence = 0.54 in 100% of cases, false-fallback rate in Cohorts A–C (`>= 48%`)
+0%. Boundary probes: `34%` → fallback, **`35%` → no fallback**, `36%` → no fallback.
+
+### 1.3 Honest limitations
+- **35% clarity ratio and 0.54 confidence are design constants, not field-calibrated WER curves.**
+  We have **not** measured ASR WER across Tamil, Odia, Hindi, or Indian English in real
+  roadside monsoon audio.
+- **Broadband energy ratio is a lightweight heuristic, not a calibrated acoustic instrument.**
+  In-band tonal horns (inside `300–3400 Hz`) can still corrupt speech while keeping the ratio
+  above 35%—which is why **1-Tap Visual Emergency Icons remain always accessible** regardless
+  of the clarity indicator.
+- **Kinematic inference has no patient-specific information.** It deliberately over-triages
+  high-G impacts to avoid missing critical trauma, which can consume TPL-1 capacity (see §5.1).
+
+### 1.4 Planned mitigation (not implemented)
+🔴 **DTMF / SMS keypad triage.** When the gate trips, the dispatcher IVR switches to keypad
+input, which is not affected by acoustic noise:
+`"Press 1 if the person is awake and talking, 2 if they respond only to pain, 3 if no response"`
+→ AVPU, mapped to an approximate GCS band. A follow-up asks about bleeding
+(`1 = none, 2 = steady, 3 = spurting/pooling`). DTMF tones survive noise and low-bitrate
+codecs much better than speech, but they need a cooperative and literate bystander.
+
+---
+
+## 2. Rural Cellular Dead Zones & 2G/EDGE Packet Loss
+
+**Status:** 🔴 Planned — the current backend has **no offline or low-bandwidth path**
+
+### 2.1 The problem
+Many crash-prone stretches outside city limits (ghat sections, forest belts, single-lane
+state-highway links, long stretches between towns on NH-16) have patchy 4G and
+drop to 2G/EDGE or no data at all. In those conditions:
+
+- The `/ws` WebSocket needs a persistent TCP connection. With high packet loss and
+  multi-second RTTs, the handshake times out or the socket keeps reconnecting.
+- `POST /api/crash/trigger` sends a JSON body of roughly 1–2 KB (more with
+  transcripts). On EDGE with retransmits, this can take tens of seconds or fail.
+- The current backend **has no retry queue, no store-and-forward and no SMS channel**.
+  **If the HTTP request fails, the crash is never reported to CodeZero.**
+
+### 2.2 Planned mitigation: 140-byte SMS / USSD crash packet
+GSM SMS works on 2G signalling channels even when data does not. One binary SMS carries
+**140 bytes**. Proposed layout (≈ 32 bytes of structured data, the rest optional):
+
+| Bytes | Field | Encoding |
+|---|---|---|
+| 1 | Protocol version + packet type | uint8 |
+| 4 | Incident short ID | uint32 |
+| 4 | Unix timestamp (UTC) | uint32 |
+| 4 | Latitude | int32, degrees × 10⁶ |
+| 4 | Longitude | int32, degrees × 10⁶ |
+| 2 | Peak G | uint16, G × 100 |
+| 1 | Flags (rollover, heavy-vehicle, noise-gate, airbag, …) | bitfield |
+| 1 | Vehicle class | enum |
+| 1 | Speech clarity ratio (0-100%) | uint8 |
+| 1 | Corridor / state code | enum |
+| 1 | AVPU / GCS band (from DTMF, if any) | uint8 |
+| 2 | Systolic / diastolic (if known) | 2 × uint8 |
+| 1 | Language code | enum |
+| 2 | CRC-16 | uint16 |
+| ≤ 111 | Optional short free-text / caller callback hash | ASCII |
+
+The backend would decode this into a `CrashTriggerRequest` with an empty transcript.
+Because there is no voice data, it would run the **kinematic fallback path** (§1.2).
+
+### 2.3 Honest limitations of the plan
+- SMS delivery is **best-effort and can be delayed by minutes** when the network is
+  congested. It is a backup channel, not a real-time one.
+- Bulk/A2P SMS in India is subject to TRAI DLT registration and template rules. A crash
+  SMS gateway needs regulatory setup we have not done.
+- USSD sessions time out quickly and are hard to use on smartphones with a confused
+  bystander.
+- In a **complete** dead zone (no 2G signalling), nothing works except later
+  store-and-forward when the phone reconnects. The Golden Hour may already be gone by
+  then.
+- The receiving hospital and the 108 ambulance also need connectivity to receive
+  updates. CodeZero cannot fix their links.
+
+---
+
+## 3. Stale Hospital ICU / CT-Scanner Availability Telemetry
+
+**Status:** 🟡 Routing logic implemented on **static** data · 🔴 heartbeat TTL and paramedic override planned
+
+### 3.1 The problem
+`tpl_router.py` trusts `has_ct_scan`, `icu_beds_available` and `has_neurosurgery` exactly
+as given. Today those values come from a **static JSON file**. In real life:
+
+- A CT scanner can go down (tube failure, power cut, contrast shortage, technician off
+  shift) with **no update** to any central system.
+- ICU beds fill between the routing decision and arrival (a 14–23 min ETA in our
+  dataset).
+- The neurosurgeon on call may be in theatre already.
+
+**Worst case:** CodeZero rejects the nearby PHC (correctly) and sends a CRITICAL TBI
+patient 14 minutes to a TPL-1 centre whose CT went offline 10 minutes earlier. The
+patient then needs exactly the **secondary transfer** CodeZero was designed to prevent,
+but now from a point further away.
+
+### 3.2 Planned mitigation (not implemented)
+- 🔴 **Heartbeat with TTL expiry.** Each hospital (HMIS integration or a 1-tap nurse
+  dashboard) sends `{ct_online, icu_free, neuro_on_call}` every few minutes. If a
+  hospital has **not pinged within 15 minutes**, its capabilities are automatically
+  **downgraded** (`has_ct_scan → unknown`, `icu_beds_available → 0`), so the router
+  treats it as unverified and prefers a verified alternative.
+- 🔴 **Pre-arrival confirmation.** The ER pre-alert (`ER-CHK-01`: "lock CT gantry") becomes
+  a two-way handshake. If the hospital does not acknowledge within N minutes, re-route.
+- 🔴 **Paramedic 1-tap override.** The 108 crew can tap "Divert" with a reason code. This
+  re-runs routing with that hospital excluded and is logged for audit.
+
+### 3.3 Honest limitations
+- Heartbeats are only as truthful as the person or system sending them. Hospitals can
+  have an incentive to over- or under-report capacity.
+- Downgrading on TTL expiry can **wrongly exclude** a fully working apex centre with a
+  network outage. That trades staleness risk for availability risk.
+- Real ETA depends on traffic, toll plazas, diversions and median openings. Our ETAs are
+  static numbers and do not account for any of these.
+- With 3 hospitals per corridor, if the only TPL-1 centre is marked down, the fallback
+  may be a TPL-2 centre without neurosurgery. **The system cannot create trauma capacity
+  that does not exist.**
+
+---
+
+## 4. Bystander Smartphone Sensor False Positives (Hard Braking / Pothole Drop)
+
+**Status:** 🔴 Planned — the backend **assumes `peak_g_force` is already a confirmed crash**
+
+### 4.1 The problem
+If crash detection runs on a phone (the rider's phone in a pocket, a phone on a dashboard
+mount, or a bystander's phone used to report), the accelerometer sees many events
+that are not crashes:
+
+| Event | Typical signature | Why it fools a naïve threshold |
+|---|---|---|
+| Phone dropped on road/floor | Very high, **very short** spike (a few ms), then rest | Peak can be far above 4 G, larger than many real crashes |
+| Severe pothole / speed-breaker at speed | Sharp vertical spike, vehicle keeps moving | > 4 G vertical, but forward speed stays the same |
+| Hard braking | Sustained ~0.8–1.0 G longitudinal | Long duration, but low magnitude |
+| Phone thrown on seat / bag | Spike + tumble | Gyroscope tumble can look like rollover |
+
+There is also a **hardware limit**: many phone accelerometers saturate at **±8 G or
+±16 G**. Our Cohort C range (8.0–10.5 G) and Scenario 2 (9.1 G) could be **clipped** on
+±8 G sensors, which would make the true peak unknown.
+
+The current `CrashTriggerRequest` takes `peak_g_force` and `rollover_detected` as
+given. **A single > 4 G spike from a dropped phone, sent to the API, would start a full
+dispatch**: legal certificate, ambulance pre-alert, ER checklist and eDAR packet.
+
+### 4.2 Planned mitigation (not implemented)
+- 🔴 **Multi-sensor confirmation.** A crash event needs agreement between several
+  sensors, not one peak:
+  1. **Sustained deceleration**: magnitude above threshold for a meaningful window
+     (tens of ms or more), not a single-sample spike.
+  2. **Speed collapse**: GPS speed goes from highway speed to near zero within seconds.
+  3. **Orientation change / tumble** (gyroscope) for rollover. This must be separated
+     from "phone tumbling alone" by checking that GPS speed also collapsed.
+  4. **Post-event stillness** or a spike in acoustic energy (impact sound).
+- 🔴 **10-second audio + haptic cancellation prompt.** On a suspected crash, the phone
+  vibrates and plays a loud countdown: *"Crash detected. Dispatching help in 10 seconds.
+  Say 'cancel' or tap to stop."* If nobody responds, dispatch proceeds. This is the
+  same pattern used by commercial crash-detection features.
+
+### 4.3 Honest limitations
+- **A cancellation window costs time** for a real victim. 10 s is small next to the
+  Golden Hour, but it is not zero.
+- An unconscious victim cannot cancel, which is intended. A **conscious but panicking**
+  person may cancel by mistake, which is a false negative.
+- Two-wheeler crashes often end with the phone thrown away from the rider. The
+  phone's sensors then describe the **phone's** path, not the patient's injuries.
+- We have **no labelled dataset** of Indian two-wheeler crash vs. pothole accelerometer
+  traces. Any thresholds we pick before such a dataset exists are guesses.
+
+---
+
+## 5. Additional Failure Modes Found by the Benchmark
+
+These came out of `backend/benchmarks/run_eval.py` and are reported for completeness.
+
+### 5.1 Over-routing non-critical patients to TPL-1 (apex overload)
+**Observed:** 25/25 non-critical incidents (Cohort A, MODERATE/HIGH) were routed to the
+**TPL-1 apex centre**. The router's ETA weighting is not strong enough to outweigh
+TPL-1's capability score when the patient does not need it. At scale, this would
+**flood apex trauma bays with minor injuries** and use up the capacity CRITICAL
+patients need. *Fix direction:* cap the capability score for non-critical tiers and
+route by nearest adequate facility instead.
+
+### 5.2 Precautionary extrication over-dispatch
+**Observed:** extrication specificity was **90.7%** (7 false triggers in 75 non-truck
+incidents). The rule `peak_g_force >= 8.0` dispatches the hydraulic unit for any
+high-G crash, including two-wheelers (EVAL-B-04, B-06) and cars or autos in Cohort D,
+where cabin entrapment is unlikely or impossible. This is a deliberate safety
+trade-off, but it ties up scarce rescue units. *Fix direction:* condition the G-only
+trigger on enclosed-cabin vehicle classes.
+
+### 5.3 Rule-based triage is brittle to phrasing
+The voice triage engine recognises a **fixed vocabulary** (`"GCS 8"`, `"BP 88/54"`,
+`"severe head bleed"`, a few Tamil/Odia phrases). Paraphrases like *"BP is
+eighty-eight over fifty-four"*, *"responds to pain only"* or code-switched
+Tanglish/Odia-English will **fall through to defaults**. Cohort B/C transcripts in the
+benchmark use the supported vocabulary, so their 0% under-triage rate does **not**
+reflect real-world speech variety.
+
+---
+
+## 6. How to read the benchmark numbers
+
+| Metric | What it proves | What it does **not** prove |
+|---|---|---|
+| 100% secondary-transfer avoidance | When the engine tags CRITICAL, it never picks a no-CT / zero-ICU facility in our dataset | That the dataset's capabilities are true at the time (see §3) |
+| 100% Cohort D fallback / 0% false fallback | The < 35% speech-band clarity fallback is wired correctly | That 35% is optimal across all roadside microphones (see §1.3) |
+| 0% under-triage | The rules catch the clinical phrases we wrote | Robustness to real paramedic speech (see §5.3) |
+| 100% extrication sensitivity | Every heavy-truck input triggers a dispatch | That real entrapments arrive labelled as "Heavy-Truck-Collision" |
+| 18/18 eDAR fields, 4,200 min saved | Every packet field is non-empty; 100 × fixed 42-min estimate | Field accuracy or real time saved (Sanjaya flag is hard-coded) |
+| ~1 ms pipeline latency | The decision engines are not a bottleneck | End-to-end time including ASR, network and human response |
+
+Reproduce: `python backend/benchmarks/run_eval.py` (seed `2027`; all non-latency
+metrics are deterministic).
