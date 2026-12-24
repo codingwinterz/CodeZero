@@ -3,6 +3,10 @@
 > **IIT Madras Road Safety Innovation Challenge & Hackathon (RSIC) 2027**  
 > **Card 02: Proof of Concept Submission**
 
+[![Watch the CodeZero demo video](docs/demo/codezero-demo-poster.jpg)](docs/demo/codezero-demo.mp4)
+
+**[Watch the demo video](docs/demo/codezero-demo.mp4)** (1:56, with voiceover and captions). It uses preset demo data.
+
 ---
 
 ## 1. Theme and problem
@@ -234,7 +238,7 @@ Full engineering analysis is documented in [`docs/FAILURE_MODES.md`](docs/FAILUR
 
 - **Idea Submission PDF (Card 01):** `[Insert Google Drive Link — Public View Access]`
 - **Pitch Deck PDF (Card 04):** `[Insert Google Drive Link — Public View Access]`
-- **Demo Video MP4 (Card 03 — `76.50 s` / `1:16.50`, `1920x1080`, `30 fps`, `15.27 MB`):** `[Insert Google Drive Link — Public View Access]`
+- **Demo Video MP4 (Card 03, 1:56, 1920x1080, 30 fps):** [docs/demo/codezero-demo.mp4](docs/demo/codezero-demo.mp4)
 - **Code Repository ZIP (Card 02):** `[Insert Google Drive Link — Public View Access]`
 
 ---
