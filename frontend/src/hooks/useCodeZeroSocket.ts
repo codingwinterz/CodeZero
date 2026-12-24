@@ -63,7 +63,8 @@ export function useCodeZeroSocket(
       socket.onerror = () => socket?.close();
     };
 
-    connect();
+    // StrictMode mounts, unmounts and mounts again in dev. Waiting one tick means the first mount never opens a socket.
+    reconnectTimer = window.setTimeout(connect, 0);
     return () => {
       disposed = true;
       window.clearTimeout(reconnectTimer);
