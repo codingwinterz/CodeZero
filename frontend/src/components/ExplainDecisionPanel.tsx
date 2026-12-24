@@ -112,7 +112,7 @@ export function ExplainDecisionPanel({ state }: { state: CodeZeroState }) {
       )}
       {hasPresets && (
         <p className="mt-2 text-[11px] leading-snug text-slate-400">
-          CT, ICU, blood bank and neurosurgery values come from the bundled demo dataset, not a live hospital feed.
+          ICU snapshot (simulated). CT, ICU, blood bank and neurosurgery values are preset demo data, not a hospital feed.
           Scores are capped at 0 to 100.
         </p>
       )}

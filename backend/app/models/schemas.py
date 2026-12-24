@@ -93,7 +93,7 @@ class CrashTriggerRequest(BaseModel):
         description="Nearest NHAI kilometer stone / landmark.",
     )
     weather_condition: str = Field(
-        default="Clear",
+        default="Not recorded",
         max_length=120,
         description="Environmental condition at crash site.",
     )
@@ -114,8 +114,8 @@ class GoodSamaritanPass(BaseModel):
         description="Applicable Indian statutory protection reference.",
     )
     corridor_id: str = Field(..., description="Highway corridor where aid was rendered.")
-    latitude: float = Field(..., description="Verified crash GPS latitude.")
-    longitude: float = Field(..., description="Verified crash GPS longitude.")
+    latitude: float = Field(..., description="Crash GPS latitude.")
+    longitude: float = Field(..., description="Crash GPS longitude.")
     gps_coordinates: str = Field(..., description="Formatted GPS pin string.")
     verification_hash_sha256: str = Field(
         ...,
@@ -359,10 +359,6 @@ class CodeZeroState(BaseModel):
     route_polyline: list[list[float]] = Field(
         default_factory=list,
         description="Ordered [lat, lon] coordinates from crash pin to selected trauma centre.",
-    )
-    heartbeat_timestamp_ist: Optional[str] = Field(
-        default=None,
-        description="Latest live hospital/telemetry heartbeat timestamp (IST).",
     )
     scene_eta_minutes: Optional[float] = Field(default=None, description="Ambulance to crash scene.")
     scene_eta_source: Optional[Literal["PRESET_BASE", "ASSUMED"]] = None

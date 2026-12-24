@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from app.engines.tpl_router import route_to_tpl_hospital
+
 ROOT = Path(__file__).resolve().parents[2]
 PRESET = "/api/crash/scenario/SCENARIO_1_NH48_TWO_WHEELER"
 TEXT_FILES = [
@@ -49,3 +51,43 @@ def test_helper_identity_is_never_stored(client):
     stored = client.get(f"/api/incidents/{body.json()['incident_id']}").text
     for text in (body.text, stored):
         assert "Named Helper" not in text and "9999900000" not in text
+
+
+# --- B2: live and static wording ---
+
+@pytest.mark.parametrize("pattern", [
+    r"live ICU", r"verified 24/7", r"eliminat\w* secondary", r"lock\w* 24/7", r"24/7 CT lock", r"24/7 CT gantry",
+    r"online\W+true", r"\"Live (Telemetry|Geolocation)\"", r"SQLite live sync",
+])
+def test_static_data_is_not_described_as_live(pattern):
+    assert _hits(pattern) == []
+
+
+@pytest.mark.parametrize("name", ["RightInspector", "CorridorMap", "ExplainDecisionPanel"])
+def test_icu_numbers_are_labelled_simulated(name):
+    text = (ROOT / f"frontend/src/components/{name}.tsx").read_text(encoding="utf-8")
+    assert "ICU snapshot (simulated)" in text
+
+
+def test_winner_text_names_its_data_source(client):
+    winner = client.post(PRESET).json()["selected_hospital"]["selection_rationale"]
+    assert "CT available per hospital data (preset demo data)" in winner
+
+
+@pytest.mark.parametrize("source", ["UNVERIFIED", "PRESET_DATA"])
+@pytest.mark.parametrize("eta", [5, 60])
+def test_unverified_tier_is_never_a_trauma_centre(make_request, make_vitals, make_hospital, source, eta):
+    claims_everything = make_hospital("MAP", eta, tpl_level="Unverified", capability_source=source)
+    clinic = make_hospital("CLINIC", 6, capable=False)
+    for tier in ("CRITICAL", "MODERATE"):
+        d = route_to_tpl_hospital(make_request(), make_vitals(tier), [claims_everything, clinic])
+        assert d.selected_hospital is None and d.transfer_target is None
+        assert d.recommendation == "NO_CAPABLE_FACILITY"
+
+
+def test_heartbeat_reports_no_hospital_status(client):
+    with client.websocket_connect("/ws") as ws:
+        ws.receive_json()
+        frame = ws.receive_json()
+    assert frame["type"] == "heartbeat"
+    assert not {"online", "hospital_online", "hospitals", "icu_beds_available"} & set(frame)

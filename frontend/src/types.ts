@@ -46,7 +46,7 @@ export interface CrashTriggerRequest {
   speech_clarity_ratio: number;
   visual_triage_icons?: string[];
   highway_km_marker: string | null;
-  weather_condition: string;
+  weather_condition?: string;
   scenario_id: string | null;
 }
 
@@ -181,7 +181,6 @@ export interface CodeZeroState {
   resolved_road_name?: string | null;
   geo_source?: GeoSource;
   route_polyline?: [number, number][];
-  heartbeat_timestamp_ist?: string | null;
   scene_eta_minutes: number | null;
   scene_eta_source: "PRESET_BASE" | "ASSUMED" | null;
   scene_eta_base_name: string | null;
@@ -250,7 +249,6 @@ export const EMPTY_STATE: CodeZeroState = {
   resolved_road_name: null,
   geo_source: "STATIC_CORRIDOR_FALLBACK",
   route_polyline: [],
-  heartbeat_timestamp_ist: null,
   scene_eta_minutes: null,
   scene_eta_source: null,
   scene_eta_base_name: null,

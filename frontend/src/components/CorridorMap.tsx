@@ -213,7 +213,7 @@ export function CorridorMap({
           `<div style="font-size:12px;line-height:1.45;min-width:210px">
             <div style="font-weight:800;color:${STATUS_ICON[h.status].color}">${esc(h.name)}</div>
             <div style="color:#94A3B8;font-size:11px">${h.tpl_level} · ${h.eta_minutes.toFixed(0)} min drive · ${h.distance_km.toFixed(1)} km</div>
-            <div style="font-size:11px;margin-top:4px">CT: ${capability(h.has_ct_scan)} | Blood: ${capability(h.has_blood_bank)} | Neuro: ${capability(h.has_neurosurgery)} | ICU beds: ${h.icu_beds_available ?? "?"}</div>
+            <div style="font-size:11px;margin-top:4px">CT: ${capability(h.has_ct_scan)} | Blood: ${capability(h.has_blood_bank)} | Neuro: ${capability(h.has_neurosurgery)} | ICU snapshot (simulated): ${h.icu_beds_available ?? "?"}</div>
             <div style="font-size:11px;margin-top:4px">${esc(h.reasons[0]?.message ?? "")}</div>
           </div>`,
         )

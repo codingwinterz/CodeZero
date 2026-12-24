@@ -104,7 +104,7 @@ export function LeftNavAndQueue({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-slate-100">Incident Queue</h2>
-              <p className="text-[11px] text-slate-500">SQLite live sync · 2s heartbeat</p>
+              <p className="text-[11px] text-slate-500">Saved in SQLite · refreshes every 2 s</p>
             </div>
             <span className="tabular rounded border border-[#1F2937] bg-[#111827] px-2 py-0.5 font-mono text-xs font-bold text-cyan-300">
               {incidents.length}

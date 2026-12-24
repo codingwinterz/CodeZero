@@ -764,7 +764,7 @@ def build_shot3_routing() -> bpy.types.Object:
     # Crisp 3D Emissive Sign above PHC Clinic (clear of streetlight arms)
     make_3d_sign(
         "PHC_Sign",
-        "PHC · NO 24/7 CT",
+        "PHC · NO CT",
         "NO TRAUMA ICU · BYPASSED",
         loc=(-11.2, 58.0, 7.6),
         rot_z=math.radians(-14),
@@ -810,7 +810,7 @@ def build_shot3_routing() -> bpy.types.Object:
     make_3d_sign(
         "Trauma_Sign",
         "APEX TRAUMA · TPL-1",
-        "24/7 CT · TRAUMA ICU · ER READY",
+        "CT · TRAUMA ICU · DEMO DATA",
         loc=(13.0, 82.0, 16.8),
         rot_z=math.radians(10),
         accent_rgba=(0.08, 0.94, 0.58, 1.0),

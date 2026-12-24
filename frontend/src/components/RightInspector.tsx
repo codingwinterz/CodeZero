@@ -107,7 +107,7 @@ export function RightInspector({
                     </div>
                     {hospital && (
                       <div className="tabular mt-0.5 text-[11px] text-slate-300">
-                        {tplShort(hospital.tpl_level)} · {hospital.icu_beds_available ?? "unknown"} ICU
+                        {tplShort(hospital.tpl_level)} · ICU snapshot (simulated): {hospital.icu_beds_available ?? "unknown"}
                         {state.projected_door_to_ct_mins != null && ` · CT at ~${state.projected_door_to_ct_mins.toFixed(0)} min`}
                       </div>
                     )}

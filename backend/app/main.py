@@ -230,11 +230,11 @@ def _build_system_alerts(
         "Good Samaritan Intake Receipt issued. No name or phone number is stored."
     ]
     if geo_source == "GOOGLE_PLACES_ROUTES":
-        alerts.append("Live Google Places + Directions hospital discovery fused into CoERS TPL routing.")
+        alerts.append("Nearby hospitals and drive times came from Google Maps. Their CT and ICU status is unknown.")
     elif geo_source == "LIVE_OSM_OVERPASS":
-        alerts.append("Live OpenStreetMap Overpass + OSRM nationwide hospital discovery fused into TPL routing.")
+        alerts.append("Nearby hospitals came from OpenStreetMap and drive times from OSRM. CT and ICU status is unknown for hospitals found this way.")
     elif geo_source == "LIVE_OSRM_NOMINATIM":
-        alerts.append("Live OpenStreetMap Nominatim + OSRM driving route telemetry fused into TPL routing.")
+        alerts.append("Road name and drive times came from OpenStreetMap and OSRM.")
     if state_vitals_fallback:
         alerts.append(
             f"DUAL-MODE FALLBACK: Speech-band clarity {int(round(request.speech_clarity_ratio * 100))}% < 35%. "
@@ -342,7 +342,6 @@ async def _execute_crash_pipeline(
         geo_source=geo_enrichment.geo_source,
         geo_notice=geo_enrichment.notice,
         route_polyline=route_polyline,
-        heartbeat_timestamp_ist=triggered_at_ist,
         scene_eta_minutes=scene_leg.minutes,
         scene_eta_source=scene_leg.source,
         scene_eta_base_name=scene_leg.base_name,
@@ -475,7 +474,7 @@ async def trigger_scenario(scenario_key: str) -> CodeZeroState:
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
-    """Real-time state + 2s heartbeat broadcast socket for command center & hospital dashboards."""
+    """Sends incident state on every change, plus an ETA and queue tick every 2 seconds. Carries no hospital status."""
     if not guards.origin_allowed(websocket.headers):
         await websocket.close(code=1008)
         return

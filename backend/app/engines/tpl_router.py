@@ -97,7 +97,7 @@ def _build_er_prep_checklist(
     eta_int = max(2, int(round(scene_eta_min + selected_hospital.eta_minutes)))
     injury_blob = " ".join(vitals.suspected_injuries).lower()
 
-    # Item 1: Trauma Bay & 24/7 CT Scan Pre-Lock
+    # Item 1: trauma bay and CT
     if "brain" in injury_blob or "head" in injury_blob or vitals.consciousness_gcs <= 10:
         ct_protocol = "Head + Cervical Spine + Pan-Scan Trauma CT"
     elif "thoracic" in injury_blob or "pelvic" in injury_blob:
@@ -107,9 +107,9 @@ def _build_er_prep_checklist(
 
     item_1 = ERPrepChecklistItem(
         item_id="ER-CHK-01",
-        category="Trauma Bay & 24/7 Imaging",
+        category="Trauma Bay & Imaging",
         action=(
-            f"Clear Red-Zone Trauma Bay 1 at {selected_hospital.name} and lock 24/7 CT gantry "
+            f"Clear Red-Zone Trauma Bay 1 at {selected_hospital.name} and hold the CT scanner "
             f"for immediate {ct_protocol} on ambulance arrival (ETA {eta_int} min)."
         ),
         priority="STAT",
@@ -137,7 +137,7 @@ def _build_er_prep_checklist(
         category="Blood Bank & Hemorrhage Control",
         action=blood_action,
         priority=blood_priority,
-        assigned_unit="24/7 Blood Bank & Resuscitation Nursing",
+        assigned_unit="Blood Bank & Resuscitation Nursing",
         lead_time_minutes=max(3, eta_int - 3),
         status="DISPATCHED",
     )
@@ -157,8 +157,8 @@ def _build_er_prep_checklist(
         item_id="ER-CHK-03",
         category="Specialty Surgical Activation",
         action=(
-            f"Pre-alert {', '.join(teams)} and reserve 1 of {selected_hospital.icu_beds_available} "
-            f"open Trauma ICU beds for {vitals.iss_risk_tier}-tier admission."
+            f"Pre-alert {', '.join(teams)} and reserve an ICU bed for "
+            f"{vitals.iss_risk_tier}-tier admission (snapshot shows {selected_hospital.icu_beds_available} open, simulated)."
         ),
         priority="STAT" if vitals.iss_risk_tier == "CRITICAL" else "HIGH",
         assigned_unit="Trauma Surgery & ICU Bed Control",
@@ -231,9 +231,13 @@ def _build_stabilise_checklist(
     ]
 
 
+def is_unverified(h: HospitalCandidate) -> bool:
+    return h.tpl_level == "Unverified" or h.capability_source == "UNVERIFIED"
+
+
 def is_trauma_capable(h: HospitalCandidate) -> bool:
-    """Minimum bar for receiving a trauma patient directly: CT and at least one open ICU bed."""
-    return h.has_ct_scan is True and (h.icu_beds_available or 0) > 0
+    """Minimum bar for receiving a trauma patient directly: a known tier, CT and at least one open ICU bed."""
+    return not is_unverified(h) and h.has_ct_scan is True and (h.icu_beds_available or 0) > 0
 
 
 def _score_candidate(
@@ -243,7 +247,7 @@ def _score_candidate(
     any_neuro: bool,
 ) -> HospitalCandidate:
     """Attach score components, reasons and a provisional status."""
-    if hosp.capability_source == "UNVERIFIED":
+    if is_unverified(hosp):
         unknown = DecisionReason(
             code="CAPABILITY_UNVERIFIED",
             effect="REJECT",
@@ -360,8 +364,8 @@ def _what_would_change(
                 return "Nothing: it is also the best choice without the airway or cardiac emergency."
             return f"If the patient were breathing with a pulse, {_outcome(normal)}."
         return f"The nearest facility goes first in an airway or cardiac emergency; {chosen.name} is closer."
-    if h.capability_source == "UNVERIFIED":
-        return "It would be scored if its CT and ICU status were confirmed."
+    if is_unverified(h):
+        return "It would be scored if its trauma level, CT and ICU status were confirmed."
     if h.status == "SELECTED":
         return f"If its last ICU bed were taken, {_outcome(with_change(icu_beds_available=0))}."
     if h.status == "STABILISE_FIRST" and decision.transfer_target:
@@ -461,7 +465,8 @@ def _decide(
             code="BEST_CAPABLE_WITHIN_LIMIT",
             effect="SELECT",
             message=(
-                f"Best score ({winner.routing_score:.0f}) among hospitals with CT and an open ICU bed; "
+                f"Best score ({winner.routing_score:.0f}). CT available per hospital data (preset demo data), "
+                f"{winner.icu_beds_available} ICU beds in the simulated snapshot; "
                 f"{extra:.0f} min beyond the nearest facility (limit {limit:g} min)."
             ),
         )

@@ -294,14 +294,14 @@ def build_docx() -> None:
         doc,
         "Q2 — 108 Ambulance, TPL Routing & Voice-to-Vitals (voice_triage.py + tpl_router.py): ",
         "Extracts structured clinical vitals (GCS, Age/Sex, BP, Bleeding, ISS Risk Tier) from hands-free speech dictation "
-        "and scores corridor hospitals by ETA + CoERS TPL capabilities—explicitly rejecting clinics without 24/7 CT or open "
+        "and scores corridor hospitals by ETA + CoERS TPL capabilities—explicitly rejecting clinics without CT or open "
         "ICU beds on CRITICAL trauma. Automatically flags VEERA hydraulic extrication for Heavy-Truck-Collision or >=8.0G impacts.",
     )
     _add_bullet(
         doc,
         "Q3 — Hospital ER 'Warm-Arrival' Board: ",
         "Streams live ETA countdowns, CRITICAL (ISS > 15) alerts, and a 4-item department readiness checklist (Trauma Bay "
-        "& 24/7 CT lock, Massive Transfusion Blood Bank prep, Specialty Surgery activation, and Airway/ATLS handoff).",
+        "& CT, Massive Transfusion Blood Bank prep, Specialty Surgery activation, and Airway/ATLS handoff).",
     )
     _add_bullet(
         doc,
@@ -345,7 +345,7 @@ def build_docx() -> None:
         ["Target Outcome", "Baseline Problem", "CodeZero Mechanism & Measurable KPI"],
         [
             [
-                "Eliminate Secondary Transfers",
+                "Fewer Secondary Transfers",
                 "Critical TBI victims routed to no-CT/0-ICU PHCs",
                 f"{AVOID_TEXT} transfer avoidance in the 100-Scenario Synthetic Stress-Test",
             ],
@@ -708,7 +708,7 @@ def build_pptx() -> None:
         "Q3 · Hospital ER 'Warm-Arrival' Board",
         [
             "Live ambulance ETA countdown + pulsing CRITICAL (ISS > 15) trauma alert and extracted patient vitals.",
-            "Auto-dispatches 4-item department checklist: Trauma Bay & 24/7 CT lock, Blood Bank MTP, Surgical Team, and Airway prep.",
+            "Auto-dispatches 4-item department checklist: Trauma Bay & CT, Blood Bank MTP, Surgical Team, and Airway prep.",
         ],
         C_ROSE, "TRAUMA BAY PREP",
     )
@@ -765,7 +765,7 @@ def build_pptx() -> None:
         "Measurable Golden-Hour KPIs Across the Emergency Chain",
         [
             "Pre-Hospital Triage: Eliminate 'blind' 108 handoffs by converting voice notes into structured ISS/GCS alerts in < 2 ms.",
-            "Door-to-CT Compression: Pre-lock 24/7 CT gantry, O-Negative Massive Transfusion Protocol, and Neurosurgery before ambulance arrival.",
+            "Door-to-CT Compression: Ask the ER to hold the CT scanner, O-Negative Massive Transfusion Protocol, and Neurosurgery before ambulance arrival.",
             "Citizen Participation: Timestamped Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
             "Data-Driven Blackspot Enforcement: Every crash automatically enriches Sanjaya blackspot corridors with impact G-force telemetry.",
         ],

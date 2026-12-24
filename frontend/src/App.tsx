@@ -258,7 +258,6 @@ function OperationsWorkbench() {
       paramedic_transcript: "Male ~30, GCS 8, severe head bleed, suspected femur fracture, BP 86/52",
       speech_clarity_ratio: 0.78,
       highway_km_marker: null,
-      weather_condition: "Live Telemetry",
       scenario_id: "MAP_CLICK",
     };
     try {
@@ -293,7 +292,6 @@ function OperationsWorkbench() {
         paramedic_transcript: "Male ~29, GCS 8, severe head bleed, suspected femur fracture, BP 86/52",
         speech_clarity_ratio: 0.78,
         highway_km_marker: loc.display_name,
-        weather_condition: "Live Geolocation",
         scenario_id: "MAP_SEARCH",
       };
       const { data, roundTripMs } = await api.triggerCrash(payload);
@@ -357,7 +355,6 @@ function OperationsWorkbench() {
           speech_clarity_ratio: speechClarityRatio,
           visual_triage_icons: icons,
           highway_km_marker: defaults.km,
-          weather_condition: "Loud Highway — 1-Tap Visual Mode",
           scenario_id: "VISUAL_ICON_TRIAGE",
         };
     try {
@@ -403,7 +400,6 @@ function OperationsWorkbench() {
           speech_clarity_ratio: speechClarityRatio,
           visual_triage_icons: [],
           highway_km_marker: defaults.km,
-          weather_condition: speechClarityRatio < SPEECH_CLARITY_THRESHOLD ? "Low Speech Clarity" : "Live Voice Intake",
           scenario_id: "LIVE_VOICE_CALL",
         };
     try {
