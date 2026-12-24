@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import L from "leaflet";
+import { CORRIDOR_OUTLINES } from "../generated/corridors";
 import type { CodeZeroState, GeoSource, HospitalStatus } from "../types";
 
-const ESRI_DARK_BASE =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
-const ESRI_DARK_LABELS =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+const TILE_CREDIT = `<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> ${OSM_CREDIT}`;
+const TILE_RETRY_MS = 20_000;
 const DEFAULT_CENTER: [number, number] = [12.975, 79.96];
 
 function geoBadgeMeta(source?: GeoSource): { label: string; cls: string } {
@@ -36,6 +36,15 @@ const STATUS_ICON: Record<HospitalStatus, { color: string; label: string }> = {
   UNVERIFIED: { color: "#94A3B8", label: "?" },
 };
 
+const LEGEND: [HospitalStatus, string][] = [
+  ["SELECTED", "Chosen hospital"],
+  ["STABILISE_FIRST", "Go here first"],
+  ["TRANSFER_TARGET", "Then transfer here"],
+  ["REJECTED", "Ruled out"],
+  ["STANDBY", "Not chosen"],
+  ["UNVERIFIED", "Capabilities unknown"],
+];
+
 /** Names come from OpenStreetMap or the request, so escape them before building popup HTML. */
 function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -53,6 +62,18 @@ function createHospitalIcon(status: HospitalStatus): L.DivIcon {
     iconAnchor: [14, 14],
     html: `<div style="width:28px;height:28px;border-radius:7px;background:#090D16;border:2px solid ${color};color:${color};display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:800;box-shadow:0 0 12px ${color}55;">${label}</div>`,
   });
+}
+
+/** Name label above or below a marker, on the side away from the crash. */
+function addLabel(marker: L.Marker, html: string, color: string, above: boolean) {
+  marker.bindTooltip(html, {
+    permanent: true,
+    direction: above ? "top" : "bottom",
+    offset: [0, above ? -14 : 14],
+    opacity: 1,
+    className: "cz-map-label",
+  });
+  marker.on("add", () => marker.getTooltip()?.getElement()?.style.setProperty("--label", color));
 }
 
 const CRASH_RADAR_ICON = L.divIcon({
@@ -84,7 +105,7 @@ export function CorridorMap({
   onMapClickRef.current = onMapClick;
 
   const [searchText, setSearchText] = useState("");
-  const [tilesFailed, setTilesFailed] = useState(false);
+  const [tiles, setTiles] = useState<"loading" | "shown" | "missing">("loading");
 
   // Initialize Leaflet map + ResizeObserver so side panel toggles never leave grey tiles
   useEffect(() => {
@@ -96,6 +117,7 @@ export function CorridorMap({
       zoom: 11,
       zoomControl: true,
       attributionControl: true,
+      zoomSnap: 0.25,
     });
 
     const group = L.layerGroup().addTo(map);
@@ -119,25 +141,66 @@ export function CorridorMap({
     };
   }, []);
 
-  // Tiles load only once the backend says it is online. The grid behind them stays visible if they fail.
-  const online = state.demo_offline === false;
+  // The background map needs only the browser's own internet, so it does not depend on preset-data mode.
+  // Without it, keep trying: the highway outline below stands in until it arrives.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !online) return;
-    const base = L.tileLayer(ESRI_DARK_BASE, {
-      maxZoom: 16,
-      attribution: "Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ",
-    });
-    base.on("tileerror", () => setTilesFailed(true));
-    base.on("tileload", () => setTilesFailed(false));
-    const labels = L.tileLayer(ESRI_DARK_LABELS, { maxZoom: 16, pane: "overlayPane", opacity: 0.9 });
-    base.addTo(map);
-    labels.addTo(map);
-    return () => {
-      base.remove();
-      labels.remove();
+    if (!map) return;
+    const abort = new AbortController();
+    let layer: L.Layer | null = null;
+    let busy = false;
+    const load = async () => {
+      if (layer || busy) return;
+      busy = true;
+      try {
+        const { addBasemap } = await import("../lib/basemap");
+        layer = await addBasemap(map, abort.signal, (ok) => setTiles(ok ? "shown" : "missing"));
+      } catch (err) {
+        if (!abort.signal.aborted) {
+          console.warn("Background map not loaded:", err);
+          setTiles("missing");
+        }
+      } finally {
+        busy = false;
+      }
     };
-  }, [online]);
+    void load();
+    const retry = window.setInterval(load, TILE_RETRY_MS);
+    window.addEventListener("online", load);
+    return () => {
+      abort.abort();
+      window.clearInterval(retry);
+      window.removeEventListener("online", load);
+      layer?.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || tiles === "loading") return;
+    const credit = tiles === "shown" ? TILE_CREDIT : OSM_CREDIT;
+    map.attributionControl.addAttribution(credit);
+    const outline = L.layerGroup();
+    if (tiles === "missing") {
+      for (const { road, points, places } of CORRIDOR_OUTLINES) {
+        L.polyline(points, { color: "#8A7440", weight: 5, opacity: 0.8, interactive: false })
+          .bindTooltip(road, { permanent: true, direction: "center", className: "cz-map-place" })
+          .addTo(outline);
+        for (const { name, at } of places) {
+          L.circleMarker(at, { radius: 3, color: "#CBD5E1", weight: 1, fillOpacity: 1, interactive: false })
+            .bindTooltip(name, { permanent: true, direction: "right", className: "cz-map-place" })
+            .addTo(outline);
+        }
+      }
+      outline.addTo(map);
+    }
+    return () => {
+      // The map itself may already be gone when the page closes.
+      if (mapRef.current !== map) return;
+      map.attributionControl.removeAttribution(credit);
+      outline.remove();
+    };
+  }, [tiles]);
 
   // Re-invalidate map size cleanly after sidebar CSS transitions (200ms) or tab switches
   useEffect(() => {
@@ -161,7 +224,9 @@ export function CorridorMap({
     const crashPos: [number, number] = [state.crash_input.latitude, state.crash_input.longitude];
     const bounds = L.latLngBounds([crashPos]);
 
-    L.marker(crashPos, { icon: CRASH_RADAR_ICON, zIndexOffset: 500 })
+    const crash = L.marker(crashPos, { icon: CRASH_RADAR_ICON, zIndexOffset: 500 });
+    crash.bindTooltip("Crash", { permanent: true, direction: "left", offset: [-14, 0], opacity: 1, className: "cz-map-label" });
+    crash
       .bindPopup(
         `<div style="font-size:12px;line-height:1.45">
           <div style="font-weight:800;color:#F43F5E;margin-bottom:2px">CRASH PIN · ${state.incident_id ?? ""}</div>
@@ -179,15 +244,15 @@ export function CorridorMap({
           : [crashPos, [selectedHosp.latitude, selectedHosp.longitude]];
 
       L.polyline(routeCoords, {
-        color: "#10B981",
-        weight: 4,
-        opacity: 0.35,
+        color: "#052E22",
+        weight: 11,
+        opacity: 0.85,
       }).addTo(group);
 
       L.polyline(routeCoords, {
         color: "#34D399",
-        weight: 3,
-        opacity: 0.95,
+        weight: 6,
+        opacity: 1,
         className: "cz-route-animated",
       }).addTo(group);
 
@@ -197,18 +262,21 @@ export function CorridorMap({
     state.hospital_candidates.forEach((h) => {
       if (h.latitude == null || h.longitude == null) return;
       const pos: [number, number] = [h.latitude, h.longitude];
-      bounds.extend(pos);
+      const passed = h.status === "REJECTED" && !!selectedHosp && h.eta_minutes < selectedHosp.eta_minutes;
+      if (h.selected || passed || h.status === "TRANSFER_TARGET") bounds.extend(pos);
 
-      if (h.status === "REJECTED") {
+      if (passed) {
         L.polyline([crashPos, pos], {
           color: "#F43F5E",
-          weight: 2,
-          opacity: 0.7,
+          weight: 3,
+          opacity: 0.85,
           dashArray: "5 6",
         }).addTo(group);
       }
 
-      L.marker(pos, { icon: createHospitalIcon(h.status) })
+      const marker = L.marker(pos, { icon: createHospitalIcon(h.status), zIndexOffset: h.selected ? 400 : 0 });
+      addLabel(marker, esc(h.name), STATUS_ICON[h.status].color, h.latitude > crashPos[0]);
+      marker
         .bindPopup(
           `<div style="font-size:12px;line-height:1.45;min-width:210px">
             <div style="font-weight:800;color:${STATUS_ICON[h.status].color}">${esc(h.name)}</div>
@@ -220,7 +288,13 @@ export function CorridorMap({
         .addTo(group);
     });
 
-    map.flyToBounds(bounds, { padding: [48, 48], maxZoom: 13, duration: 0.8 });
+    // Room for the search box and road name above, the legend below, and labels at the sides.
+    map.flyToBounds(bounds, {
+      paddingTopLeft: [100, 150],
+      paddingBottomRight: [100, 90],
+      maxZoom: selectedHosp ? 14 : 11,
+      duration: 0.8,
+    });
   }, [
     state.incident_id,
     state.crash_input,
@@ -260,9 +334,9 @@ export function CorridorMap({
         >
           {busy ? "DISCOVERING HOSPITALS..." : geoMeta.label}
         </span>
-        {(state.demo_offline || tilesFailed) && (
+        {tiles === "missing" && (
           <span role="status" className="rounded-md border border-amber-500/50 bg-[#090D16] px-2.5 py-1.5 text-[11px] font-semibold text-amber-200">
-            Offline map: no background tiles
+            No internet map: rough highway outline only
           </span>
         )}
       </div>
@@ -289,18 +363,31 @@ export function CorridorMap({
         </button>
       </form>
 
-      {/* Bottom-Left Floating Legend Pill */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] flex items-center gap-3.5 rounded-full border border-[#1F2937] bg-[#090D16]/92 px-3.5 py-1.5 font-mono text-[11px] text-slate-300 shadow-lg">
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Crash Pin
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Route
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-rose-400" /> Bypassed Clinic
-        </span>
-      </div>
+      {/* Bottom-left legend: only what is on the map now */}
+      {state.incident_active && (
+        <ul className="pointer-events-none absolute bottom-3 left-3 z-[1000] flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[#1F2937] bg-[#090D16]/95 px-3 py-2 text-xs font-semibold text-slate-100 shadow-lg">
+          <li className="flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded-full border-2 border-rose-100 bg-rose-500" /> Crash
+          </li>
+          {LEGEND.filter(([status]) => state.hospital_candidates.some((h) => h.status === status)).map(([status, text]) => (
+            <li key={status} className="flex items-center gap-1.5">
+              <span
+                className="flex h-5 min-w-5 items-center justify-center rounded border-2 px-0.5 font-mono text-[9px] font-extrabold"
+                style={{ borderColor: STATUS_ICON[status].color, color: STATUS_ICON[status].color }}
+              >
+                {STATUS_ICON[status].label}
+              </span>
+              {text}
+            </li>
+          ))}
+          {state.selected_hospital && (
+            <li className="flex items-center gap-1.5">
+              <span className="h-1.5 w-6 rounded-full bg-emerald-400" />
+              {state.geo_source === "STATIC_CORRIDOR_FALLBACK" ? "Direct line, not the road route" : "Route"}
+            </li>
+          )}
+        </ul>
+      )}
 
       <div ref={containerRef} className="cz-map-grid h-full w-full" />
     </div>

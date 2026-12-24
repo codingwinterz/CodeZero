@@ -29,7 +29,7 @@ const EFFECT_CLASS: Record<DecisionReason["effect"], string> = {
   INFO: "text-slate-300",
 };
 
-function HospitalRow({ h }: { h: HospitalCandidate }) {
+function HospitalRow({ h, partial }: { h: HospitalCandidate; partial: boolean }) {
   const status = STATUS[h.status];
   const scored = h.capability_source !== "UNVERIFIED";
   return (
@@ -46,10 +46,16 @@ function HospitalRow({ h }: { h: HospitalCandidate }) {
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-[11px] text-slate-400">Score</div>
-          <div className="tabular font-mono text-base font-bold text-slate-100">
-            {scored ? h.routing_score.toFixed(0) : "none"}
-          </div>
+          {partial ? (
+            <div className="text-sm font-bold text-amber-200">Partial match</div>
+          ) : (
+            <>
+              <div className="text-[11px] text-slate-400">Score</div>
+              <div className="tabular font-mono text-base font-bold text-slate-100">
+                {scored ? h.routing_score.toFixed(0) : "none"}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -94,6 +100,7 @@ export function ExplainDecisionPanel({ state }: { state: CodeZeroState }) {
     );
   }
   const hasPresets = state.hospital_candidates.some((h) => h.capability_source === "PRESET_DATA");
+  const partialMatch = state.decision_reasons.some((r) => r.code === "PARTIAL_MATCH_WITHIN_LIMIT");
   return (
     <div>
       <h3 className="text-sm font-bold text-white">Explain this decision</h3>
@@ -107,7 +114,7 @@ export function ExplainDecisionPanel({ state }: { state: CodeZeroState }) {
       ) : (
         <ul className="mt-2 border-t border-slate-800">
           {state.hospital_candidates.map((h) => (
-            <HospitalRow key={h.hospital_id} h={h} />
+            <HospitalRow key={h.hospital_id} h={h} partial={partialMatch && h.selected} />
           ))}
         </ul>
       )}

@@ -190,7 +190,7 @@ export interface CodeZeroState {
   live_eta_seconds: number | null;
   bay_locked_at_ist: string | null;
   geo_notice: string | null;
-  /** null until the backend has answered. Map tiles load only when this is false. */
+  /** null until the backend has answered. True means preset data only; map tiles still load if there is internet. */
   demo_offline: boolean | null;
   system_alerts: string[];
 }

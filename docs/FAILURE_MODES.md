@@ -307,7 +307,7 @@ How often each rung was used in the realistic set is in §6.
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 1.49 ms mean, 2.02 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 0.94 ms mean, 1.14 ms p95 | Run on 2026-12-24. In-process only; no network, speech or people. Varies by machine |
 
 #### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
 

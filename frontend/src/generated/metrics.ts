@@ -3,7 +3,7 @@ export const BENCHMARK = {
   "meta": {
     "benchmark": "CodeZero Emergency Dispatch Evaluation",
     "seed": 2027,
-    "generated_at_ist": "2026-12-24T16:34:08+05:30",
+    "generated_at_ist": "2026-12-24T17:24:39+05:30",
     "python": "3.11.9",
     "platform": "Windows-10-10.0.26300-SP0",
     "numpy": "2.4.6",
@@ -20,16 +20,16 @@ export const BENCHMARK = {
   "summary": {
     "total_incidents_evaluated": 100,
     "latency_end_to_end": {
-      "mean_ms": 1.49,
-      "p50_ms": 1.527,
-      "p95_ms": 2.015,
-      "max_ms": 2.093
+      "mean_ms": 0.945,
+      "p50_ms": 0.98,
+      "p95_ms": 1.136,
+      "max_ms": 1.224
     },
     "latency_per_stage_mean_ms": {
-      "legal_shield": 0.072,
-      "voice_triage": 0.514,
-      "tpl_router": 0.81,
-      "edar_compiler": 0.094
+      "legal_shield": 0.039,
+      "voice_triage": 0.351,
+      "tpl_router": 0.499,
+      "edar_compiler": 0.054
     },
     "rule_conformance": {
       "critical_incidents": 75,
@@ -123,10 +123,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.229,
-          "p50_ms": 1.192,
-          "p95_ms": 1.648,
-          "max_ms": 1.938
+          "mean_ms": 0.904,
+          "p50_ms": 0.863,
+          "p95_ms": 1.192,
+          "max_ms": 1.224
         }
       },
       "B": {
@@ -138,10 +138,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.525,
-          "p50_ms": 1.464,
-          "p95_ms": 2.012,
-          "max_ms": 2.04
+          "mean_ms": 1.045,
+          "p50_ms": 1.027,
+          "p95_ms": 1.135,
+          "max_ms": 1.177
         }
       },
       "C": {
@@ -153,10 +153,10 @@ export const BENCHMARK = {
         "fallback_triggered": 0,
         "extrication_dispatched": 25,
         "latency": {
-          "mean_ms": 1.73,
-          "p50_ms": 1.883,
-          "p95_ms": 2.074,
-          "max_ms": 2.093
+          "mean_ms": 1.028,
+          "p50_ms": 1.016,
+          "p95_ms": 1.14,
+          "max_ms": 1.172
         }
       },
       "D": {
@@ -168,10 +168,10 @@ export const BENCHMARK = {
         "fallback_triggered": 25,
         "extrication_dispatched": 0,
         "latency": {
-          "mean_ms": 1.475,
-          "p50_ms": 1.554,
-          "p95_ms": 1.685,
-          "max_ms": 1.71
+          "mean_ms": 0.801,
+          "p50_ms": 0.775,
+          "p95_ms": 0.916,
+          "max_ms": 1.018
         }
       }
     }

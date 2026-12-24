@@ -78,6 +78,35 @@
   animation: cz-route-dash 1.2s linear infinite;
 }
 
+/* Names beside map markers */
+.leaflet-tooltip.cz-map-label {
+  width: max-content;
+  max-width: 170px;
+  padding: 2px 7px;
+  border: 1px solid var(--label, #64748B);
+  border-radius: 6px;
+  background: rgba(9, 13, 22, 0.92);
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.leaflet-tooltip.cz-map-label::before { display: none; }
+.leaflet-tooltip.cz-map-place {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #CBD5E1;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: 0 0 4px #090D16, 0 0 4px #090D16;
+}
+.leaflet-tooltip.cz-map-place::before { display: none; }
+
 /* Dark Leaflet overrides */
 .leaflet-container {
   font-family: var(--font-sans) !important;
@@ -91,11 +120,11 @@
 }
 .leaflet-control-attribution {
   background: rgba(9, 13, 22, 0.78) !important;
-  color: #64748B !important;
-  font-size: 9px !important;
+  color: #CBD5E1 !important;
+  font-size: 11px !important;
 }
 .leaflet-control-attribution a {
-  color: #94A3B8 !important;
+  color: #E2E8F0 !important;
 }
 .leaflet-control-zoom a {
   background: #111827 !important;

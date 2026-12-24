@@ -92,6 +92,12 @@ export function EdarLedgerView({
 
 function BenchmarkBody() {
   const data = BENCHMARK;
+  const runDate = new Date(data.meta.generated_at_ist).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
   const s = data.summary;
   const tiles = [
     { label: "Mean Engine Latency (in-process)", value: `${s.latency_end_to_end.mean_ms.toFixed(2)} ms`, sub: `p95 ${s.latency_end_to_end.p95_ms.toFixed(2)} ms`, tone: "text-cyan-300" },
@@ -102,6 +108,7 @@ function BenchmarkBody() {
 
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-sm font-semibold text-slate-200">Last benchmark run: {runDate}, this machine</p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tiles.map((t) => (
           <div key={t.label} className="rounded-xl border border-[#1F2937] bg-[#111827] p-3.5">

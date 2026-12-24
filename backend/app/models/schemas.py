@@ -375,7 +375,7 @@ class CodeZeroState(BaseModel):
         description="Seconds until hospital arrival, both legs included.",
     )
     geo_notice: Optional[str] = Field(default=None, description="Shown when a map lookup failed or is switched off.")
-    demo_offline: bool = Field(default=False, description="DEMO_OFFLINE is on, so screens must not load map tiles.")
+    demo_offline: bool = Field(default=False, description="DEMO_OFFLINE is on: preset data only, no lookups. Map tiles still load in the browser if it has internet.")
     bay_locked_at_ist: Optional[str] = Field(
         default=None,
         description="When the receiving ER acknowledged and locked its trauma bay.",

@@ -95,10 +95,12 @@ export function CommandHeader({
           </span>
 
           <span
-            title={latency?.source === "rtt" ? "HTTP round-trip time" : "In-process 4-engine deterministic rule evaluation time"}
+            title={latency?.source === "rtt"
+                ? "Time from sending the request to getting the answer"
+                : "Server time to run the four rule engines once for this case. Leaves out the network and map lookups. One run, so it is usually slower than the benchmark average."}
             className="tabular hidden items-center gap-1.5 rounded-full border border-slate-700/70 bg-[#10192D] px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 md:inline-flex"
           >
-            <span className="text-slate-400">Rules</span>
+            <span className="text-slate-400">{latency?.source === "rtt" ? "Request time" : "Rule time, this case"}</span>
             <span className="font-mono text-sky-300">{latency ? `${latency.value.toFixed(2)} ms` : "—"}</span>
           </span>
         </div>

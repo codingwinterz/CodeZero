@@ -98,7 +98,7 @@ Open **`http://localhost:5173`** in your browser. The phone view is at `/bystand
 
 | Variable | Default | Effect |
 |---|---|---|
-| `DEMO_OFFLINE` | off | `1` uses preset data only, with no network calls and a plain map background |
+| `DEMO_OFFLINE` | off | `1` uses preset data only, and the backend makes no network calls. The browser still loads the background map if it has internet, or draws a rough highway outline if not |
 | `CODEZERO_HOST` | `127.0.0.1` | `0.0.0.0` accepts other devices |
 | `CODEZERO_MAX_BYPASS_MIN` | `20` | Most extra minutes past the nearest facility |
 | `CODEZERO_SCENE_ETA_MIN` | `10` | Assumed ambulance-to-scene time |
@@ -150,7 +150,7 @@ bash scripts/acceptance.sh    # from the repo root: fresh clone, install, build,
   - **MoRTH iRAD / eDAR Schema** (18-field digital police crash packet + CoERS Sanjaya blackspot tagging).
 - **Software Stack & Live Geo Providers:**
   - **Backend:** Python 3.11, FastAPI, Pydantic v2, Uvicorn, WebSockets, SQLite (`codezero.db`), `httpx` (dual-mode `LIVE_OSM_OVERPASS` + Nominatim + road-snapped OSRM routing, optional `GOOGLE_MAPS_API_KEY` Places/Directions support, `GET /api/geo/search`), NumPy.
-  - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Leaflet (Esri World Dark Gray tiles), Browser Web Speech API (`SpeechRecognition`) + Web Audio API (`AnalyserNode` 300–3400 Hz speech-band clarity check) + 1-Tap Visual Emergency Icons.
+  - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Leaflet with [OpenFreeMap](https://openfreemap.org) tiles (no API key; data © OpenStreetMap contributors), Browser Web Speech API (`SpeechRecognition`) + Web Audio API (`AnalyserNode` 300–3400 Hz speech-band clarity check) + 1-Tap Visual Emergency Icons.
 
 ---
 
@@ -173,7 +173,7 @@ The routing, triage and eDAR rules are deterministic and give a reason for every
 | Low-clarity fallback (below 35%) | 100.0% triggered, 0.0% false | Shows the threshold is wired correctly, not that it is the right threshold |
 | eDAR fields filled | 1800/1800 | Filled, not checked for accuracy |
 | Est. manual entry per report | ~40 min | Assumption, not measured. Not a saving shown by this test |
-| Rule evaluation time | 1.49 ms mean, 2.02 ms p95 | In-process only; no network, speech or people. Varies by machine |
+| Rule evaluation time | 0.94 ms mean, 1.14 ms p95 | Run on 2026-12-24. In-process only; no network, speech or people. Varies by machine |
 
 #### Realistic set: 20 real hospitals, 16 highway points, 4 patient types (64 cases)
 
