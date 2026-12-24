@@ -86,8 +86,8 @@ def test_presets_carry_no_warning(client):
     assert client.post(PRESET).json()["geo_notice"] is None
 
 
-@pytest.mark.parametrize("field", ["caller_transcript", "paramedic_transcript", "vehicle_type", "good_samaritan_name",
-                                   "good_samaritan_phone", "highway_km_marker", "weather_condition",
+@pytest.mark.parametrize("field", ["caller_transcript", "paramedic_transcript", "vehicle_type",
+                                   "highway_km_marker", "weather_condition",
                                    "caller_language", "scenario_id"])
 def test_oversized_text_is_rejected(client, field):
     assert client.post("/api/crash/trigger", json={**NEAR_PRESETS, field: "x" * 5000}).status_code == 422

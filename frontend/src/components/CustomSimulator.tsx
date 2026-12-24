@@ -111,8 +111,6 @@ export function CustomSimulator({
       caller_transcript: form.caller_transcript,
       paramedic_transcript: form.paramedic_transcript.trim() || null,
       speech_clarity_ratio: Number(form.speech_clarity_ratio.toFixed(2)),
-      good_samaritan_name: "Anonymous Citizen Responder",
-      good_samaritan_phone: null,
       highway_km_marker: corridor.km,
       weather_condition: gateTripped ? "Heavy Rain / Dense Highway Traffic" : "Clear",
       scenario_id: "CUSTOM_SIMULATOR",

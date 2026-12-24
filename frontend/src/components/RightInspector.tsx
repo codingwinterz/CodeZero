@@ -183,7 +183,7 @@ export function RightInspector({
                       Good Samaritan Intake Receipt
                     </h3>
                     <p className="text-[10px] text-slate-400">
-                      Cites MVA 1988 Sec 134A (2019 Amend.) &amp; MoRTH Rules 2020
+                      No name or phone number is stored
                     </p>
                   </div>
                   <span className="text-xs text-slate-500">{openSections.pass ? "▾" : "▸"}</span>
@@ -193,7 +193,7 @@ export function RightInspector({
                   <div className="mt-2 space-y-2">
                     <div className="space-y-1 rounded-lg border border-slate-800 bg-[#090F1D] p-2.5 font-mono text-[11px]">
                       <div className="flex justify-between gap-2">
-                        <span className="text-slate-500">CERT ID</span>
+                        <span className="text-slate-500">Reference code (verification page planned)</span>
                         <span className="tabular font-bold text-sky-300">{pass.certificate_id}</span>
                       </div>
                       <div className="flex justify-between gap-2">
@@ -209,16 +209,14 @@ export function RightInspector({
                     </div>
 
                     <p className="text-[10px] leading-snug text-slate-300/90">
-                      Timestamped proof of voluntary emergency assistance citing statutory protection under Section 134A
-                      of the Motor Vehicles Act, 1988 (as amended in 2019) &amp; MoRTH Good Samaritan Rules, 2020 (no
-                      compulsory disclosure or hospital detention).
+                      {pass.record_note} Cites {pass.statute_reference}.
                     </p>
 
                     <button
                       type="button"
                       onClick={() =>
                         void copyText(
-                          `Good Samaritan Intake Receipt ${pass.certificate_id}\nStatute: Section 134A, Motor Vehicles Act 1988 (2019 Amendment) & MoRTH Good Samaritan Rules 2020\nIST: ${pass.issued_at_ist}\nSHA-256: ${pass.verification_hash_sha256}`,
+                          `Good Samaritan Intake Receipt ${pass.certificate_id}\n${pass.record_note}\nCites: ${pass.statute_reference}\nIST: ${pass.issued_at_ist}\nSHA-256: ${pass.verification_hash_sha256}`,
                           "Good Samaritan Receipt",
                         )
                       }

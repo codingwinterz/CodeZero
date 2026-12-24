@@ -70,14 +70,18 @@ export function BystanderPhone({ state }: { state: CodeZeroState }) {
       <div className="rounded-xl border border-emerald-500/50 bg-emerald-950/40 p-3">
         <div className="text-sm font-bold text-white">Good Samaritan Intake Receipt</div>
         <div className="text-xs text-emerald-200/90">நல்ல சமாரியன் உதவிப் பதிவு (சட்டப் பிரிவு 134A)</div>
-        <div className="tabular mt-1.5 break-all font-mono text-xs font-bold text-emerald-300">{pass.certificate_id}</div>
+        <div className="mt-1.5 text-[11px] text-slate-300">Reference code (verification page planned)</div>
+        <div className="tabular break-all font-mono text-xs font-bold text-emerald-300">{pass.certificate_id}</div>
         <div className="tabular font-mono text-[11px] text-slate-300">{formatIST(pass.issued_at_ist)}</div>
         <div className="tabular font-mono text-[11px] text-slate-400">
           SHA-256: {shortHash(pass.verification_hash_sha256, 8, 6)}
         </div>
         <p className="mt-2 text-[11px] leading-snug text-slate-300">
-          A record that you helped. It cites Section 134A of the Motor Vehicles Act and is not itself a legal document.
+          {pass.record_note} We do not store your name or phone number.
         </p>
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] leading-snug text-slate-300">
+          {pass.statutory_rights_summary.map((right) => <li key={right}>{right}</li>)}
+        </ul>
       </div>
     </div>
   );

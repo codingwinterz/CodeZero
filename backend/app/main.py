@@ -172,8 +172,6 @@ SCENARIO_PRESETS: dict[str, CrashTriggerRequest] = {
             "Male ~28, GCS 8, severe head bleed, suspected femur fracture, BP 88/54"
         ),
         speech_clarity_ratio=0.84,
-        good_samaritan_name="Karthik Subramanian (Passing Commuter)",
-        good_samaritan_phone="+91-98XXX-XX412",
         highway_km_marker="NH-48 KM 38.4, Sriperumbudur Flyover Approach",
         weather_condition="Clear Night — High-Speed Highway Corridor",
         scenario_id="SCENARIO_1_NH48_TWO_WHEELER",
@@ -195,8 +193,6 @@ SCENARIO_PRESETS: dict[str, CrashTriggerRequest] = {
             "and pelvic fracture, severe bleeding, BP 84/50"
         ),
         speech_clarity_ratio=0.68,
-        good_samaritan_name="Debasis Mohanty (Highway Bystander)",
-        good_samaritan_phone="+91-94XXX-XX819",
         highway_km_marker="NH-16 KM 27.8, Khordha Bypass Blackspot",
         weather_condition="Humid Overcast — Heavy Freight Traffic",
         scenario_id="SCENARIO_2_NH16_TRUCK_ENTRAPMENT",
@@ -217,8 +213,6 @@ SCENARIO_PRESETS: dict[str, CrashTriggerRequest] = {
             "[LOW SPEECH CLARITY] ...GCS ... [HIGHWAY NOISE MASKED] ...BP ..."
         ),
         speech_clarity_ratio=0.18,
-        good_samaritan_name="Priya Sundaram (Good Samaritan)",
-        good_samaritan_phone="+91-97XXX-XX205",
         highway_km_marker="NH-48 KM 34.1, Irungattukottai Industrial Curve",
         weather_condition="Heavy Monsoon Downpour + Dense Highway Traffic",
         scenario_id="SCENARIO_3_HIGH_NOISE_FAILURE_FALLBACK",
@@ -233,7 +227,7 @@ def _build_system_alerts(
     geo_source: str,
 ) -> list[str]:
     alerts: list[str] = [
-        f"Good Samaritan Protection Certificate (MVA 2019 Sec. 134A) issued for {request.corridor_id}."
+        "Good Samaritan Intake Receipt issued. No name or phone number is stored."
     ]
     if geo_source == "GOOGLE_PLACES_ROUTES":
         alerts.append("Live Google Places + Directions hospital discovery fused into CoERS TPL routing.")
@@ -283,7 +277,7 @@ async def _execute_crash_pipeline(
     # Core 4-engine decision timing (matches benchmark engine measurement)
     pipeline_t0 = time.perf_counter()
 
-    # 1. Legal Shield: Good Samaritan Protection Pass (MVA 2019 - Section 134A)
+    # 1. Good Samaritan Intake Receipt
     gs_pass = generate_good_samaritan_pass(request=effective_request, incident_id=incident_id)
 
     # 2. Voice & Kinematic Triage Engine

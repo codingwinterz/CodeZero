@@ -164,7 +164,7 @@ const GLOSSARY: [string, string][] = [
   ["eDAR", "electronic Detailed Accident Report (iRAD)"],
   ["ISS", "Injury Severity Score"],
   ["GCS", "Glasgow Coma Scale"],
-  ["MVA 134A", "Section 134A, Motor Vehicles Act 1988 (2019 Amend.) & MoRTH Good Samaritan Rules 2020"],
+  ["MVA 134A", "Section 134A, Motor Vehicles Act 1988 (inserted by the 2019 Amendment)"],
 ];
 
 export function BenchmarkMetricsView() {

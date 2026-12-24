@@ -44,17 +44,16 @@ def test_nothing_claims_the_packet_was_sent_to_police_systems(client):
     assert r["edar_police_report"]["irad_sync_status"] == "APPROVED_LOCALLY_NOT_SENT"
 
 
-def test_receipt_hash_can_be_recomputed_and_detects_changes(make_request):
-    request = make_request(good_samaritan_name=" Test Person ")
-    r = generate_good_samaritan_pass(request, "CZ-TEST")
+def test_receipt_hash_can_be_recomputed_and_changes_with_the_record(make_request):
+    r = generate_good_samaritan_pass(make_request(), "CZ-TEST")
 
-    def digest(name="Test Person", lat=r.latitude):
-        parts = [r.certificate_id, r.issued_at_ist, "CZ-TEST", r.corridor_id, f"{lat:.6f}", f"{r.longitude:.6f}", name,
-                 "MVA-2019-SEC-134A"]
+    def digest(lat=r.latitude, incident="CZ-TEST"):
+        parts = [r.certificate_id, r.issued_at_ist, incident, r.corridor_id, f"{lat:.6f}", f"{r.longitude:.6f}",
+                 "MVA-1988-SEC-134A"]
         return hashlib.sha256("|".join(parts).encode()).hexdigest()
 
     assert r.verification_hash_sha256 == digest()
-    assert r.verification_hash_sha256 != digest(name="Someone Else")
+    assert r.verification_hash_sha256 != digest(incident="CZ-OTHER")
     assert r.verification_hash_sha256 != digest(lat=r.latitude + 0.001)
 
 

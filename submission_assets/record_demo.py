@@ -78,8 +78,8 @@ SEGMENTS: list[tuple[str, str]] = [
     (
         "b4",
         "CodeZero also links the roadside to the trauma bay. Bystanders receive a timestamped "
-        "Good Samaritan intake receipt citing Section 134A of the Motor Vehicles Act and MoRTH "
-        "Rules 2020, plus bilingual safety guidance. Simultaneously, the receiving E.R. locks "
+        "Good Samaritan intake receipt citing Section 134A of the Motor Vehicles Act, "
+        "plus bilingual safety guidance. Simultaneously, the receiving E.R. locks "
         "the trauma bay, C.T. gantry, and O-negative blood before arrival.",
     ),
     (
@@ -91,7 +91,7 @@ SEGMENTS: list[tuple[str, str]] = [
 CAPTIONS = {
     "b2": "Deterministic CoERS TPL Routing → Bypasses PHC (No CT/ICU) Directly to Saveetha Apex Trauma",
     "b3": "300–3400 Hz Speech-Clarity Gate (<35%) → Switches to 1-Tap Visual Emergency Icons & Kinematic Fallback",
-    "b4": "Bystander Smartphone (MVA Sec 134A Intake Receipt + QR) ↔ Hospital ER Trauma Bay Lock",
+    "b4": "Bystander Smartphone (Good Samaritan Intake Receipt) ↔ Hospital ER Trauma Bay Lock",
 }
 
 UI_OVERLAY_JS = r"""

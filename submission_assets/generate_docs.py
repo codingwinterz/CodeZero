@@ -203,7 +203,7 @@ def build_docx() -> None:
         "CoERS = Centre of Excellence for Road Safety, IIT Madras; TPL = Trauma Care Preparedness Level; "
         "VEERA = heavy-vehicle hydraulic extrication / rescue unit; eDAR / iRAD = electronic Detailed Accident Report / "
         "MoRTH integrated road accident database; ISS = Injury Severity Score; GCS = Glasgow Coma Scale; "
-        "MVA 134A = Motor Vehicles (Amendment) Act 2019, Section 134A (Good Samaritan protection); "
+        "MVA 134A = Section 134A, Motor Vehicles Act 1988 (Good Samaritan protection); "
         "OSM / OSRM = OpenStreetMap / Open Source Routing Machine; PHC = Primary Health Centre.",
         bold_prefix="Glossary: ",
     )
@@ -228,7 +228,7 @@ def build_docx() -> None:
         doc,
         "Bystander Hesitation & Legal Fear: ",
         "Passing citizens delay calling 108 or transporting victims due to fear of police detention, repeated court "
-        "summons, and hospital admission deposit demands—despite statutory protection under MVA 2019 Section 134A.",
+        "summons, and hospital admission deposit demands—despite protection under Section 134A, Motor Vehicles Act 1988.",
     )
     _add_bullet(
         doc,
@@ -286,9 +286,9 @@ def build_docx() -> None:
     _add_bullet(
         doc,
         "Q1 — Public & Bystander Shield (legal_shield.py): ",
-        "Issues an instant IST-timestamped, SHA-256 tamper-evident Good Samaritan Intake Receipt — citing statutory protection "
-        "under Section 134A of the Motor Vehicles Act, 1988 (as amended in 2019) & MoRTH Good Samaritan Rules, 2020 (timestamped "
-        "proof of voluntary emergency assistance; no compulsory disclosure or hospital detention), paired with bilingual/multilingual intake.",
+        "Issues an instant IST-timestamped, SHA-256-hashed Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles "
+        "Act 1988 and Rules 168-169, CMVR 1989 (G.S.R. 594(E), 29 Sep 2020). It is a record of voluntary assistance, not a legal "
+        "instrument, and stores no name or phone number. It is paired with bilingual/multilingual intake.",
     )
     _add_bullet(
         doc,
@@ -307,7 +307,7 @@ def build_docx() -> None:
         doc,
         "Q4 — Traffic Police & CoERS Sanjaya / eDAR (edar_compiler.py): ",
         "Auto-populates all 18 core iRAD/eDAR fields with GPS pin, highway geometry context, impact telemetry, Good "
-        "Samaritan pass reference, and Sanjaya blackspot tagging—ready for 1-tap approval and CCTNS/iRAD sync.",
+        "Samaritan receipt reference, and Sanjaya blackspot tagging—ready for 1-tap approval and CCTNS/iRAD sync.",
     )
 
     # 5. Novelty
@@ -328,9 +328,9 @@ def build_docx() -> None:
     )
     _add_bullet(
         doc,
-        "Cryptographic Good Samaritan Intake Receipt (MVA Sec 134A): ",
-        "Provides timestamped SHA-256 proof of voluntary emergency assistance citing statutory protection under Section 134A "
-        "of the Motor Vehicles Act, 1988 (as amended in 2019) & MoRTH Good Samaritan Rules, 2020.",
+        "Good Samaritan Intake Receipt: ",
+        "Gives the helper a timestamped, SHA-256-hashed record citing Section 134A, Motor Vehicles Act 1988 and "
+        "Rules 168-169, CMVR 1989. It is not a legal instrument.",
     )
     _add_bullet(
         doc,
@@ -357,7 +357,7 @@ def build_docx() -> None:
             [
                 "Protect Bystanders (Sec 134A)",
                 "Citizen hesitation from legal/hospital harassment fear",
-                "Instant SHA-256 Section 134A pass issued on every crash trigger",
+                "SHA-256-hashed intake receipt citing Section 134A, issued on every crash trigger",
             ],
             [
                 "Reduce Police Manual Entry",
@@ -623,7 +623,7 @@ def build_pptx() -> None:
 
     # 4-pillar strip on title slide
     pillars = [
-        ("Q1 · PUBLIC SHIELD", "MV Act Sec 134A Pass", C_EMERALD),
+        ("Q1 · PUBLIC SHIELD", "Good Samaritan Receipt", C_EMERALD),
         ("Q2 · 108 & VEERA", "TPL Routing + Voice", C_AMBER),
         ("Q3 · HOSPITAL ER", "Warm-Arrival Board", C_ROSE),
         ("Q4 · TRAFFIC POLICE", "18-Field eDAR Sync", C_CYAN),
@@ -657,10 +657,10 @@ def build_pptx() -> None:
         s2, 6.78, 1.55, 5.95, 2.5,
         "Good Samaritan Intake Receipt (MVA Sec 134A)",
         [
-            "Issues a timestamped SHA-256 receipt citing statutory protection under Section 134A, MV Act 1988 (2019 Amend.) & MoRTH Rules 2020.",
-            "Provides verifiable proof of voluntary emergency assistance (no compulsory disclosure or hospital detention).",
+            "Issues a timestamped SHA-256 receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
+            "A record of voluntary assistance, not a legal instrument. No name or phone number is stored.",
         ],
-        C_CYAN, "STATUTORY LEGAL SHIELD",
+        C_CYAN, "INTAKE RECEIPT",
     )
     _add_card(
         s2, 0.6, 4.25, 5.95, 2.5,
@@ -690,7 +690,7 @@ def build_pptx() -> None:
         "Q1 · Public & Bystander Shield",
         [
             "Captures crash telemetry (GPS, G-force, rollover) with Dual-Mode Voice + 1-Tap Visual Emergency Icons (Tamil, Odia, Hindi, English).",
-            "Issues a SHA-256 Good Samaritan Intake Receipt citing Section 134A, MV Act 1988 (2019 Amend.) & MoRTH Rules 2020.",
+            "Issues a SHA-256 Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
         ],
         C_EMERALD, "CITIZEN INTAKE",
     )
@@ -766,7 +766,7 @@ def build_pptx() -> None:
         [
             "Pre-Hospital Triage: Eliminate 'blind' 108 handoffs by converting voice notes into structured ISS/GCS alerts in < 2 ms.",
             "Door-to-CT Compression: Pre-lock 24/7 CT gantry, O-Negative Massive Transfusion Protocol, and Neurosurgery before ambulance arrival.",
-            "Citizen Participation: Timestamped Good Samaritan Intake Receipt citing Section 134A, MV Act 1988 (2019 Amend.) & MoRTH Rules 2020.",
+            "Citizen Participation: Timestamped Good Samaritan Intake Receipt citing Section 134A, Motor Vehicles Act 1988 and Rules 168-169, CMVR 1989.",
             "Data-Driven Blackspot Enforcement: Every crash automatically enriches Sanjaya blackspot corridors with impact G-force telemetry.",
         ],
         C_AMBER, "SYSTEM-WIDE IMPACT",

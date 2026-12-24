@@ -87,16 +87,6 @@ class CrashTriggerRequest(BaseModel):
         max_length=8,
         description="1-Tap Visual Emergency Icons selected for loud highway triage.",
     )
-    good_samaritan_name: str = Field(
-        default="Anonymous Citizen Responder",
-        max_length=80,
-        description="Optional responder label (anonymity preserved under Section 134A).",
-    )
-    good_samaritan_phone: Optional[str] = Field(
-        default=None,
-        max_length=30,
-        description="Optional masked callback reference.",
-    )
     highway_km_marker: Optional[str] = Field(
         default=None,
         max_length=200,
@@ -115,15 +105,14 @@ class CrashTriggerRequest(BaseModel):
 
 
 class GoodSamaritanPass(BaseModel):
-    """Statutory legal protection pass under Motor Vehicles (Amendment) Act, 2019 - Section 134A."""
+    """Good Samaritan Intake Receipt. It holds no name or phone number."""
 
-    certificate_id: str = Field(..., description="Unique digital protection certificate ID.")
+    certificate_id: str = Field(..., description="Unique receipt ID.")
     issued_at_ist: str = Field(..., description="Timestamp in Indian Standard Time (+05:30).")
     statute_reference: str = Field(
         ...,
         description="Applicable Indian statutory protection reference.",
     )
-    responder_name: str = Field(..., description="Citizen responder label.")
     corridor_id: str = Field(..., description="Highway corridor where aid was rendered.")
     latitude: float = Field(..., description="Verified crash GPS latitude.")
     longitude: float = Field(..., description="Verified crash GPS longitude.")
@@ -132,8 +121,9 @@ class GoodSamaritanPass(BaseModel):
         ...,
         min_length=64,
         max_length=64,
-        description="SHA-256 tamper-evident verification digest.",
+        description="Unkeyed SHA-256 of the receipt fields.",
     )
+    record_note: str = Field(default="", description="What the receipt is and is not.")
     statutory_rights_summary: list[str] = Field(
         ...,
         min_length=1,
@@ -298,7 +288,7 @@ class EDARPoliceReport(BaseModel):
     impact_telemetry_peak_g: float = Field(..., description="Field 13: Recorded peak deceleration (G).")
     injury_severity_classification: str = Field(..., description="Field 14: Clinical trauma severity grade.")
     receiving_trauma_centre: str = Field(..., description="Field 15: Assigned receiving hospital.")
-    good_samaritan_certificate_ref: str = Field(..., description="Field 16: Linked Section 134A pass ID.")
+    good_samaritan_certificate_ref: str = Field(..., description="Field 16: Linked intake receipt ID.")
     sanjaya_blackspot_flag: bool = Field(default=True, description="Field 17: CoERS Sanjaya blackspot hit.")
     extrication_and_rescue_flag: bool = Field(..., description="Field 18: Heavy hydraulic extrication flag.")
 

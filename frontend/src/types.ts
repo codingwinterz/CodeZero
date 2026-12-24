@@ -45,8 +45,6 @@ export interface CrashTriggerRequest {
   paramedic_transcript: string | null;
   speech_clarity_ratio: number;
   visual_triage_icons?: string[];
-  good_samaritan_name: string;
-  good_samaritan_phone: string | null;
   highway_km_marker: string | null;
   weather_condition: string;
   scenario_id: string | null;
@@ -56,7 +54,7 @@ export interface GoodSamaritanPass {
   certificate_id: string;
   issued_at_ist: string;
   statute_reference: string;
-  responder_name: string;
+  record_note: string;
   corridor_id: string;
   latitude: number;
   longitude: number;
